@@ -9,6 +9,9 @@
 //   nostr/    — relay publisher (relay.damus.io, nos.lol, relay.primal.net)
 export * from './ui/index.js';
 export { parseBoardData } from './grader/parse.js';
+export { tellCard, parseTellCard } from './grader/card.js';
+export { TELLS } from './tells/index.js';
+export type { TellAdapter, TellState } from './tells/index.js';
 export type {
   BoardData,
   BoardNote,
@@ -20,5 +23,6 @@ export type {
   MarketEntry,
   WalkForwardRow,
   ScoreCard,
+  TellCard,
 } from './grader/types.js';
 export * from './grader/desk.js';

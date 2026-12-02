@@ -6,6 +6,10 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src", "../../fixtures/omens/board-data.json"],
-  "references": [{ "path": "../../skeleton" }]
+  "include": ["src", "../../fixtures/omens/board-data.json", "../../fixtures/omens/cards/*.json"],
+  "references": [
+    {
+      "path": "../../skeleton"
+    }
+  ]
 }

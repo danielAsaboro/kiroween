@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "grade-new-tell",
+      "description": "On saving a tell adapter, run the grader for that tell and print its score card (writes fixtures/omens/cards/<tell>.json)",
+      "trigger": "PostFileSave",
+      "matcher": "^skeleton/src/tells/",
+      "action": {
+        "type": "command",
+        "command": "pnpm grade --from-hook"
+      },
+      "timeout": 60
+    }
+  ]
+}

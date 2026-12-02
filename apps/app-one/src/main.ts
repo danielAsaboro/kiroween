@@ -1,4 +1,4 @@
-import { mountBoard, parseBoardData } from '@kiroween/skeleton';
+import { mountBoard, parseBoardData, parseTellCard } from '@kiroween/skeleton';
 import type { BoardUI } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
 import {
@@ -10,6 +10,12 @@ import {
   signaturesAppOne,
 } from './hydrate.js';
 import { buildAppOneTree } from './seed.js';
+
+// Score cards written by `pnpm grade <tell>`; a new tell's card shows up here on its own.
+const cardFiles = import.meta.glob<unknown>('../../../fixtures/omens/cards/*.json', {
+  eager: true,
+  import: 'default',
+});
 
 /** Mount the Geopolitics board (US strikes Iran) into `root`. */
 export function mountAppOne(root: HTMLElement): BoardUI {
@@ -25,6 +31,7 @@ export function mountAppOne(root: HTMLElement): BoardUI {
     seriesOf: seriesAppOne(data),
     recordOf: recordsAppOne(data),
     data,
+    cards: Object.values(cardFiles).map(parseTellCard),
     deltaOf: deltasAppOne(data),
     sigOf: signaturesAppOne(data),
     walletsId: 'iran.wallets.poly',

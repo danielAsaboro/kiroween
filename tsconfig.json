@@ -1,4 +1,17 @@
 {
   "files": [],
-  "references": [{ "path": "skeleton" }, { "path": "apps/app-one" }, { "path": "apps/app-two" }]
+  "references": [
+    {
+      "path": "skeleton"
+    },
+    {
+      "path": "apps/app-one"
+    },
+    {
+      "path": "apps/app-two"
+    },
+    {
+      "path": "skeleton/scripts"
+    }
+  ]
 }

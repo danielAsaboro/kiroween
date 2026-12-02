@@ -1,0 +1,25 @@
+{
+  "tell": "fresh-wallets",
+  "state": "Live",
+  "verdict": "killed",
+  "weight": 0,
+  "n": 116,
+  "lowN": false,
+  "hits": 16,
+  "misses": 82,
+  "falseAlarms": 18,
+  "pYesGivenFired": 0.43,
+  "baseRate": 0.31,
+  "shrunkWeight": [
+    0.13,
+    0.01,
+    0.25
+  ],
+  "deltaBrier": [
+    -0.007,
+    -0.015,
+    0.001
+  ],
+  "readings": 199,
+  "fired": 199
+}

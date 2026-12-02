@@ -1,0 +1,17 @@
+{
+  "tell": "tankers",
+  "state": "Pending",
+  "verdict": "ungraded",
+  "weight": 0,
+  "n": 0,
+  "lowN": true,
+  "hits": 0,
+  "misses": 0,
+  "falseAlarms": 0,
+  "pYesGivenFired": null,
+  "baseRate": null,
+  "shrunkWeight": null,
+  "deltaBrier": null,
+  "readings": 0,
+  "fired": 0
+}

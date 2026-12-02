@@ -16,7 +16,7 @@ import { renderCell } from '../board/render.js';
 import { drawStrip } from '../board/strip.js';
 import type { StripSeries } from '../board/strip.js';
 import type { CellNode, Delta } from '../board/types.js';
-import type { BoardData } from '../grader/types.js';
+import type { BoardData, TellCard } from '../grader/types.js';
 import { BoardUI } from './board.js';
 import { createDesk } from './desk.js';
 import { segmented } from './seg.js';
@@ -59,6 +59,8 @@ export interface MountOptions {
   sigOf?: (id: string, playhead: number) => string;
   /** Node the Moving list flies to for the wallet reading. */
   walletsId?: string;
+  /** Tell cards from fixtures/omens/cards (written by `pnpm grade`), shown on the scorecard. */
+  cards?: TellCard[];
 }
 
 const WINDOWS: Array<[string, number]> = [
@@ -402,6 +404,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     valOf: o.valOf,
     replayStart: o.replayStart,
     walletsId: o.walletsId ?? o.leadId,
+    ...(o.cards !== undefined ? { cards: o.cards } : {}),
     getPlayhead: () => playhead,
     getFrame: () => curFrame,
     getWindow: () => win,

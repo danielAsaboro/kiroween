@@ -132,3 +132,30 @@ export interface Reading {
   /** Optional weight; defaults to 1 */
   weight?: number;
 }
+
+/** The grader's verdict for one tell, written to fixtures/omens/cards/<tell>.json. */
+export interface TellCard {
+  tell: string;
+  /** What the adapter reports: Live, Pending or Collecting. */
+  state: string;
+  /** ungraded = no settled history. killed = preregistered kill rule. */
+  verdict: 'ungraded' | 'killed' | 'graded';
+  /** 0 unless graded. Killed and ungraded tells are forced to 0. */
+  weight: number;
+  /** Settled markets scored: hits + misses + false alarms. */
+  n: number;
+  /** n < 5 */
+  lowN: boolean;
+  hits: number;
+  misses: number;
+  falseAlarms: number;
+  pYesGivenFired: number | null;
+  baseRate: number | null;
+  /** [point, lo90, hi90] */
+  shrunkWeight: [number, number, number] | null;
+  /** [point, lo90, hi90] */
+  deltaBrier: [number, number, number] | null;
+  /** Readings the adapter emitted for the lead market, and how many fired. */
+  readings: number;
+  fired: number;
+}

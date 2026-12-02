@@ -21,7 +21,9 @@ import {
   tickerNumbers,
   wireRows,
 } from '../grader/desk.js';
-import type { BoardData, ReplayHour } from '../grader/types.js';
+import { tellCard } from '../grader/card.js';
+import type { BoardData, ReplayHour, TellCard } from '../grader/types.js';
+import { TELLS } from '../tells/index.js';
 import { yMaxOf } from '../board/strip.js';
 import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
@@ -42,6 +44,8 @@ export interface DeskContext {
   replayStart: string | undefined;
   /** Node the Moving list flies to for the wallet reading. */
   walletsId: string;
+  /** Tell cards written by `pnpm grade`. Without them the desk grades the registered adapters itself. */
+  cards?: TellCard[];
   getPlayhead: () => number;
   getFrame: () => string;
   getWindow: () => number;
@@ -787,6 +791,78 @@ export function createDesk(ctx: DeskContext): Desk {
     return row;
   }
 
+  const cards: TellCard[] =
+    ctx.cards ?? (data === undefined ? [] : Object.values(TELLS).map((a) => tellCard(a, data)));
+  const label = (tell: string): string => {
+    const t = tell.replace(/-/g, ' ');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+
+  /** One tell's score card, straight from the grader's card file. */
+  function tellCardEl(c: TellCard): HTMLElement {
+    const card = h('div', 'card');
+    card.dataset['tell'] = c.tell;
+    const ch = h('div', 'ch');
+    const verdict = c.verdict.charAt(0).toUpperCase() + c.verdict.slice(1);
+    ch.append(h('b', undefined, label(c.tell)), h('span', 'pill', verdict));
+    card.appendChild(ch);
+    const meta = h('div', 'hl');
+    meta.appendChild(span(`n = ${c.n.toString()}`));
+    if (c.lowN) meta.appendChild(h('span', 'pill', 'low n'));
+    meta.appendChild(span(c.state));
+    const why =
+      c.verdict === 'killed' ? ' (killed)' : c.verdict === 'ungraded' ? ' (ungraded)' : '';
+    meta.appendChild(span(`Weight ${c.weight === 0 ? '0' : f2(c.weight)}${why}`));
+    card.appendChild(meta);
+    if (c.n === 0) return card;
+
+    const hb = h('div', 'hb');
+    for (const [cls, v] of [
+      ['h', c.hits],
+      ['f', c.falseAlarms],
+      ['x', c.misses],
+    ] as const) {
+      const seg = h('i', cls);
+      seg.style.flex = String(v);
+      hb.appendChild(seg);
+    }
+    card.appendChild(hb);
+    const hl = h('div', 'hl');
+    hl.append(
+      span(`${c.hits.toString()} hits`, sw('h')),
+      span(`${c.falseAlarms.toString()} false alarms`, sw('f')),
+      span(`${c.misses.toString()} misses`, sw('x')),
+    );
+    card.appendChild(hl);
+    if (c.pYesGivenFired !== null && c.baseRate !== null) {
+      card.appendChild(
+        kv(
+          'P(YES | fired)',
+          c.pYesGivenFired.toFixed(2),
+          ci(c.pYesGivenFired, c.pYesGivenFired, c.pYesGivenFired, 0, 1, c.baseRate),
+        ),
+      );
+      const base = h('div', 'hl');
+      base.appendChild(span(`Base rate ${c.baseRate.toFixed(2)}`));
+      card.appendChild(base);
+    }
+    if (c.shrunkWeight !== null) {
+      const [w, lo, hi] = c.shrunkWeight;
+      card.appendChild(kv('Shrunk weight', f2(w), ci(w, lo, hi, -0.1, 0.3)));
+      const r = h('div', 'hl');
+      r.appendChild(span(`[${f2(lo)}, ${f2(hi)}]`));
+      card.appendChild(r);
+    }
+    if (c.deltaBrier !== null) {
+      const [d, lo, hi] = c.deltaBrier;
+      card.appendChild(kv('ΔBrier', f3(d), ci(d, lo, hi, -0.02, 0.01)));
+      const r = h('div', 'hl');
+      r.appendChild(span(`[${f3(lo)}, ${f3(hi)}]`));
+      card.appendChild(r);
+    }
+    return card;
+  }
+
   function paintScore(): void {
     const q = question();
     clear(sc);
@@ -811,67 +887,7 @@ export function createDesk(ctx: DeskContext): Desk {
         }
         sc.appendChild(lb);
       }
-      const t = data.tells['fresh-wallets'];
-      if (t !== undefined && t.hits !== undefined) {
-        const hits = t.hits;
-        const fa = t.falseAlarms ?? 0;
-        const miss = t.misses ?? 0;
-        const n = hits + fa + miss;
-        const card = h('div', 'card');
-        const ch = h('div', 'ch');
-        const verdict = t.verdict.charAt(0).toUpperCase() + t.verdict.slice(1);
-        ch.append(h('b', undefined, 'Fresh wallets'), h('span', 'pill', verdict));
-        card.appendChild(ch);
-        const nRow = h('div', 'hl');
-        nRow.appendChild(span(`n = ${n.toString()}`));
-        if (n < 5) nRow.appendChild(h('span', 'pill', 'low n'));
-        card.appendChild(nRow);
-        const hb = h('div', 'hb');
-        for (const [cls, v] of [
-          ['h', hits],
-          ['f', fa],
-          ['x', miss],
-        ] as const) {
-          const seg = h('i', cls);
-          seg.style.flex = String(v);
-          hb.appendChild(seg);
-        }
-        card.appendChild(hb);
-        const hl = h('div', 'hl');
-        hl.append(
-          span(`${hits.toString()} hits`, sw('h')),
-          span(`${fa.toString()} false alarms`, sw('f')),
-          span(`${miss.toString()} misses`, sw('x')),
-        );
-        card.appendChild(hl);
-        if (t.pYesGivenFired !== undefined && t.baseRate !== undefined) {
-          card.appendChild(
-            kv(
-              'P(YES | fired)',
-              t.pYesGivenFired.toFixed(2),
-              ci(t.pYesGivenFired, t.pYesGivenFired, t.pYesGivenFired, 0, 1, t.baseRate),
-            ),
-          );
-          const base = h('div', 'hl');
-          base.appendChild(span(`Base rate ${t.baseRate.toFixed(2)}`));
-          card.appendChild(base);
-        }
-        if (t.shrunkWeight !== undefined) {
-          const [w, lo, hi] = t.shrunkWeight;
-          card.appendChild(kv('Shrunk weight', f2(w), ci(w, lo, hi, -0.1, 0.3)));
-          const r = h('div', 'hl');
-          r.appendChild(span(`[${f2(lo)}, ${f2(hi)}]`));
-          card.appendChild(r);
-        }
-        if (t.deltaBrier !== undefined) {
-          const [d, lo, hi] = t.deltaBrier;
-          card.appendChild(kv('ΔBrier', f3(d), ci(d, lo, hi, -0.02, 0.01)));
-          const r = h('div', 'hl');
-          r.appendChild(span(`[${f3(lo)}, ${f3(hi)}]`));
-          card.appendChild(r);
-        }
-        sc.appendChild(card);
-      }
+      for (const c of cards) sc.appendChild(tellCardEl(c));
     }
     const srcs = h('div', 'srcs');
     const frame = ctx.getFrame();

@@ -84,6 +84,29 @@ describe('app-one smoke', () => {
       expect(s).toContain('n = 116');
     });
 
+    it('scorecard shows a card per tell from fixtures/omens/cards, ungraded ones at weight 0 with low n', () => {
+      mount();
+      const cards = [...document.querySelectorAll<HTMLElement>('.score .card[data-tell]')];
+      expect(cards.map((c) => c.dataset['tell']).sort()).toEqual([
+        'fresh-wallets',
+        'pizza',
+        'tankers',
+      ]);
+      const by = (t: string): string =>
+        cards.find((c) => c.dataset['tell'] === t)?.textContent ?? '';
+      expect(by('fresh-wallets')).toContain('Weight 0 (killed)');
+      for (const [t, state] of [
+        ['tankers', 'Pending'],
+        ['pizza', 'Collecting'],
+      ] as const) {
+        expect(by(t)).toContain('Ungraded');
+        expect(by(t)).toContain('n = 0');
+        expect(by(t)).toContain('low n');
+        expect(by(t)).toContain('Weight 0 (ungraded)');
+        expect(by(t)).toContain(state);
+      }
+    });
+
     it('footer carries the prereg, input hash, model fit and rows', () => {
       mount();
       const f = text('.foot');
