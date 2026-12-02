@@ -1,0 +1,1069 @@
+/**
+ * The desk: ticker, event chart, scorecard, asserts, Moving list, footer,
+ * Wire and Record tabs, and the command bar.
+ *
+ * Every number is produced by skeleton/src/grader/desk.ts; this module only
+ * lays it out. Every panel follows the framed node and the playhead: the
+ * board calls `update()` after each repaint. DOM is built with createElement
+ * and textContent only.
+ */
+import {
+  CONNECTION_LINE,
+  FIRE_LINE,
+  computeAsserts,
+  fmtPct,
+  fmtSigned,
+  fmtUsd,
+  hourIx,
+  maxGapHour,
+  movingList,
+  recordSummary,
+  tickerNumbers,
+  wireRows,
+} from '../grader/desk.js';
+import type { BoardData, ReplayHour } from '../grader/types.js';
+import { yMaxOf } from '../board/strip.js';
+import { buildCommands, filterCommands } from './commands.js';
+import type { Command, DeskTab } from './commands.js';
+import { frameQuestion, hourAtX, isUnder, leaves } from './desk-model.js';
+import { LASTH, SETTLED } from './replay.js';
+import { segmented } from './seg.js';
+import type { BoardNode, NoteEntry, NoteKind } from './types.js';
+import { formatInstant, formatWhen } from './when.js';
+import type { ValOf } from './mount.js';
+
+export interface DeskContext {
+  /** Parsed board-data.json. Absent on a board with no graded data. */
+  data: BoardData | undefined;
+  tree: BoardNode;
+  leadId: string;
+  notes: NoteEntry[];
+  valOf: ValOf;
+  replayStart: string | undefined;
+  /** Node the Moving list flies to for the wallet reading. */
+  walletsId: string;
+  getPlayhead: () => number;
+  getFrame: () => string;
+  getWindow: () => number;
+  flyTo: (id: string) => void;
+  seek: (p: number) => void;
+  setWindow: (h: number) => void;
+  setFeed: (k: NoteKind) => void;
+  setSpeed: (s: 1 | 5 | 20) => void;
+  togglePlay: () => void;
+  isPlaying: () => boolean;
+  /** Facts only the live DOM knows. */
+  dom: () => { noteHours: number[]; zeroWeightDimmed: boolean[] };
+  /** Extra texts the board prints (headlines, record lines). */
+  texts: () => string[];
+}
+
+export interface Desk {
+  ticker: HTMLElement;
+  moving: HTMLElement;
+  asserts: HTMLElement;
+  chart: HTMLElement;
+  score: HTMLElement;
+  foot: HTMLElement;
+  palette: HTMLElement;
+  update: () => void;
+  setTab: (t: DeskTab) => void;
+  openPalette: () => void;
+}
+
+const SYS = ' system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+const NS = 'http://www.w3.org/2000/svg';
+
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (className !== undefined) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function clear(e: Element): void {
+  while (e.firstChild) e.removeChild(e.firstChild);
+}
+
+function sw(cls: string): HTMLElement {
+  return h('i', `sw ${cls}`);
+}
+
+function span(text: string, ...kids: Node[]): HTMLSpanElement {
+  const s = h('span');
+  s.append(...kids);
+  if (text !== '') s.append(text);
+  return s;
+}
+
+function mark(pass: boolean): SVGSVGElement {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', pass ? 'M2.5 6.2l2.3 2.3 4.7-5' : 'M3 3l6 6M9 3l-6 6');
+  p.setAttribute('fill', 'none');
+  p.setAttribute('stroke', 'currentColor');
+  p.setAttribute('stroke-width', '1.6');
+  p.setAttribute('stroke-linecap', 'round');
+  p.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(p);
+  return svg;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Feb 22" from an ISO date. */
+const monthDay = (iso: string): string => {
+  const d = new Date(iso);
+  return `${MONTHS[d.getUTCMonth()] ?? ''} ${d.getUTCDate().toString()}`;
+};
+
+function sized(
+  canvas: HTMLCanvasElement,
+): { g: CanvasRenderingContext2D; w: number; h: number } | null {
+  const box = canvas.parentElement;
+  if (box === null) return null;
+  const w = box.clientWidth;
+  const hh = box.clientHeight;
+  if (w < 40 || hh < 40) return null;
+  const g = canvas.getContext('2d');
+  if (g === null) return null;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(hh * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, hh);
+  return { g, w, h: hh };
+}
+
+export function createDesk(ctx: DeskContext): Desk {
+  const data = ctx.data;
+  const hours: readonly ReplayHour[] = data?.replay?.hours ?? [];
+  const graded = hours.length > 0 && ctx.replayStart !== undefined;
+  const start = ctx.replayStart ?? '';
+  const when = (p: number): string => (graded ? formatWhen(p, start) : '');
+  const pressNotes = ctx.notes.filter((n) => n.pressTime !== undefined);
+
+  let tab: DeskTab = 'event';
+  let hov: number | null = null;
+  let recHov: number | null = null;
+
+  const question = (): BoardNode => frameQuestion(ctx.tree, ctx.getFrame(), ctx.leadId);
+  /** Only the lead question has a replay. */
+  const isGradedQ = (q: BoardNode): boolean => graded && q.id === ctx.leadId;
+
+  // ── Ticker ───────────────────────────────────────────────────────────────
+  const ticker = h('dl', 'kpis');
+  function paintTicker(): void {
+    clear(ticker);
+    const p = ctx.getPlayhead();
+    const kpis: Array<{ label: string; value: string; small?: string; lit?: boolean }> = [];
+    if (graded) {
+      const t = tickerNumbers(
+        hours,
+        p,
+        ctx.notes.map((n) => n.p),
+        data?.models,
+      );
+      kpis.push(
+        { label: 'Wallets 72 h', value: fmtUsd(t.walletsUsd), lit: t.walletsLit },
+        { label: 'Fired', value: `${t.firedHours.toString()} / ${t.hoursSoFar.toString()} h` },
+        { label: 'Connection fired', value: `${t.connectionHours.toString()} h` },
+        {
+          label: 'Max gap',
+          value: fmtSigned(t.maxGapPts),
+          small: when(t.maxGapHour).replace(' UTC', ''),
+        },
+        { label: 'Notes', value: String(t.notes) },
+      );
+      if (t.brierMarket !== undefined) {
+        kpis.push({ label: 'Brier, market', value: t.brierMarket.toFixed(4) });
+      }
+      if (t.brierOurs !== undefined)
+        kpis.push({ label: 'Brier, ours', value: t.brierOurs.toFixed(4) });
+    } else {
+      kpis.push({
+        label: 'Notes',
+        value: String(ctx.notes.filter((n) => n.p <= p).length),
+      });
+    }
+    for (const k of kpis) {
+      const d = h('div');
+      if (k.lit === true) d.className = 'lit';
+      d.appendChild(h('dt', undefined, k.label));
+      const dd = h('dd', undefined, k.value);
+      if (k.small !== undefined) dd.appendChild(h('small', undefined, k.small));
+      d.appendChild(dd);
+      ticker.appendChild(d);
+    }
+  }
+
+  // ── Moving ───────────────────────────────────────────────────────────────
+  const moving = h('section', 'moving');
+  moving.setAttribute('aria-label', 'Moving');
+  const mvHead = h('div', 'ph');
+  mvHead.append(h('h2', undefined, 'Moving'), h('span', 'rd', '6 h'));
+  const mvl = h('div', 'mvl');
+  moving.append(mvHead, mvl);
+  const mvEls = new Map<string, HTMLButtonElement>();
+  function paintMoving(): void {
+    const items = graded
+      ? movingList(hours, pressNotes, ctx.getPlayhead(), {
+          lead: ctx.leadId,
+          wallets: ctx.walletsId,
+        })
+      : [];
+    const keep = new Set(items.map((i) => i.title));
+    for (const [t, el] of mvEls) {
+      if (!keep.has(t)) {
+        el.remove();
+        mvEls.delete(t);
+      }
+    }
+    if (items.length === 0 && mvl.childElementCount === 0) {
+      mvl.appendChild(h('p', 'quiet', 'Nothing is moving.'));
+    } else if (items.length > 0) mvl.querySelector('.quiet')?.remove();
+    for (const it of items) {
+      let b = mvEls.get(it.title);
+      if (b === undefined) {
+        b = h('button', 'mv');
+        b.type = 'button';
+        b.append(h('i'), h('span', undefined, it.title), h('span', 'v'));
+        mvEls.set(it.title, b);
+      }
+      b.className = `mv${it.value === '—' ? ' q' : ''}`;
+      b.dataset['go'] = it.go;
+      b.style.setProperty('--w', `${Math.min(100, it.rel * 100).toFixed(0)}%`);
+      const v = b.lastElementChild as HTMLElement;
+      v.textContent = it.value;
+      v.className = `v${it.direction < 0 ? ' dn' : ''}`;
+      mvl.appendChild(b);
+    }
+  }
+  mvl.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('.mv');
+    const go = b?.dataset['go'];
+    if (go === undefined) return;
+    if (go === 'press') ctx.setFeed('press');
+    else if (go !== ctx.getFrame()) ctx.flyTo(go);
+  });
+
+  // ── Asserts ──────────────────────────────────────────────────────────────
+  const asserts = h('section', 'asserts');
+  asserts.setAttribute('aria-label', 'Asserts');
+  const asHead = h('div', 'ph');
+  const aok = h('span', 'rd');
+  asHead.append(h('h2', undefined, 'Asserts'), aok);
+  const al = h('ul', 'al');
+  asserts.append(asHead, al);
+  function allNodes(): BoardNode[] {
+    const out: BoardNode[] = [];
+    (function walk(n: BoardNode): void {
+      out.push(n);
+      for (const c of n.children ?? []) walk(c);
+    })(ctx.tree);
+    return out;
+  }
+  function paintAsserts(): void {
+    const dom = ctx.dom();
+    const nodes = allNodes();
+    const texts = [
+      ...ctx.notes.map((n) => n.text),
+      ...nodes.map((n) => n.name),
+      ...nodes.map((n) => n.headline ?? ''),
+      ...ctx.texts(),
+    ].filter((t) => t !== '');
+    const results = computeAsserts({
+      hours,
+      replayStart: ctx.replayStart,
+      playhead: ctx.getPlayhead(),
+      litShown: (hr) => ctx.valOf(ctx.leadId, hr).lit,
+      shownNoteHours: dom.noteHours,
+      inputs: nodes
+        .filter((n) => (n.children ?? []).length > 0)
+        .map((n) => {
+          const ids = leaves(n).map((x) => x.id);
+          return { listed: ids.length, distinct: new Set(ids).size };
+        }),
+      zeroWeightDimmed: dom.zeroWeightDimmed,
+      rows: data?.walkForward.rows,
+      models: data?.models,
+      texts,
+    });
+    clear(al);
+    for (const r of results) {
+      const li = h('li');
+      if (!r.pass) li.className = 'bad';
+      li.append(
+        mark(r.pass),
+        h('span', undefined, r.label),
+        h('b', undefined, r.count.toLocaleString('en-US')),
+      );
+      al.appendChild(li);
+    }
+    aok.textContent = `${results.filter((r) => r.pass).length.toString()} / ${results.length.toString()}`;
+  }
+
+  // ── Chart: tabs, event, wire, record ─────────────────────────────────────
+  const chart = h('section', 'chart');
+  chart.setAttribute('aria-label', 'Evidence');
+  const chHead = h('div', 'ph');
+  const tabs = segmented<DeskTab>(
+    'Panel',
+    [
+      ['Event', 'event'],
+      ['Wire', 'wire'],
+      ['Record', 'rec'],
+    ],
+    'event',
+    (t) => setTab(t),
+    'seg sm',
+  );
+  const chq = h('h2');
+  const chread = h('span', 'rd');
+  chHead.append(tabs.el, chq, chread);
+
+  const pEvent = h('div', 'cv');
+  const evCanvas = h('canvas');
+  pEvent.appendChild(evCanvas);
+
+  const pWire = h('div', 'pane');
+  pWire.hidden = true;
+  const wireTable = h('table', 'wire');
+  const thead = h('thead');
+  const hr = h('tr');
+  for (const [t, right] of [
+    ['Time', false],
+    ['Kind', false],
+    ['Node', false],
+    ['Operator', false],
+    ['Reading', true],
+    ['Line', true],
+    ['State', true],
+  ] as const) {
+    hr.appendChild(h('th', right ? 'r' : undefined, t));
+  }
+  thead.appendChild(hr);
+  const wireB = h('tbody');
+  wireTable.append(thead, wireB);
+  pWire.appendChild(wireTable);
+
+  const pRec = h('div', 'pane rec');
+  pRec.hidden = true;
+  const tape = h('div', 'tape');
+  const rel = h('div', 'rel');
+  const relCanvas = h('canvas');
+  rel.appendChild(relCanvas);
+  pRec.append(tape, rel);
+  chart.append(chHead, pEvent, pWire, pRec);
+
+  const readout = (...parts: Node[]): void => {
+    clear(chread);
+    chread.append(...parts);
+  };
+
+  // Event chart geometry (shared by drawing and hit-testing).
+  const L = 16;
+  const RP = 56;
+  const T = 22;
+  const B = 48;
+  let plot = { left: L, width: 0 };
+
+  function drawEvent(): void {
+    if (tab !== 'event') return;
+    const q = question();
+    chq.textContent = q.name;
+    const s = sized(evCanvas);
+    const gradedQ = isGradedQ(q);
+    if (s === null) {
+      readoutEvent(q, gradedQ, null);
+      return;
+    }
+    const { g, w: Wd, h: Hd } = s;
+    const pw = Wd - L - RP;
+    const ph = Hd - T - B;
+    plot = { left: L, width: pw };
+    const end = hourIx(hours, ctx.getPlayhead());
+    const p = ctx.getPlayhead();
+    const X = (hr2: number): number => L + (hr2 / SETTLED) * pw;
+    g.font = `500 11px${SYS}`;
+
+    if (!gradedQ) {
+      // Ungraded: the state, no axis.
+      g.fillStyle = '#7c7c85';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `600 13px${SYS}`;
+      g.fillText(ctx.valOf(q.id, p).gap, L + pw / 2, T + ph / 2);
+      g.textAlign = 'start';
+      readoutEvent(q, false, null);
+      return;
+    }
+    const tells = hours.map((x) => x.fused * 100);
+    const market = hours.map((x) => x.market * 100);
+    const ym =
+      yMaxOf({ tells: tells.map((v) => v / 100), market: market.map((v) => v / 100) }) * 100;
+    const Y = (v: number): number => T + ph - (v / ym) * ph;
+    g.textBaseline = 'middle';
+    const step = ym > 50 ? 25 : 10;
+    for (let v = step; v <= ym; v += step) {
+      g.fillStyle = 'rgba(255,255,255,.06)';
+      g.fillRect(L, Math.round(Y(v)), pw, 1);
+      g.fillStyle = '#7c7c85';
+      g.fillText(`${v.toString()}%`, L + pw + 10, Y(v));
+    }
+    g.textBaseline = 'top';
+    for (let hr2 = 0; hr2 <= LASTH; hr2 += 24) {
+      const x = X(hr2);
+      g.fillStyle = 'rgba(255,255,255,.06)';
+      g.fillRect(Math.round(x), T, 1, ph);
+      g.fillStyle = '#7c7c85';
+      g.fillText(when(hr2).slice(0, 6), x + 4, Hd - 15);
+    }
+    const w0 = Math.max(0, end - ctx.getWindow() + 1);
+    g.fillStyle = 'rgba(255,255,255,.035)';
+    g.fillRect(X(w0), T, Math.max(1, X(end) - X(w0)), ph);
+
+    for (let i = 0; i < end; i++) {
+      const t0 = tells[i] ?? 0;
+      const t1 = tells[i + 1] ?? 0;
+      const m0 = market[i] ?? 0;
+      const m1 = market[i + 1] ?? 0;
+      g.fillStyle = t0 >= m0 ? 'rgba(255,178,62,.22)' : 'rgba(255,255,255,.07)';
+      g.beginPath();
+      g.moveTo(X(i), Y(t0));
+      g.lineTo(X(i + 1), Y(t1));
+      g.lineTo(X(i + 1), Y(m1));
+      g.lineTo(X(i), Y(m0));
+      g.closePath();
+      g.fill();
+    }
+    const line = (a: number[], c: string): void => {
+      g.strokeStyle = c;
+      g.lineWidth = 1.5;
+      g.lineJoin = 'round';
+      g.beginPath();
+      for (let i = 0; i <= end; i++) {
+        const y = Y(a[i] ?? 0);
+        if (i === 0) g.moveTo(X(i), y);
+        else g.lineTo(X(i), y);
+      }
+      g.stroke();
+    };
+    line(market, '#ededed');
+    line(tells, '#FFB23E');
+
+    // Fire lanes: fresh-wallet money over each line.
+    const lane = (y: number, thr: number, color: string, label: string): void => {
+      g.fillStyle = color;
+      for (let i = 0; i <= end; i++) {
+        if ((hours[i]?.fresh_wallet_usd_72h ?? 0) >= thr)
+          g.fillRect(X(i), y, Math.max(1, pw / SETTLED + 0.5), 4);
+      }
+      g.fillStyle = '#7c7c85';
+      g.textBaseline = 'middle';
+      g.font = `500 10px${SYS}`;
+      g.fillText(label, L + pw + 10, y + 2);
+    };
+    lane(T + ph + 6, FIRE_LINE, 'rgba(255,178,62,.45)', `≥ ${fmtUsd(FIRE_LINE)}`);
+    lane(T + ph + 17, CONNECTION_LINE, '#FFB23E', `≥ ${fmtUsd(CONNECTION_LINE)}`);
+
+    // Note markers.
+    for (const n of ctx.notes) {
+      if (n.p > p || !isUnder(ctx.tree, q.id, n.nodeId)) continue;
+      const x = X(Math.min(n.p, SETTLED));
+      g.fillStyle = n.pressTime !== undefined ? '#c9c9cf' : '#FFB23E';
+      g.beginPath();
+      g.moveTo(x, T - 16);
+      g.lineTo(x + 4, T - 12);
+      g.lineTo(x, T - 8);
+      g.lineTo(x - 4, T - 12);
+      g.closePath();
+      g.fill();
+    }
+    const px = X(Math.min(p, SETTLED));
+    g.fillStyle = '#fff';
+    g.fillRect(Math.round(px) - 0.5, T - 4, 1, ph + 4);
+    if (p >= SETTLED) {
+      g.fillStyle = '#FFB23E';
+      g.font = `600 11px${SYS}`;
+      g.textBaseline = 'middle';
+      g.textAlign = 'right';
+      g.fillText(`Settled ${data?.replay?.settled.outcome ?? ''}`.trim(), px - 6, T + 8);
+      g.textAlign = 'start';
+    }
+    const hh = hov !== null && hov <= end ? hov : null;
+    if (hh !== null) {
+      const x = X(hh);
+      g.strokeStyle = 'rgba(255,255,255,.4)';
+      g.setLineDash([3, 3]);
+      g.beginPath();
+      g.moveTo(x + 0.5, T);
+      g.lineTo(x + 0.5, T + ph);
+      g.stroke();
+      g.setLineDash([]);
+      for (const [a, c] of [
+        [market, '#ededed'],
+        [tells, '#FFB23E'],
+      ] as const) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(x, Y(a[hh] ?? 0), 3.5, 0, 6.2832);
+        g.fill();
+      }
+    }
+    readoutEvent(q, true, hh ?? end);
+  }
+
+  function readoutEvent(q: BoardNode, gradedQ: boolean, hr2: number | null): void {
+    if (!gradedQ || hr2 === null) {
+      readout(span(ctx.valOf(q.id, ctx.getPlayhead()).gap));
+      return;
+    }
+    const row = hours[hr2];
+    if (row === undefined) return;
+    readout(
+      span(when(hr2)),
+      span(`Market ${fmtPct(row.market)}`, sw('m')),
+      span(`Tells ${fmtPct(row.fused)}`, sw('t')),
+      span(`Gap ${fmtSigned((row.fused - row.market) * 100)} pts`),
+      span(`Wallets ${fmtUsd(row.fresh_wallet_usd_72h)}`),
+    );
+  }
+
+  evCanvas.addEventListener('mousemove', (e) => {
+    const r = evCanvas.getBoundingClientRect();
+    hov = hourAtX(
+      e.clientX - r.left,
+      plot.left,
+      plot.width,
+      SETTLED,
+      Math.max(0, hours.length - 1),
+    );
+    drawEvent();
+  });
+  evCanvas.addEventListener('mouseleave', () => {
+    hov = null;
+    drawEvent();
+  });
+  evCanvas.addEventListener('click', (e) => {
+    if (!graded) return;
+    const r = evCanvas.getBoundingClientRect();
+    ctx.seek(
+      hourAtX(e.clientX - r.left, plot.left, plot.width, SETTLED, Math.max(0, hours.length - 1)),
+    );
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      drawEvent();
+      drawReliability();
+    }).observe(pEvent);
+  }
+
+  // Wire
+  function paintWire(): void {
+    if (tab !== 'wire') return;
+    const q = question();
+    chq.textContent = q.name;
+    const gradedQ = isGradedQ(q);
+    const rows = wireRows({
+      hours,
+      graded: gradedQ,
+      playhead: ctx.getPlayhead(),
+      notes: ctx.notes.map((n) => ({
+        p: n.p,
+        text: n.text,
+        press: n.pressTime !== undefined,
+        inScope: isUnder(ctx.tree, q.id, n.nodeId),
+      })),
+      nodes: leaves(q).map((n) => ({
+        name: n.name,
+        state: ctx.valOf(n.id, ctx.getPlayhead()).gap,
+      })),
+    });
+    clear(wireB);
+    for (const r of rows) {
+      const tr = h('tr');
+      if (r.ai) tr.className = 'ai';
+      if (r.h !== null) tr.dataset['h'] = String(r.h);
+      tr.appendChild(h('td', undefined, r.h === null ? '—' : when(r.h).replace(' UTC', '')));
+      tr.appendChild(h('td', 'k', r.kind));
+      const n = h('td', 'n', r.name);
+      n.title = r.name;
+      tr.appendChild(n);
+      tr.appendChild(h('td', undefined, r.operator));
+      tr.appendChild(h('td', 'r', r.value));
+      tr.appendChild(h('td', 'r', r.line));
+      tr.appendChild(h('td', r.lit ? 'r lit' : 'r', r.state));
+      wireB.appendChild(tr);
+    }
+    clear(chread);
+    chread.append(span(`${rows.length.toString()} rows`));
+    if (gradedQ) chread.append(span('Last 48 h'));
+  }
+  wireB.addEventListener('click', (e) => {
+    const tr = (e.target as Element).closest<HTMLElement>('tr[data-h]');
+    if (tr?.dataset['h'] !== undefined) ctx.seek(Number(tr.dataset['h']));
+  });
+
+  // Record
+  const summary =
+    data !== undefined && data.walkForward.markets.length > 0
+      ? recordSummary(data.walkForward.markets, data.walkForward.rows)
+      : undefined;
+  if (summary !== undefined) {
+    summary.markets.forEach((o, i) => {
+      const a = Math.min(1, 0.3 + Math.abs(o.delta) * 6);
+      const better = o.delta < -5e-4;
+      const worse = o.delta > 5e-4;
+      const b = h('button');
+      b.type = 'button';
+      if (o.yes) b.className = 'y';
+      b.dataset['i'] = String(i);
+      b.style.background = better
+        ? `rgba(255,178,62,${a.toFixed(2)})`
+        : worse
+          ? `rgba(255,255,255,${(a * 0.3).toFixed(2)})`
+          : 'var(--raised)';
+      b.setAttribute('aria-label', o.question);
+      tape.appendChild(b);
+    });
+  } else {
+    tape.appendChild(h('p', 'quiet', 'No scored markets on this board.'));
+  }
+  function paintRecord(): void {
+    if (tab !== 'rec') return;
+    chq.textContent = 'Settled markets';
+    clear(chread);
+    if (summary === undefined) return;
+    if (recHov === null) {
+      readout(
+        span(`Ours better ${summary.better.toString()}`, sw('ob')),
+        span(`Market better ${summary.worse.toString()}`, sw('mb')),
+        span(`Settled YES ${summary.yes.toString()}`, sw('yd')),
+        span(`${summary.rows.toString()} rows`),
+      );
+      return;
+    }
+    const o = summary.markets[recHov];
+    if (o === undefined) return;
+    const q = h('span', 'rq', o.question);
+    readout(
+      q,
+      span(o.yes ? 'YES' : 'NO'),
+      span(`Market ${Math.round(o.lastMarket * 100).toString()}%`),
+      span(`Ours ${Math.round(o.lastOurs * 100).toString()}%`),
+      span(`Brier ${o.brierMarket.toFixed(3)} · ${o.brierOurs.toFixed(3)}`),
+    );
+  }
+  const tapeHover = (e: Event): void => {
+    const b = (e.target as Element).closest<HTMLElement>('button');
+    if (b?.dataset['i'] !== undefined) {
+      recHov = Number(b.dataset['i']);
+      paintRecord();
+    }
+  };
+  tape.addEventListener('mouseover', tapeHover);
+  tape.addEventListener('focusin', tapeHover);
+  tape.addEventListener('mouseleave', () => {
+    recHov = null;
+    paintRecord();
+  });
+  function drawReliability(): void {
+    if (tab !== 'rec' || summary === undefined) return;
+    const s = sized(relCanvas);
+    if (s === null) return;
+    const { g, w: Wd, h: Hd } = s;
+    const Lm = 28;
+    const Tm = 8;
+    const S = Math.min(Wd - Lm - 8, Hd - Tm - 22);
+    const X = (v: number): number => Lm + v * S;
+    const Y = (v: number): number => Tm + S - v * S;
+    g.strokeStyle = 'rgba(255,255,255,.08)';
+    g.strokeRect(Lm + 0.5, Tm + 0.5, S, S);
+    g.setLineDash([3, 3]);
+    g.strokeStyle = 'rgba(255,255,255,.25)';
+    g.beginPath();
+    g.moveTo(X(0), Y(0));
+    g.lineTo(X(1), Y(1));
+    g.stroke();
+    g.setLineDash([]);
+    g.font = `500 10px${SYS}`;
+    g.fillStyle = '#7c7c85';
+    g.textBaseline = 'top';
+    g.fillText('Forecast', Lm, Tm + S + 6);
+    g.textBaseline = 'middle';
+    g.fillText('0', Lm - 12, Y(0));
+    g.fillText('1', Lm - 12, Y(1));
+    g.save();
+    g.translate(10, Tm + S / 2);
+    g.rotate(-Math.PI / 2);
+    g.textAlign = 'center';
+    g.fillText('Observed', 0, 0);
+    g.restore();
+    for (const [bins, c] of [
+      [summary.reliability.market, '#ededed'],
+      [summary.reliability.ours, '#FFB23E'],
+    ] as const) {
+      g.strokeStyle = c;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      bins.forEach((b, i) => {
+        if (i === 0) g.moveTo(X(b.forecast), Y(b.observed));
+        else g.lineTo(X(b.forecast), Y(b.observed));
+      });
+      g.stroke();
+      g.fillStyle = c;
+      for (const b of bins) {
+        g.beginPath();
+        g.arc(
+          X(b.forecast),
+          Y(b.observed),
+          Math.max(2, Math.min(5, Math.sqrt(b.n) / 2)),
+          0,
+          6.2832,
+        );
+        g.fill();
+      }
+    }
+  }
+
+  function setTab(t: DeskTab): void {
+    tab = t;
+    pEvent.hidden = t !== 'event';
+    pWire.hidden = t !== 'wire';
+    pRec.hidden = t !== 'rec';
+    tabs.mark(t);
+    clear(chread);
+    paintTab();
+  }
+  function paintTab(): void {
+    drawEvent();
+    paintWire();
+    paintRecord();
+    drawReliability();
+  }
+
+  // ── Scorecard ────────────────────────────────────────────────────────────
+  const score = h('section', 'score');
+  score.setAttribute('aria-label', 'Scorecard');
+  const scHead = h('div', 'ph');
+  const scr = h('span', 'rd');
+  scHead.append(h('h2', undefined, 'Scorecard'), scr);
+  const sc = h('div', 'sc');
+  score.append(scHead, sc);
+
+  const pos = (v: number, a: number, b: number): string =>
+    `${(((v - a) / (b - a)) * 100).toFixed(1)}%`;
+  function ci(v: number, lo: number, hi: number, a: number, b: number, base?: number): HTMLElement {
+    const box = h('div', 'ci');
+    const zero = h('i', 'z');
+    zero.style.left = pos(base ?? 0, a, b);
+    const range = h('i', 'r');
+    range.style.left = pos(lo, a, b);
+    range.style.width = `calc(${pos(hi, a, b)} - ${pos(lo, a, b)})`;
+    box.append(zero, range);
+    if (base !== undefined) {
+      const bs = h('i', 'bs');
+      bs.style.left = pos(base, a, b);
+      box.appendChild(bs);
+    }
+    const pt = h('i', 'p');
+    pt.style.left = pos(v, a, b);
+    box.appendChild(pt);
+    return box;
+  }
+  const f2 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+  const f3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3)}`;
+  function kv(label: string, value: string, bar: HTMLElement): HTMLElement {
+    const row = h('div', 'kv');
+    row.append(h('span', undefined, label), h('b', undefined, value), bar);
+    return row;
+  }
+
+  function paintScore(): void {
+    const q = question();
+    clear(sc);
+    clear(scr);
+    const gradedQ = isGradedQ(q) && data !== undefined;
+    if (gradedQ && data !== undefined) {
+      scr.textContent = `Walk-forward · ${(data.provenance?.nMarketsScored ?? data.walkForward.markets.length).toString()} settled`;
+      const models = data.models ?? [];
+      if (models.length > 0) {
+        const best = Math.min(...models.map((m) => m.brier));
+        const lb = h('div', 'lb');
+        const lbh = h('div', 'lbh');
+        lbh.append(h('span', undefined, 'Model'), h('span', undefined, 'Brier'));
+        lb.appendChild(lbh);
+        for (const m of models) {
+          const row = h('div', `lbr${m.brier === best ? ' best' : ''}`);
+          row.style.setProperty('--w', pos(m.brier, 0.17, 0.24));
+          const name = h('span', undefined, m.name);
+          if (m.inUse === true) name.appendChild(h('em', undefined, 'In use'));
+          row.append(h('i'), name, h('b', undefined, m.brier.toFixed(4)));
+          lb.appendChild(row);
+        }
+        sc.appendChild(lb);
+      }
+      const t = data.tells['fresh-wallets'];
+      if (t !== undefined && t.hits !== undefined) {
+        const hits = t.hits;
+        const fa = t.falseAlarms ?? 0;
+        const miss = t.misses ?? 0;
+        const n = hits + fa + miss;
+        const card = h('div', 'card');
+        const ch = h('div', 'ch');
+        const verdict = t.verdict.charAt(0).toUpperCase() + t.verdict.slice(1);
+        ch.append(h('b', undefined, 'Fresh wallets'), h('span', 'pill', verdict));
+        card.appendChild(ch);
+        const nRow = h('div', 'hl');
+        nRow.appendChild(span(`n = ${n.toString()}`));
+        if (n < 5) nRow.appendChild(h('span', 'pill', 'low n'));
+        card.appendChild(nRow);
+        const hb = h('div', 'hb');
+        for (const [cls, v] of [
+          ['h', hits],
+          ['f', fa],
+          ['x', miss],
+        ] as const) {
+          const seg = h('i', cls);
+          seg.style.flex = String(v);
+          hb.appendChild(seg);
+        }
+        card.appendChild(hb);
+        const hl = h('div', 'hl');
+        hl.append(
+          span(`${hits.toString()} hits`, sw('h')),
+          span(`${fa.toString()} false alarms`, sw('f')),
+          span(`${miss.toString()} misses`, sw('x')),
+        );
+        card.appendChild(hl);
+        if (t.pYesGivenFired !== undefined && t.baseRate !== undefined) {
+          card.appendChild(
+            kv(
+              'P(YES | fired)',
+              t.pYesGivenFired.toFixed(2),
+              ci(t.pYesGivenFired, t.pYesGivenFired, t.pYesGivenFired, 0, 1, t.baseRate),
+            ),
+          );
+          const base = h('div', 'hl');
+          base.appendChild(span(`Base rate ${t.baseRate.toFixed(2)}`));
+          card.appendChild(base);
+        }
+        if (t.shrunkWeight !== undefined) {
+          const [w, lo, hi] = t.shrunkWeight;
+          card.appendChild(kv('Shrunk weight', f2(w), ci(w, lo, hi, -0.1, 0.3)));
+          const r = h('div', 'hl');
+          r.appendChild(span(`[${f2(lo)}, ${f2(hi)}]`));
+          card.appendChild(r);
+        }
+        if (t.deltaBrier !== undefined) {
+          const [d, lo, hi] = t.deltaBrier;
+          card.appendChild(kv('ΔBrier', f3(d), ci(d, lo, hi, -0.02, 0.01)));
+          const r = h('div', 'hl');
+          r.appendChild(span(`[${f3(lo)}, ${f3(hi)}]`));
+          card.appendChild(r);
+        }
+        sc.appendChild(card);
+      }
+    }
+    const srcs = h('div', 'srcs');
+    const frame = ctx.getFrame();
+    for (const s of q.children ?? []) {
+      if (s.kind !== 'source') continue;
+      const b = h('button', `sr${isUnder(ctx.tree, s.id, frame) ? ' on' : ''}`);
+      b.type = 'button';
+      b.dataset['id'] = s.id;
+      b.append(
+        h('span', undefined, s.name),
+        h('span', undefined, ctx.valOf(s.id, ctx.getPlayhead()).gap),
+      );
+      srcs.appendChild(b);
+    }
+    sc.appendChild(srcs);
+  }
+  sc.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('.sr');
+    const id = b?.dataset['id'];
+    if (id !== undefined && id !== ctx.getFrame()) ctx.flyTo(id);
+  });
+
+  // ── Footer ───────────────────────────────────────────────────────────────
+  const foot = h('footer', 'foot');
+  function kbd(key: string, label: string): HTMLElement {
+    return span(label, h('kbd', undefined, key));
+  }
+  function paintFoot(): void {
+    clear(foot);
+    const b = (label: string, value: string): HTMLElement =>
+      span(`${label} `, h('b', undefined, value));
+    if (data?.provenance !== undefined && graded) {
+      const pv = data.provenance;
+      const row = hours[hourIx(hours, ctx.getPlayhead())];
+      foot.append(
+        b('Prereg', pv.preregSha256.slice(0, 12)),
+        b('Inputs', pv.inputHash.slice(0, 12)),
+      );
+      if (row !== undefined) {
+        const m = span('Model ', h('b', undefined, row.model));
+        m.append(' fit ', h('b', undefined, monthDay(row.fit_at)));
+        foot.appendChild(m);
+      }
+      foot.appendChild(
+        b(
+          'Walk-forward',
+          `${pv.nRowsScored.toString()} rows · ${pv.nMarketsScored.toString()} markets`,
+        ),
+      );
+    }
+    foot.appendChild(h('span', 'sp'));
+    foot.append(
+      kbd('⌘K', 'command'),
+      kbd('Space', 'play'),
+      kbd('S', 'step'),
+      span('hour', h('kbd', undefined, '←'), h('kbd', undefined, '→')),
+      kbd('Esc', 'out'),
+    );
+  }
+
+  // ── Command bar ──────────────────────────────────────────────────────────
+  const palette = h('div', 'pal');
+  palette.hidden = true;
+  const box = h('div', 'palbox');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', 'Command');
+  const palIn = h('input');
+  palIn.placeholder = 'Go to a topic, panel or moment';
+  palIn.autocomplete = 'off';
+  palIn.spellcheck = false;
+  const palL = h('ul');
+  palL.setAttribute('role', 'listbox');
+  box.append(palIn, palL);
+  palette.appendChild(box);
+
+  let palCmds: Command[] = [];
+  let palSel = 0;
+  let palReturn: Element | null = null;
+
+  function commands(): Command[] {
+    return buildCommands({
+      tree: ctx.tree,
+      flyTo: ctx.flyTo,
+      setTab,
+      setWindow: ctx.setWindow,
+      setFeed: ctx.setFeed,
+      setSpeed: ctx.setSpeed,
+      seek: ctx.seek,
+      togglePlay: ctx.togglePlay,
+      playing: ctx.isPlaying(),
+      maxGapAt: graded ? maxGapHour(hours) : undefined,
+      whenOf: when,
+      settled: SETTLED,
+      settledLabel:
+        data?.replay?.settled.at !== undefined ? formatInstant(data.replay.settled.at) : 'Settled',
+    });
+  }
+  function palRender(): void {
+    palCmds = filterCommands(commands(), palIn.value);
+    palSel = Math.min(palSel, Math.max(0, palCmds.length - 1));
+    clear(palL);
+    if (palCmds.length === 0) {
+      palL.appendChild(h('li', undefined, 'No match'));
+      return;
+    }
+    palCmds.forEach((c, i) => {
+      const li = h('li');
+      li.setAttribute('role', 'option');
+      li.dataset['i'] = String(i);
+      if (i === palSel) {
+        li.className = 'on';
+        li.setAttribute('aria-selected', 'true');
+      }
+      li.appendChild(h('span', undefined, c.title));
+      if (c.sub !== undefined) li.appendChild(h('small', undefined, c.sub));
+      li.appendChild(h('code', undefined, c.code));
+      palL.appendChild(li);
+    });
+  }
+  function openPalette(): void {
+    palReturn = document.activeElement;
+    palette.hidden = false;
+    palIn.value = '';
+    palSel = 0;
+    palRender();
+    palIn.focus();
+  }
+  function closePalette(): void {
+    palette.hidden = true;
+    if (palReturn instanceof HTMLElement) palReturn.focus();
+  }
+  function run(i: number): void {
+    const c = palCmds[i];
+    closePalette();
+    c?.run();
+  }
+  palIn.addEventListener('input', () => {
+    palSel = 0;
+    palRender();
+  });
+  palIn.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      palSel = Math.min(palCmds.length - 1, palSel + 1);
+      palRender();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      palSel = Math.max(0, palSel - 1);
+      palRender();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      run(palSel);
+    } else if (e.key === 'Escape') {
+      // Close the bar only: the board must not fly out.
+      e.preventDefault();
+      e.stopPropagation();
+      closePalette();
+    }
+  });
+  palL.addEventListener('click', (e) => {
+    const li = (e.target as Element).closest<HTMLElement>('li[data-i]');
+    if (li?.dataset['i'] !== undefined) run(Number(li.dataset['i']));
+  });
+  palette.addEventListener('mousedown', (e) => {
+    if (e.target === palette) closePalette();
+  });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        if (palette.hidden) openPalette();
+        else closePalette();
+      } else if (e.key === '/' && palette.hidden && el?.closest('input, textarea') == null) {
+        e.preventDefault();
+        openPalette();
+      }
+    },
+    true,
+  );
+
+  // ── Update ───────────────────────────────────────────────────────────────
+  function update(): void {
+    paintTicker();
+    paintMoving();
+    paintTab();
+    paintScore();
+    paintAsserts();
+    paintFoot();
+  }
+
+  return { ticker, moving, asserts, chart, score, foot, palette, update, setTab, openPalette };
+}

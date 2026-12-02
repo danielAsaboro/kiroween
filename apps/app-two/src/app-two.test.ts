@@ -36,6 +36,40 @@ describe('app-two smoke', () => {
     });
   });
 
-  // TODO(desk spec): once the desk and its asserts panel exist, check the
-  // asserts panel here too.
+  describe('desk (no graded data)', () => {
+    const text = (sel: string): string => document.querySelector(sel)?.textContent ?? '';
+
+    it('asserts only what it can check, all passing', () => {
+      mountAppTwo(document.getElementById('app') as HTMLElement);
+      const labels = [...document.querySelectorAll('.asserts .al li span')].map(
+        (s) => s.textContent,
+      );
+      expect(labels).toEqual([
+        'No note past playhead',
+        'Inputs counted once',
+        'Weight 0 is dimmed',
+        'No trading advice',
+      ]);
+      expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+      expect(text('.asserts .rd')).toBe('4 / 4');
+    });
+
+    it('does not invent scores: no Brier in the ticker, no leaderboard, no prereg', () => {
+      mountAppTwo(document.getElementById('app') as HTMLElement);
+      expect(text('.kpis')).not.toContain('Brier');
+      expect(text('.score')).not.toContain('Brier');
+      expect(text('.foot')).not.toContain('Prereg');
+      expect(text('.score')).toContain('WARN filings');
+    });
+
+    it('the event chart shows the state, and Record says nothing was scored', () => {
+      mountAppTwo(document.getElementById('app') as HTMLElement);
+      expect(text('.chart .rd')).toContain('Ungraded');
+      const rec = [...document.querySelectorAll<HTMLButtonElement>('.chart .seg button')].find(
+        (b) => b.textContent === 'Record',
+      );
+      rec?.click();
+      expect(text('.tape')).toContain('No scored markets');
+    });
+  });
 });

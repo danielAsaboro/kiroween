@@ -26,3 +26,7 @@ export type { ReplaySpeed } from './replay.js';
 export type { BoardOptions } from './board.js';
 export type { MountOptions, ValOf } from './mount.js';
 export type { StripSeries } from '../board/strip.js';
+export { buildCommands, filterCommands } from './commands.js';
+export type { Command, CommandCode, CommandContext, DeskTab } from './commands.js';
+export { frameQuestion, findNode, pathTo, leaves, isUnder } from './desk-model.js';
+export type { Delta } from '../board/types.js';

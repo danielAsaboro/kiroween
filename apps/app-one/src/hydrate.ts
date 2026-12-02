@@ -1,4 +1,12 @@
-import { formatInstant } from '@kiroween/skeleton';
+import {
+  formatInstant,
+  hourIx,
+  isLit,
+  leadSignature,
+  sixHourChanges,
+  walletSignature,
+} from '@kiroween/skeleton';
+import type { Change, Delta } from '@kiroween/skeleton';
 import type {
   BoardData,
   NoteEntry,
@@ -9,7 +17,6 @@ import type {
 } from '@kiroween/skeleton';
 
 const REPLAY_START = '2026-02-20T00:00:00Z'; // fallback when the file has no replay
-const LIT_GAP = 0.05;
 
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
 const points = (x: number): string => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)} pts`;
@@ -55,7 +62,7 @@ export function hydrateAppOne(data: BoardData): ValOf {
         gap: points(h.gap),
         tells: pct(h.fused),
         market: pct(h.market),
-        lit: h.wallet_fired || h.gap >= LIT_GAP,
+        lit: isLit(h),
       };
     }
     const sourceId = id.split('.').slice(0, 2).join('.');
@@ -134,5 +141,38 @@ export function recordsAppOne(data: BoardData): (id: string) => string {
       return `${verdict} · adds no skill at 1 week${d === undefined ? '' : ` (ΔBrier ${signed3(d)})`} · n = ${n.toString()}`;
     }
     return `${verdict} · ${tell.rule ?? tell.why ?? 'no history to grade'}`;
+  };
+}
+
+const asDelta = (c: Change): Delta | undefined =>
+  c.direction === 0 ? undefined : { direction: c.direction, display: c.text };
+
+/** Six-hour change beside the lead's Tells and Market, and beside the wallet reading. */
+export function deltasAppOne(data: BoardData): (id: string, p: number) => { a?: Delta; b?: Delta } {
+  const hours = data.replay?.hours ?? [];
+  return (id, p) => {
+    const ch = sixHourChanges(hours, p);
+    if (id === 'iran') {
+      const a = asDelta(ch.tells);
+      const b = asDelta(ch.market);
+      return { ...(a !== undefined ? { a } : {}), ...(b !== undefined ? { b } : {}) };
+    }
+    if (id === 'iran.wallets' || id === 'iran.wallets.poly') {
+      const a = asDelta(ch.wallets);
+      return a !== undefined ? { a } : {};
+    }
+    return {};
+  };
+}
+
+/** Flash signature: a whole point, a fire or a 25 % wallet step. '' means the cell never flashes. */
+export function signaturesAppOne(data: BoardData): (id: string, p: number) => string {
+  const hours = data.replay?.hours ?? [];
+  return (id, p) => {
+    const h = hours[hourIx(hours, p)];
+    if (h === undefined) return '';
+    if (id === 'iran') return leadSignature(h);
+    if (id === 'iran.wallets' || id === 'iran.wallets.poly') return walletSignature(h);
+    return '';
   };
 }

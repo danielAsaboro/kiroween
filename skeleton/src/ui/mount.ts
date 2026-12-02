@@ -15,8 +15,12 @@ import { shouldFlash } from '../board/flash.js';
 import { renderCell } from '../board/render.js';
 import { drawStrip } from '../board/strip.js';
 import type { StripSeries } from '../board/strip.js';
-import type { CellNode } from '../board/types.js';
+import type { CellNode, Delta } from '../board/types.js';
+import type { BoardData } from '../grader/types.js';
 import { BoardUI } from './board.js';
+import { createDesk } from './desk.js';
+import { segmented } from './seg.js';
+import type { Segmented } from './seg.js';
 import type { ScreenRect } from './camera.js';
 import { layoutTree } from './layout.js';
 import { LOOK } from './look.js';
@@ -47,6 +51,14 @@ export interface MountOptions {
   seriesOf?: (id: string) => StripSeries | undefined;
   /** Record line shown on a full-tier cell. */
   recordOf?: (id: string) => string;
+  /** Parsed board-data.json. Absent on a board with no graded data; the desk then shows state only. */
+  data?: BoardData;
+  /** Six-hour change shown beside a cell's Tells (a) and Market (b) values. */
+  deltaOf?: (id: string, playhead: number) => { a?: Delta; b?: Delta };
+  /** Flash signature: changes only on a real move. Without it, a cell never flashes. */
+  sigOf?: (id: string, playhead: number) => string;
+  /** Node the Moving list flies to for the wallet reading. */
+  walletsId?: string;
 }
 
 const WINDOWS: Array<[string, number]> = [
@@ -128,30 +140,6 @@ function makeMeasure(): Measure {
   };
 }
 
-/** A segmented control. Calls `onChange` with the pressed button's value. */
-function segmented<T extends string | number>(
-  label: string,
-  items: Array<[string, T]>,
-  current: T,
-  onChange: (v: T) => void,
-): HTMLElement {
-  const wrap = el('div', 'seg');
-  wrap.setAttribute('role', 'group');
-  wrap.setAttribute('aria-label', label);
-  const buttons = items.map(([text, value]) => {
-    const b = el('button', undefined, text);
-    b.type = 'button';
-    b.addEventListener('click', () => {
-      for (const o of buttons) o.setAttribute('aria-pressed', String(o === b));
-      onChange(value);
-    });
-    b.setAttribute('aria-pressed', String(value === current));
-    wrap.appendChild(b);
-    return b;
-  });
-  return wrap;
-}
-
 interface CellState {
   el: HTMLElement;
   key: string;
@@ -193,7 +181,6 @@ export function mountBoard(o: MountOptions): BoardUI {
   }
   brand.append(logo, el('span', undefined, o.title));
   const indexEl = el('nav', 'tree');
-  index.append(brand, indexEl);
 
   // ── Top bar ──────────────────────────────────────────────────────────────
   const top = el('div', 'top');
@@ -203,6 +190,9 @@ export function mountBoard(o: MountOptions): BoardUI {
   islandEl.type = 'button';
   islandEl.appendChild(el('span', 'island-in'));
   const tctl = el('div', 'tctl');
+  const goBtn = el('button', 'btn', 'Go to ');
+  goBtn.type = 'button';
+  goBtn.appendChild(el('kbd', undefined, '⌘K'));
   const outBtn = el('button', 'btn', 'Out ');
   outBtn.type = 'button';
   outBtn.hidden = true;
@@ -212,8 +202,8 @@ export function mountBoard(o: MountOptions): BoardUI {
     win = h;
     ui.setStripWindow(h);
   });
-  tctl.append(winSeg, outBtn);
-  top.append(crumbsEl, islandEl, tctl);
+  tctl.append(goBtn, winSeg.el, outBtn);
+  top.append(crumbsEl, tctl);
 
   // ── Board ────────────────────────────────────────────────────────────────
   const board = el('main', 'board');
@@ -226,17 +216,9 @@ export function mountBoard(o: MountOptions): BoardUI {
   const margin = el('aside', 'margin');
   margin.setAttribute('aria-label', 'Notes');
   const mbar = el('div', 'mbar');
-  mbar.appendChild(segmented('Notes feed', FEEDS, 'all' as NoteKind, (k) => ui.setNoteKind(k)));
+  const feedSeg = segmented('Notes feed', FEEDS, 'all' as NoteKind, (k) => ui.setNoteKind(k));
+  mbar.appendChild(feedSeg.el);
   const notesEl = el('div', 'notes');
-  margin.append(mbar, notesEl);
-
-  root.append(index, top);
-  if (o.banner !== undefined) {
-    const b = el('p', 'banner', o.banner);
-    b.setAttribute('role', 'note');
-    root.appendChild(b);
-  }
-  root.append(board, margin);
 
   // ── Cells ────────────────────────────────────────────────────────────────
   const layout = layoutTree(o.tree);
@@ -274,6 +256,9 @@ export function mountBoard(o: MountOptions): BoardUI {
       ? ['Tells', 'Market', 'Gap']
       : ['Reading', 'Fire line', 'State'];
     const rec = o.recordOf?.(n.id) ?? '';
+    const lead = leadOf(n).id;
+    const d = o.deltaOf?.(lead, playhead) ?? {};
+    const sig = o.sigOf !== undefined ? o.sigOf(lead, playhead) : '';
     const node: CellNode = {
       id: n.id,
       kind: n.kind,
@@ -284,12 +269,14 @@ export function mountBoard(o: MountOptions): BoardUI {
       slots: {
         labelA: labels[0],
         valueA: v.tells,
+        ...(d.a !== undefined ? { deltaA: d.a } : {}),
         labelB: labels[1],
         valueB: v.market,
+        ...(d.b !== undefined ? { deltaB: d.b } : {}),
         labelC: labels[2],
         valueC: v.gap,
         lit: v.lit,
-        sig: `${v.tells}|${v.market}|${v.gap}`,
+        sig,
       },
       recordLine: rec,
       focused: false,
@@ -301,6 +288,9 @@ export function mountBoard(o: MountOptions): BoardUI {
         headline: n.headline ?? n.name,
         name: n.name,
         primary: questionLike ? v.market : v.tells,
+        primaryDelta: (questionLike ? d.b : d.a)?.display ?? '',
+        deltaA: d.a?.display ?? '',
+        deltaB: d.b?.display ?? '',
         a: v.tells,
         b: v.market,
         c: v.gap,
@@ -348,10 +338,11 @@ export function mountBoard(o: MountOptions): BoardUI {
         fresh.setAttribute('role', 'button');
       }
       if (
+        node.slots.sig !== '' &&
+        st.sig !== '' &&
         shouldFlash(st.sig, node.slots.sig) &&
         st.sigP !== playhead &&
-        !reduced &&
-        st.sig !== ''
+        !reduced
       ) {
         fresh.classList.add('cell--chg');
         fresh.addEventListener('animationend', () => fresh.classList.remove('cell--chg'), {
@@ -400,6 +391,57 @@ export function mountBoard(o: MountOptions): BoardUI {
     }
   });
 
+  // ── Desk ─────────────────────────────────────────────────────────────────
+  let speedSeg: Segmented<ReplaySpeed> | undefined;
+  let ready = false;
+  const desk = createDesk({
+    data: o.data,
+    tree: o.tree,
+    leadId: o.leadId,
+    notes: o.notes,
+    valOf: o.valOf,
+    replayStart: o.replayStart,
+    walletsId: o.walletsId ?? o.leadId,
+    getPlayhead: () => playhead,
+    getFrame: () => curFrame,
+    getWindow: () => win,
+    flyTo: (id) => ui.flyTo(id),
+    seek: (p) => {
+      ui.pause();
+      ui.setPlayhead(p);
+    },
+    setWindow: (h) => winSeg.select(h),
+    setFeed: (k) => feedSeg.select(k),
+    setSpeed: (s) => speedSeg?.select(s),
+    togglePlay: () => ui.play(),
+    isPlaying: () => ui.isPlaying(),
+    dom: () => ({
+      noteHours: [...notesEl.querySelectorAll<HTMLElement>('.note')].map((b) =>
+        Number(b.dataset['noteP']),
+      ),
+      zeroWeightDimmed: [...viewport.querySelectorAll<HTMLElement>('.cell[data-kind="source"]')]
+        .filter((c) => !c.hidden)
+        .map((c) => c.classList.contains('cell--dim') || c.classList.contains('cell--focused')),
+    }),
+    texts: () => [
+      ...(o.banner !== undefined ? [o.banner] : []),
+      ...[...byId.keys()].map((id) => o.recordOf?.(id) ?? ''),
+    ],
+  });
+  goBtn.addEventListener('click', () => desk.openPalette());
+
+  const tickEl = el('header', 'tick');
+  tickEl.append(brand, islandEl, desk.ticker);
+  index.append(indexEl, desk.moving, desk.asserts);
+  margin.append(mbar, notesEl, desk.score);
+  root.append(tickEl, index, top);
+  if (o.banner !== undefined) {
+    const b = el('p', 'banner', o.banner);
+    b.setAttribute('role', 'note');
+    root.appendChild(b);
+  }
+  root.append(board, desk.chart, margin, desk.foot, desk.palette);
+
   // ── Replay bar ───────────────────────────────────────────────────────────
   let scrub: HTMLInputElement | undefined;
   let whenEl: HTMLElement | undefined;
@@ -442,13 +484,13 @@ export function mountBoard(o: MountOptions): BoardUI {
     });
     track.append(ticks, input);
     whenEl = el('span', 'when');
-    const speed = segmented<ReplaySpeed>(
+    speedSeg = segmented<ReplaySpeed>(
       'Replay speed',
       SPEEDS.map((s) => [`${s.toString()}×`, s] as [string, ReplaySpeed]),
       1,
       (s) => ui.setSpeed(s),
     );
-    bar.append(play, step, track, whenEl, speed);
+    bar.append(play, step, track, whenEl, speedSeg.el);
     root.appendChild(bar);
   }
 
@@ -479,11 +521,16 @@ export function mountBoard(o: MountOptions): BoardUI {
       curFrame = frameId;
       build(rect, scr, frameId);
     },
+    onPainted: () => {
+      if (ready) desk.update();
+    },
     onPlayState: (playing) => {
       playIcon?.setAttribute('d', playing ? PAUSE_PATH : PLAY_PATH);
       playBtn?.setAttribute('aria-label', playing ? 'Pause replay' : 'Play replay');
     },
   });
+  ready = true;
+  desk.update();
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => ui.refresh()).observe(viewport);
   }

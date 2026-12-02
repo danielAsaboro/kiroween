@@ -15,5 +15,10 @@ export type {
   ReplayData,
   ReplayHour,
   TellRecord,
+  ModelEntry,
+  Provenance,
+  MarketEntry,
+  WalkForwardRow,
   ScoreCard,
 } from './grader/types.js';
+export * from './grader/desk.js';

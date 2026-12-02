@@ -30,6 +30,10 @@ export interface FitContent {
   c: string;
   /** Record line (full tier). */
   rec: string;
+  /** Six-hour change shown beside the card's primary value, and beside slots A and B. */
+  primaryDelta?: string;
+  deltaA?: string;
+  deltaB?: string;
 }
 
 const SYS = ' system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
@@ -64,6 +68,10 @@ export function wrapLines(text: string, font: string, width: number, measure: Me
   return lines;
 }
 
+function deltaW(d: string | undefined, measure: Measure): number {
+  return d ? measure(d, FONTS.small) + 8 : 0;
+}
+
 /** How a chip lays out its name and state, or null when even the name is clipped. */
 export function chipMode(c: FitContent, sw: number, hh: number, measure: Measure): ChipMode | null {
   const n = 24 + measure(c.name, FONTS.chip);
@@ -92,7 +100,10 @@ export function fitsTier(
     return (
       n <= 2 &&
       hh >= 70 + n * f.line &&
-      measure(c.primary, FONTS.small) + 8 + measure(c.c, FONTS.small) <= iw
+      measure(c.primary + (c.primaryDelta ? `  ${c.primaryDelta}` : ''), FONTS.small) +
+        8 +
+        measure(c.c, FONTS.small) <=
+        iw
     );
   }
   const iw = sw - 48;
@@ -102,7 +113,13 @@ export function fitsTier(
     n <= 2 &&
     rl < 99 &&
     hh >= 146 + n * f.line + rl * 18 &&
-    measure(c.a, FONTS.num) + measure(c.b, FONTS.num) + measure(c.c, FONTS.num) + 56 <= iw
+    measure(c.a, FONTS.num) +
+      measure(c.b, FONTS.num) +
+      measure(c.c, FONTS.num) +
+      deltaW(c.deltaA, measure) +
+      deltaW(c.deltaB, measure) +
+      56 <=
+      iw
   );
 }
 

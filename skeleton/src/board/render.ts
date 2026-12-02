@@ -83,7 +83,14 @@ export function renderCell(
     slotsEl.classList.add('cell-slots--card');
     const primary = serif ? node.slots.valueB : node.slots.valueA;
     const state = node.slots.valueC;
-    const p = span('cell-slot-value', primary);
+    const p = span('cell-slot-primary', '');
+    p.appendChild(span('cell-slot-value', primary));
+    const pd = serif ? node.slots.deltaB : node.slots.deltaA;
+    if (pd !== undefined && pd.direction !== 0) {
+      p.appendChild(
+        span('cell-slot-delta' + (pd.direction > 0 ? ' cell-slot-delta--up' : ''), pd.display),
+      );
+    }
     const s = span('cell-slot-value cell-slot-value--state', state);
     if (node.slots.lit) s.classList.add('cell-slot--lit');
     slotsEl.append(p, s);

@@ -34,6 +34,145 @@ describe('app-one smoke', () => {
     });
   });
 
-  // TODO(desk spec): once the desk and its asserts panel exist, check the
-  // asserts panel here too.
+  describe('desk', () => {
+    const text = (sel: string): string => document.querySelector(sel)?.textContent ?? '';
+    const mount = (): ReturnType<typeof mountAppOne> =>
+      mountAppOne(document.getElementById('app') as HTMLElement);
+
+    it('ticker shows the wallet reading, fires, max gap, notes and both Brier scores', () => {
+      mount();
+      const t = text('.kpis');
+      for (const label of [
+        'Wallets 72 h',
+        'Fired',
+        'Connection fired',
+        'Max gap',
+        'Notes',
+        'Brier, market',
+        'Brier, ours',
+      ]) {
+        expect(t).toContain(label);
+      }
+      expect(t).toContain('$224k');
+      expect(t).toContain('0.1975');
+      expect(t).toContain('0.2261');
+    });
+
+    it('asserts panel computes every check, all passing, and follows the playhead', async () => {
+      const ui = mount();
+      expect(document.querySelectorAll('.asserts .al li')).toHaveLength(7);
+      expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+      expect(text('.asserts .rd')).toBe('7 / 7');
+      expect(text('.asserts .al li')).toContain('Fit before each hour');
+      const counts = (): string[] =>
+        [...document.querySelectorAll('.asserts .al li b')].map((b) => b.textContent ?? '');
+      expect(counts()[0]).toBe('1');
+      ui.setPlayhead(100);
+      await vi.waitFor(() => {
+        expect(counts()[0]).toBe('101');
+      });
+      expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+    });
+
+    it('scorecard has the leaderboard and the fresh-wallet card', () => {
+      mount();
+      const s = text('.score');
+      for (const v of ['0.1975', '0.2196', '0.2261', 'In use', 'Killed']) expect(s).toContain(v);
+      for (const v of ['16 hits', '18 false alarms', '82 misses', '0.43', '+0.13', '−0.007']) {
+        expect(s).toContain(v);
+      }
+      expect(s).toContain('n = 116');
+    });
+
+    it('footer carries the prereg, input hash, model fit and rows', () => {
+      mount();
+      const f = text('.foot');
+      expect(f).toContain('94fa87ee1f17');
+      expect(f).toContain('b8b8884266b8');
+      expect(f).toContain('M2W');
+      expect(f).toContain('318 rows · 96 markets');
+      expect(f).toContain('Esc');
+    });
+
+    it('tabs: Wire lists rows newest first, Record shows the 96-market tape', async () => {
+      const ui = mount();
+      ui.setPlayhead(60);
+      await vi.waitFor(() => {
+        expect(text('.when')).toContain('Feb 22');
+      });
+      const tabButton = (name: string): HTMLButtonElement =>
+        [...document.querySelectorAll<HTMLButtonElement>('.chart .seg button')].find(
+          (b) => b.textContent === name,
+        ) as HTMLButtonElement;
+      tabButton('Wire').click();
+      const hs = [...document.querySelectorAll<HTMLElement>('.wire tbody tr[data-h]')].map((r) =>
+        Number(r.dataset['h']),
+      );
+      expect(hs.length).toBeGreaterThan(48);
+      expect(hs).toEqual([...hs].sort((a, b) => b - a));
+      expect(Math.max(...hs)).toBe(60);
+      tabButton('Record').click();
+      expect(document.querySelectorAll('.tape button')).toHaveLength(96);
+      expect(text('.chart .rd')).toContain('318 rows');
+    });
+
+    it('command bar opens on Ctrl-K, filters, and Esc closes it without flying out', () => {
+      const ui = mount();
+      ui.flyTo('iran');
+      const pal = document.querySelector<HTMLElement>('.pal') as HTMLElement;
+      expect(pal.hidden).toBe(true);
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }),
+      );
+      expect(pal.hidden).toBe(false);
+      const input = pal.querySelector('input') as HTMLInputElement;
+      input.value = 'max';
+      input.dispatchEvent(new Event('input'));
+      expect(pal.querySelector('li code')?.textContent).toBe('MAX');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(pal.hidden).toBe(true);
+      expect(ui.getFrameId()).toBe('iran');
+    });
+
+    it('/ opens the command bar and every code is offered', () => {
+      mount();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      const pal = document.querySelector<HTMLElement>('.pal') as HTMLElement;
+      expect(pal.hidden).toBe(false);
+      const codes = new Set<string>();
+      for (const q of [
+        'go',
+        'evt',
+        'wire',
+        'rec',
+        'win',
+        'note',
+        'spd',
+        'max',
+        'set',
+        't0',
+        'play',
+      ]) {
+        const input = pal.querySelector('input') as HTMLInputElement;
+        input.value = q;
+        input.dispatchEvent(new Event('input'));
+        for (const c of pal.querySelectorAll('li code')) codes.add(c.textContent ?? '');
+      }
+      for (const c of [
+        'GO',
+        'EVT',
+        'WIRE',
+        'REC',
+        'WIN',
+        'NOTE',
+        'SPD',
+        'MAX',
+        'SET',
+        'T0',
+        'PLAY',
+      ]) {
+        expect(codes).toContain(c);
+      }
+    });
+  });
 });

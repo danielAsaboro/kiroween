@@ -11,8 +11,11 @@ export type {
   TellRecord,
   BoardData,
   BoardNote,
+  ModelEntry,
+  Provenance,
   ReplayData,
   ReplayHour,
   ScoreCard,
   Reading,
 } from './types.js';
+export * from './desk.js';

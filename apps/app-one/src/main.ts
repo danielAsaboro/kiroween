@@ -1,7 +1,14 @@
 import { mountBoard, parseBoardData } from '@kiroween/skeleton';
 import type { BoardUI } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
-import { hydrateAppOne, notesAppOne, recordsAppOne, seriesAppOne } from './hydrate.js';
+import {
+  deltasAppOne,
+  hydrateAppOne,
+  notesAppOne,
+  recordsAppOne,
+  seriesAppOne,
+  signaturesAppOne,
+} from './hydrate.js';
 import { buildAppOneTree } from './seed.js';
 
 /** Mount the Geopolitics board (US strikes Iran) into `root`. */
@@ -17,6 +24,10 @@ export function mountAppOne(root: HTMLElement): BoardUI {
     ...(data.replay?.hours[0] !== undefined ? { replayStart: data.replay.hours[0].hour } : {}),
     seriesOf: seriesAppOne(data),
     recordOf: recordsAppOne(data),
+    data,
+    deltaOf: deltasAppOne(data),
+    sigOf: signaturesAppOne(data),
+    walletsId: 'iran.wallets.poly',
   });
 }
 

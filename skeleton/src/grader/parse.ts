@@ -2,6 +2,8 @@ import type {
   BoardData,
   BoardNote,
   MarketEntry,
+  ModelEntry,
+  Provenance,
   ReplayData,
   TellRecord,
   WalkForwardRow,
@@ -98,6 +100,20 @@ export function parseBoardData(raw: unknown): BoardData {
     Array.isArray((root['replay'] as Record<string, unknown>)['hours'])
   ) {
     out.replay = root['replay'] as unknown as ReplayData;
+  }
+  if (Array.isArray(root['models'])) out.models = root['models'] as ModelEntry[];
+  const p = st['prereg_sha256'];
+  const h = st['input_hash'];
+  const nr = st['n_rows_scored'];
+  const nm = st['n_markets_scored'];
+  if (
+    typeof p === 'string' &&
+    typeof h === 'string' &&
+    typeof nr === 'number' &&
+    typeof nm === 'number'
+  ) {
+    const prov: Provenance = { preregSha256: p, inputHash: h, nRowsScored: nr, nMarketsScored: nm };
+    out.provenance = prov;
   }
   if (Array.isArray(root['notes'])) out.notes = root['notes'] as BoardNote[];
   return out;

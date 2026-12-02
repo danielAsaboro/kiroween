@@ -67,6 +67,8 @@ export interface BoardOptions {
    * assembler can choose the cell's tier from its on-screen size.
    */
   onPlace?: (node: LayoutRect, screen: ScreenRect, frameId: string) => void;
+  /** Called after every repaint, once cells are placed and the panels are drawn. */
+  onPainted?: (playhead: number) => void;
   /** Called when replay starts or stops. */
   onPlayState?: (playing: boolean) => void;
   /** ISO time of replay hour 0. Notes show their hour as a UTC date and hour. */
@@ -139,6 +141,18 @@ export class BoardUI {
     this._bindIsland();
     this._bindNotes();
     this._update();
+  }
+
+  getPlayhead(): number {
+    return this.playhead;
+  }
+
+  getFrameId(): string {
+    return this.frameId;
+  }
+
+  isPlaying(): boolean {
+    return this.timer !== 0;
   }
 
   // ── Playhead ──────────────────────────────────────────────────────────────
@@ -270,6 +284,7 @@ export class BoardUI {
     this._paintIsland();
     this._paintNotes();
     this._paintCrumbs();
+    this.opts.onPainted?.(this.playhead);
   }
 
   private _render(): void {

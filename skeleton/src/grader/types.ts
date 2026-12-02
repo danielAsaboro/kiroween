@@ -39,6 +39,9 @@ export interface ReplayHour {
   gap: number;
   fresh_wallet_usd_72h: number;
   wallet_fired: boolean;
+  /** When the model behind this hour was fit (must be at or before the hour). */
+  fit_at: string;
+  model: string;
 }
 
 export interface ReplayData {
@@ -53,6 +56,20 @@ export interface BoardNote {
   kind: string;
   source: string;
   text: string;
+}
+
+export interface ModelEntry {
+  name: string;
+  key: 'M0' | 'M1' | 'M2W';
+  brier: number;
+  inUse?: boolean;
+}
+
+export interface Provenance {
+  preregSha256: string;
+  inputHash: string;
+  nRowsScored: number;
+  nMarketsScored: number;
 }
 
 export interface BoardData {
@@ -70,6 +87,8 @@ export interface BoardData {
   tells: Record<string, TellRecord>;
   replay?: ReplayData;
   notes?: BoardNote[];
+  models?: ModelEntry[];
+  provenance?: Provenance;
 }
 
 export interface ScoreCard {

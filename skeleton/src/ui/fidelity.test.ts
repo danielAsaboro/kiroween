@@ -141,7 +141,7 @@ describe('mountBoard picks tiers from on-screen size', () => {
       '3 d',
       'Week',
     ]);
-    expect((document.querySelector('.tctl .btn') as HTMLElement).hidden).toBe(true);
+    expect((document.querySelector('.tctl .btn:last-child') as HTMLElement).hidden).toBe(true);
     expect([...document.querySelectorAll('.mbar .seg button')].map((b) => b.textContent)).toEqual([
       'All',
       'Press',
