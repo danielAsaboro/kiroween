@@ -3,7 +3,7 @@ import { pathTo } from './desk-model.js';
 import type { BoardNode, NoteKind } from './types.js';
 
 export type CommandCode =
-  'GO' | 'EVT' | 'WIRE' | 'REC' | 'WIN' | 'NOTE' | 'SPD' | 'MAX' | 'SET' | 'T0' | 'PLAY';
+  'GO' | 'EVT' | 'WIRE' | 'REC' | 'FWD' | 'WIN' | 'NOTE' | 'SPD' | 'MAX' | 'SET' | 'T0' | 'PLAY';
 
 export interface Command {
   title: string;
@@ -12,7 +12,7 @@ export interface Command {
   run: () => void;
 }
 
-export type DeskTab = 'event' | 'wire' | 'rec';
+export type DeskTab = 'event' | 'wire' | 'rec' | 'forward';
 
 export interface CommandContext {
   tree: BoardNode;
@@ -53,6 +53,7 @@ export function buildCommands(c: CommandContext): Command[] {
     ['Event chart', 'EVT', 'event'],
     ['Wire', 'WIRE', 'wire'],
     ['Record', 'REC', 'rec'],
+    ['Forward test', 'FWD', 'forward'],
   ];
   for (const [title, code, tab] of tabs) out.push({ title, code, run: () => c.setTab(tab) });
 

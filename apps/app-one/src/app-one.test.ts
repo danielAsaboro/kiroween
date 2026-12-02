@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SETTLED } from '@kiroween/skeleton';
+import type { ForwardSource, ForwardState } from '@kiroween/skeleton';
 import { mountAppOne } from './main.js';
 
 const island = (): string => document.querySelector('.island')?.textContent ?? '';
@@ -137,6 +138,105 @@ describe('app-one smoke', () => {
       tabButton('Record').click();
       expect(document.querySelectorAll('.tape button')).toHaveLength(96);
       expect(text('.chart .rd')).toContain('318 rows');
+    });
+
+    /** A feed that never touches the network. */
+    function fakeFeed(
+      initial: ForwardState,
+    ): ForwardSource & { push: (s: ForwardState) => void; started: number } {
+      let st = initial;
+      const subs = new Set<(s: ForwardState) => void>();
+      return {
+        started: 0,
+        start() {
+          this.started++;
+        },
+        stop() {},
+        state: () => st,
+        subscribe(fn) {
+          subs.add(fn);
+          return () => subs.delete(fn);
+        },
+        push(next) {
+          st = next;
+          for (const fn of subs) fn(st);
+        },
+      };
+    }
+    const relays = {
+      'wss://relay.damus.io': 'open',
+      'wss://nos.lol': 'open',
+      'wss://relay.primal.net': 'connecting',
+    } as const;
+    const forwardTab = (): HTMLButtonElement =>
+      [...document.querySelectorAll<HTMLButtonElement>('.chart .seg button')].find(
+        (b) => b.textContent === 'Forward',
+      ) as HTMLButtonElement;
+
+    it('Forward tab: starts the feed on first open, shows the status line, lists heads live', () => {
+      const feed = fakeFeed({
+        heads: [],
+        relays: { ...relays },
+        answered: false,
+        unreachable: false,
+      });
+      mountAppOne(document.getElementById('app') as HTMLElement, feed);
+      expect(feed.started).toBe(0);
+      forwardTab().click();
+      forwardTab().click();
+      expect(feed.started).toBe(1);
+      expect(text('.fwd-status')).toMatch(
+        /^Forward test: logging since Nov 24, 0 settled, scored on Jan 1$/,
+      );
+      expect(text('.pane.fwd')).toContain('Connecting');
+
+      const head = 'ab'.repeat(32);
+      feed.push({
+        heads: [
+          {
+            id: 'e2',
+            head,
+            createdAt: Date.parse('2026-12-02T05:00:00Z') / 1000,
+            relays: ['a', 'b'],
+          },
+          {
+            id: 'e1',
+            head: 'cd'.repeat(32),
+            createdAt: Date.parse('2026-12-02T04:00:00Z') / 1000,
+            relays: ['a'],
+          },
+        ],
+        relays: { ...relays },
+        answered: true,
+        unreachable: false,
+      });
+      const rows = [...document.querySelectorAll('.pane.fwd tbody tr')].map((r) =>
+        [...r.querySelectorAll('td')].map((c) => c.textContent),
+      );
+      expect(rows).toEqual([
+        ['Dec 2, 05:00 UTC', 'abababab…abababab', '2 of 3'],
+        ['Dec 2, 04:00 UTC', 'cdcdcdcd…cdcdcdcd', '1 of 3'],
+      ]);
+      expect(document.querySelector('.pane.fwd td.n')?.getAttribute('title')).toBe(head);
+    });
+
+    it('Forward tab: Relays unreachable, and the replay keeps working', async () => {
+      const feed = fakeFeed({
+        heads: [],
+        relays: { ...relays },
+        answered: false,
+        unreachable: false,
+      });
+      const ui = mountAppOne(document.getElementById('app') as HTMLElement, feed);
+      forwardTab().click();
+      feed.push({ heads: [], relays: { ...relays }, answered: false, unreachable: true });
+      expect(text('.fwd-unreachable')).toBe('Relays unreachable');
+      expect(text('.fwd-status')).toContain('Forward test: logging since Nov 24');
+      ui.setPlayhead(80);
+      await vi.waitFor(() => {
+        expect(text('.when')).toContain('Feb 23');
+      });
+      expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
     });
 
     it('command bar opens on Ctrl-K, filters, and Esc closes it without flying out', () => {

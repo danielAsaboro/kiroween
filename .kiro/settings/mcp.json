@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "omens": {
+      "command": "pnpm",
+      "args": ["--silent", "exec", "tsx", "skeleton/mcp/server.ts"],
+      "env": {},
+      "disabled": false
+    }
+  }
+}

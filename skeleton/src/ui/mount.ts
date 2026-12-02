@@ -17,6 +17,7 @@ import { drawStrip } from '../board/strip.js';
 import type { StripSeries } from '../board/strip.js';
 import type { CellNode, Delta } from '../board/types.js';
 import type { BoardData, TellCard } from '../grader/types.js';
+import type { ForwardSource } from '../nostr/forward.js';
 import { BoardUI } from './board.js';
 import { createDesk } from './desk.js';
 import { segmented } from './seg.js';
@@ -61,6 +62,8 @@ export interface MountOptions {
   walletsId?: string;
   /** Tell cards from fixtures/omens/cards (written by `pnpm grade`), shown on the scorecard. */
   cards?: TellCard[];
+  /** The forward test feed for the Forward tab. */
+  forward?: ForwardSource;
 }
 
 const WINDOWS: Array<[string, number]> = [
@@ -405,6 +408,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     replayStart: o.replayStart,
     walletsId: o.walletsId ?? o.leadId,
     ...(o.cards !== undefined ? { cards: o.cards } : {}),
+    ...(o.forward !== undefined ? { forward: o.forward } : {}),
     getPlayhead: () => playhead,
     getFrame: () => curFrame,
     getWindow: () => win,

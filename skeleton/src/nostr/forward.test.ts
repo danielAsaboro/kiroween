@@ -1,0 +1,374 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ForwardFeed,
+  FORWARD_NPUB,
+  FORWARD_RELAYS,
+  acceptEvent,
+  decodeNpub,
+  forwardStatusLine,
+  isChainHead,
+  mergeHead,
+  parseRelayMessage,
+  shortHead,
+} from './forward.js';
+import type { ForwardHead, NostrEvent, SocketLike } from './forward.js';
+
+interface Sample {
+  pubkey: string;
+  heads: string[];
+  events: NostrEvent[];
+  foreign: NostrEvent;
+  notAHead: NostrEvent;
+  wrongKind: NostrEvent;
+}
+const sample = JSON.parse(
+  readFileSync(new URL('./forward.sample.json', import.meta.url), 'utf8'),
+) as Sample;
+const [e0, e1, e2, e3] = sample.events as [NostrEvent, NostrEvent, NostrEvent, NostrEvent];
+
+describe('decodeNpub', () => {
+  it('decodes the forward test npub to its hex key', () => {
+    expect(decodeNpub(FORWARD_NPUB)).toBe(
+      'c5487c7002a1f6cd663b7324e1e28b14727ebd2da4db5cf82f0cffcd900b00d2',
+    );
+  });
+  it('rejects a bad npub and a different bech32 kind', () => {
+    expect(() => decodeNpub('npub1nope')).toThrow();
+    expect(() =>
+      decodeNpub('nsec1vl029mgpspedva04g90vltkh6fvh240zqtv9k0t9af8935ke9laqsnlfe5'),
+    ).toThrow();
+  });
+  it('lists the three relays', () => {
+    expect(FORWARD_RELAYS).toEqual([
+      'wss://relay.damus.io',
+      'wss://nos.lol',
+      'wss://relay.primal.net',
+    ]);
+  });
+});
+
+describe('parseRelayMessage', () => {
+  it('parses EVENT, EOSE and NOTICE frames', () => {
+    expect(parseRelayMessage(JSON.stringify(['EVENT', 's', e0]))).toEqual({
+      type: 'EVENT',
+      sub: 's',
+      event: e0,
+    });
+    expect(parseRelayMessage('["EOSE","s"]')).toEqual({ type: 'EOSE', sub: 's' });
+    expect(parseRelayMessage('["NOTICE","slow down"]')).toEqual({
+      type: 'NOTICE',
+      message: 'slow down',
+    });
+    expect(parseRelayMessage('["OK","id",true,""]')?.type).toBe('OK');
+  });
+  it('ignores junk', () => {
+    for (const raw of [
+      '',
+      'not json',
+      '{}',
+      '[]',
+      '[1]',
+      '["EVENT"]',
+      '["EVENT","s"]',
+      '["EOSE"]',
+      '["WAT","x"]',
+    ]) {
+      expect(parseRelayMessage(raw)).toBeUndefined();
+    }
+  });
+});
+
+describe('isChainHead', () => {
+  it('accepts exactly 64 hex characters', () => {
+    expect(isChainHead(sample.heads[0] ?? '')).toBe(true);
+    expect(isChainHead('A'.repeat(64))).toBe(true);
+    for (const bad of [
+      '',
+      'abc',
+      'g'.repeat(64),
+      'a'.repeat(63),
+      'a'.repeat(65),
+      `${'a'.repeat(64)} extra`,
+    ]) {
+      expect(isChainHead(bad)).toBe(false);
+    }
+  });
+});
+
+describe('acceptEvent', () => {
+  it('accepts a signed head from the expected key', () => {
+    expect(acceptEvent(e0, sample.pubkey)).toEqual({
+      id: e0.id,
+      head: sample.heads[0],
+      createdAt: e0.created_at,
+    });
+  });
+
+  it('rejects an event from another key', () => {
+    expect(acceptEvent(sample.foreign, sample.pubkey)).toBeUndefined();
+  });
+
+  it('rejects a changed head (the signature no longer matches)', () => {
+    const forged = { ...e0, content: sample.heads[1] };
+    expect(acceptEvent(forged, sample.pubkey)).toBeUndefined();
+  });
+
+  it('rejects a changed time and a wrong signature', () => {
+    expect(acceptEvent({ ...e0, created_at: e0.created_at + 1 }, sample.pubkey)).toBeUndefined();
+    expect(acceptEvent({ ...e0, sig: e1.sig }, sample.pubkey)).toBeUndefined();
+  });
+
+  it('rejects content that is not only a chain head, and other kinds', () => {
+    expect(acceptEvent(sample.notAHead, sample.pubkey)).toBeUndefined();
+    expect(acceptEvent(sample.wrongKind, sample.pubkey)).toBeUndefined();
+  });
+
+  it('rejects malformed objects without throwing', () => {
+    for (const bad of [
+      null,
+      'x',
+      1,
+      {},
+      { ...e0, tags: undefined },
+      { ...e0, created_at: '1' },
+      { ...e0, id: 5 },
+    ]) {
+      expect(acceptEvent(bad, sample.pubkey)).toBeUndefined();
+    }
+  });
+});
+
+describe('mergeHead', () => {
+  const acc = (e: NostrEvent) => {
+    const a = acceptEvent(e, sample.pubkey);
+    if (a === undefined) throw new Error('sample event rejected');
+    return a;
+  };
+  const [damus, nos, primal] = FORWARD_RELAYS as [string, string, string];
+
+  it('adds a head with one relay', () => {
+    const out = mergeHead([], damus, acc(e0));
+    expect(out).toEqual([
+      { id: e0.id, head: sample.heads[0], createdAt: e0.created_at, relays: [damus] },
+    ]);
+  });
+
+  it('counts a second and third relay serving the same event once', () => {
+    let h: ForwardHead[] = [];
+    h = mergeHead(h, damus, acc(e0));
+    h = mergeHead(h, nos, acc(e0));
+    h = mergeHead(h, primal, acc(e0));
+    expect(h).toHaveLength(1);
+    expect(h[0]?.relays).toEqual([damus, nos, primal]);
+  });
+
+  it('does not double-count the same relay serving an event twice', () => {
+    let h: ForwardHead[] = [];
+    h = mergeHead(h, damus, acc(e0));
+    h = mergeHead(h, damus, acc(e0));
+    expect(h[0]?.relays).toEqual([damus]);
+  });
+
+  it('keeps newest first whatever order events arrive in', () => {
+    let h: ForwardHead[] = [];
+    for (const [relay, e] of [
+      [nos, e1],
+      [damus, e3],
+      [primal, e0],
+      [damus, e2],
+    ] as const) {
+      h = mergeHead(h, relay, acc(e));
+    }
+    expect(h.map((x) => x.id)).toEqual([e3.id, e2.id, e1.id, e0.id]);
+    const times = h.map((x) => x.createdAt);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+  });
+
+  it('does not change the list it was given', () => {
+    const before = mergeHead([], damus, acc(e0));
+    const snapshot = JSON.stringify(before);
+    mergeHead(before, nos, acc(e0));
+    mergeHead(before, nos, acc(e1));
+    expect(JSON.stringify(before)).toBe(snapshot);
+  });
+});
+
+describe('shortHead and the status line', () => {
+  it('shortens a head to its ends', () => {
+    expect(shortHead(sample.heads[0] ?? '')).toBe('2996f8e3…73fbaf43');
+    expect(shortHead('abc')).toBe('abc');
+  });
+
+  it('prints the plain status line', () => {
+    const now = Date.parse('2026-12-02T06:00:00Z');
+    expect(forwardStatusLine({ now })).toBe(
+      'Forward test: logging since Nov 24, 0 settled, scored on Jan 1',
+    );
+  });
+
+  it('shows 0 settled before Dec 4 whatever the caller says, and the count after', () => {
+    expect(forwardStatusLine({ now: Date.parse('2026-12-03T23:59:00Z'), settled: 5 })).toContain(
+      '0 settled',
+    );
+    expect(forwardStatusLine({ now: Date.parse('2026-12-10T00:00:00Z'), settled: 3 })).toContain(
+      '3 settled',
+    );
+  });
+});
+
+// ── the feed, with a fake WebSocket (no network) ──────────────────────────
+
+class FakeSocket implements SocketLike {
+  onopen: ((ev: unknown) => void) | null = null;
+  onmessage: ((ev: { data: unknown }) => void) | null = null;
+  onerror: ((ev: unknown) => void) | null = null;
+  onclose: ((ev: unknown) => void) | null = null;
+  sent: string[] = [];
+  closed = false;
+  constructor(readonly url: string) {}
+  send(d: string): void {
+    this.sent.push(d);
+  }
+  close(): void {
+    this.closed = true;
+  }
+  open(): void {
+    this.onopen?.({});
+  }
+  say(frame: unknown[]): void {
+    this.onmessage?.({ data: JSON.stringify(frame) });
+  }
+}
+
+describe('ForwardFeed', () => {
+  let sockets: FakeSocket[];
+  const make = (): ForwardFeed =>
+    new ForwardFeed({
+      pubkey: sample.pubkey,
+      socket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+  const at = (url: string): FakeSocket => {
+    const s = sockets.find((x) => x.url === url);
+    if (s === undefined) throw new Error(`no socket for ${url}`);
+    return s;
+  };
+
+  beforeEach(() => {
+    sockets = [];
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('opens one socket per relay and asks for kind-1 events from the pubkey', () => {
+    const feed = make();
+    feed.start();
+    feed.start(); // a second start does nothing
+    expect(sockets.map((s) => s.url)).toEqual([...FORWARD_RELAYS]);
+    for (const s of sockets) s.open();
+    const req = JSON.parse(at(FORWARD_RELAYS[0] ?? '').sent[0] ?? '[]') as unknown[];
+    expect(req[0]).toBe('REQ');
+    expect(req[2]).toEqual({ kinds: [1], authors: [sample.pubkey], limit: 50 });
+    expect(Object.values(feed.state().relays)).toEqual(['open', 'open', 'open']);
+  });
+
+  it('merges heads across relays, updates live and notifies subscribers', () => {
+    const feed = make();
+    const seen: number[] = [];
+    feed.subscribe((s) => seen.push(s.heads.length));
+    feed.start();
+    for (const s of sockets) s.open();
+    const sub = 'omens-forward';
+    at('wss://relay.damus.io').say(['EVENT', sub, e0]);
+    at('wss://nos.lol').say(['EVENT', sub, e0]);
+    at('wss://relay.damus.io').say(['EVENT', sub, e1]);
+    let s = feed.state();
+    expect(s.heads.map((h) => [h.id, h.relays.length])).toEqual([
+      [e1.id, 1],
+      [e0.id, 2],
+    ]);
+    // A new head arrives live and goes on top.
+    at('wss://relay.primal.net').say(['EVENT', sub, e2]);
+    s = feed.state();
+    expect(s.heads[0]?.id).toBe(e2.id);
+    expect(seen.at(-1)).toBe(3);
+  });
+
+  it('drops forged, foreign and malformed events', () => {
+    const feed = make();
+    feed.start();
+    for (const s of sockets) s.open();
+    const sock = at('wss://nos.lol');
+    sock.say(['EVENT', 'omens-forward', { ...e0, content: sample.heads[1] }]);
+    sock.say(['EVENT', 'omens-forward', sample.foreign]);
+    sock.say(['EVENT', 'omens-forward', sample.notAHead]);
+    sock.say(['EVENT', 'other-sub', e0]);
+    sock.onmessage?.({ data: 'garbage' });
+    sock.onmessage?.({ data: 42 });
+    expect(feed.state().heads).toEqual([]);
+  });
+
+  it('says Relays unreachable after 8 s of silence, and clears when a relay answers', () => {
+    const feed = make();
+    feed.start();
+    vi.advanceTimersByTime(7999);
+    expect(feed.state().unreachable).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(feed.state()).toMatchObject({ unreachable: true, answered: false });
+    at('wss://nos.lol').say(['EOSE', 'omens-forward']);
+    expect(feed.state()).toMatchObject({ unreachable: false, answered: true });
+  });
+
+  it('an open socket that says nothing is still unreachable', () => {
+    const feed = make();
+    feed.start();
+    for (const s of sockets) s.open();
+    vi.advanceTimersByTime(8000);
+    expect(feed.state().unreachable).toBe(true);
+  });
+
+  it('an answer inside 8 s means the timer never fires', () => {
+    const feed = make();
+    feed.start();
+    for (const s of sockets) s.open();
+    at('wss://relay.damus.io').say(['EOSE', 'omens-forward']);
+    vi.advanceTimersByTime(20_000);
+    expect(feed.state().unreachable).toBe(false);
+  });
+
+  it('survives a relay that errors or closes, and a socket that cannot be built', () => {
+    const feed = new ForwardFeed({
+      pubkey: sample.pubkey,
+      socket: (url) => {
+        if (url === 'wss://nos.lol') throw new Error('blocked');
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+    feed.start();
+    at('wss://relay.damus.io').onerror?.({});
+    at('wss://relay.primal.net').open();
+    at('wss://relay.primal.net').onclose?.({});
+    expect(feed.state().relays).toEqual({
+      'wss://relay.damus.io': 'closed',
+      'wss://nos.lol': 'closed',
+      'wss://relay.primal.net': 'closed',
+    });
+    vi.advanceTimersByTime(8000);
+    expect(feed.state().unreachable).toBe(true);
+  });
+
+  it('stop closes every socket', () => {
+    const feed = make();
+    feed.start();
+    feed.stop();
+    expect(sockets.every((s) => s.closed)).toBe(true);
+  });
+});

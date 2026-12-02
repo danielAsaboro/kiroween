@@ -25,6 +25,8 @@ import { tellCard } from '../grader/card.js';
 import type { BoardData, ReplayHour, TellCard } from '../grader/types.js';
 import { TELLS } from '../tells/index.js';
 import { yMaxOf } from '../board/strip.js';
+import { forwardStatusLine, shortHead } from '../nostr/forward.js';
+import type { ForwardSource, ForwardState } from '../nostr/forward.js';
 import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
 import { frameQuestion, hourAtX, isUnder, leaves } from './desk-model.js';
@@ -46,6 +48,8 @@ export interface DeskContext {
   walletsId: string;
   /** Tell cards written by `pnpm grade`. Without them the desk grades the registered adapters itself. */
   cards?: TellCard[];
+  /** The forward test feed. It starts when the Forward tab is first opened. */
+  forward?: ForwardSource;
   getPlayhead: () => number;
   getFrame: () => string;
   getWindow: () => number;
@@ -324,6 +328,7 @@ export function createDesk(ctx: DeskContext): Desk {
       ['Event', 'event'],
       ['Wire', 'wire'],
       ['Record', 'rec'],
+      ['Forward', 'forward'],
     ],
     'event',
     (t) => setTab(t),
@@ -365,7 +370,9 @@ export function createDesk(ctx: DeskContext): Desk {
   const relCanvas = h('canvas');
   rel.appendChild(relCanvas);
   pRec.append(tape, rel);
-  chart.append(chHead, pEvent, pWire, pRec);
+  const pForward = h('div', 'pane fwd');
+  pForward.hidden = true;
+  chart.append(chHead, pEvent, pWire, pRec, pForward);
 
   const readout = (...parts: Node[]): void => {
     clear(chread);
@@ -743,7 +750,9 @@ export function createDesk(ctx: DeskContext): Desk {
     pEvent.hidden = t !== 'event';
     pWire.hidden = t !== 'wire';
     pRec.hidden = t !== 'rec';
+    pForward.hidden = t !== 'forward';
     tabs.mark(t);
+    if (t === 'forward') startForward();
     clear(chread);
     paintTab();
   }
@@ -752,6 +761,69 @@ export function createDesk(ctx: DeskContext): Desk {
     paintWire();
     paintRecord();
     drawReliability();
+    paintForward();
+  }
+
+  // Forward test
+  let forwardStarted = false;
+  function startForward(): void {
+    if (forwardStarted || ctx.forward === undefined) return;
+    forwardStarted = true;
+    ctx.forward.subscribe(() => paintForward());
+    ctx.forward.start();
+  }
+  function paintForward(): void {
+    if (tab !== 'forward') return;
+    chq.textContent = 'Forward test';
+    clear(pForward);
+    pForward.appendChild(h('p', 'fwd-status', forwardStatusLine({ now: Date.now() })));
+    const feed = ctx.forward;
+    if (feed === undefined) {
+      pForward.appendChild(h('p', 'quiet', 'Not available on this board.'));
+      clear(chread);
+      return;
+    }
+    const st: ForwardState = feed.state();
+    const total = Object.keys(st.relays).length;
+    clear(chread);
+    chread.append(span(`${st.heads.length.toString()} heads`));
+    if (st.unreachable) {
+      pForward.appendChild(h('p', 'fwd-unreachable', 'Relays unreachable'));
+      return;
+    }
+    if (!st.answered) {
+      pForward.appendChild(h('p', 'quiet', 'Connecting to relays…'));
+      return;
+    }
+    if (st.heads.length === 0) {
+      pForward.appendChild(h('p', 'quiet', 'No heads published yet.'));
+      return;
+    }
+    const table = h('table', 'wire');
+    const hd = h('tr');
+    for (const [t, right] of [
+      ['Time', false],
+      ['Head', false],
+      ['Relays', true],
+    ] as const) {
+      hd.appendChild(h('th', right ? 'r' : undefined, t));
+    }
+    const thead = h('thead');
+    thead.appendChild(hd);
+    const tbody = h('tbody');
+    for (const head of st.heads) {
+      const tr = h('tr');
+      tr.appendChild(
+        h('td', undefined, formatInstant(new Date(head.createdAt * 1000).toISOString())),
+      );
+      const code = h('td', 'n', shortHead(head.head));
+      code.title = head.head;
+      tr.appendChild(code);
+      tr.appendChild(h('td', 'r', `${head.relays.length.toString()} of ${total.toString()}`));
+      tbody.appendChild(tr);
+    }
+    table.append(thead, tbody);
+    pForward.appendChild(table);
   }
 
   // ── Scorecard ────────────────────────────────────────────────────────────

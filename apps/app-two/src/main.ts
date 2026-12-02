@@ -1,5 +1,6 @@
 import { mountBoard } from '@kiroween/skeleton';
-import type { BoardUI } from '@kiroween/skeleton';
+import { ForwardFeed } from '@kiroween/skeleton';
+import type { BoardUI, ForwardSource } from '@kiroween/skeleton';
 import { hydrateAppTwo } from './hydrate.js';
 import { buildAppTwoTree } from './seed.js';
 
@@ -12,13 +13,17 @@ export const UNGRADED_BANNER =
   'WARN filings, EDGAR 8-K Item 2.05 and job-board openings are Collecting.';
 
 /** Mount the Layoffs board (Microsoft, Meta) into `root`. */
-export function mountAppTwo(root: HTMLElement): BoardUI {
+export function mountAppTwo(
+  root: HTMLElement,
+  forward: ForwardSource = new ForwardFeed(),
+): BoardUI {
   return mountBoard({
     root,
     title: 'Omens · Layoffs',
     tree: buildAppTwoTree(),
     notes: [],
     leadId: 'msft',
+    forward,
     valOf: hydrateAppTwo(),
     banner: UNGRADED_BANNER,
   });

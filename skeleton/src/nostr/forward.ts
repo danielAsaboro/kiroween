@@ -1,0 +1,337 @@
+/**
+ * Forward test reader.
+ *
+ * The node publishes the head of a hash-chained log of every live reading to
+ * Nostr every hour (kind 1, content = the head only). This module reads those
+ * heads back in the browser: it asks three relays, checks every signature,
+ * and merges what the relays return into one list with a relay count.
+ *
+ * All relay code lives here (see .kiro/steering/nostr.md).
+ */
+import * as nip19 from 'nostr-tools/nip19';
+import { verifyEvent } from 'nostr-tools/pure';
+import type { NostrEvent } from 'nostr-tools/pure';
+
+export type { NostrEvent };
+
+export const FORWARD_NPUB = 'npub1c4y8cuqz58mv6e3mwvjwrc5tz3e8a0fd5nd4e7p0pnlumyqtqrfqkgwthu';
+
+export const FORWARD_RELAYS: readonly string[] = [
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+];
+
+/** No relay answering for this long means "Relays unreachable". */
+export const ANSWER_TIMEOUT_MS = 8000;
+
+/** The test's own dates. No class market settles before Dec 4. */
+export const LOGGING_SINCE = 'Nov 24';
+export const SCORED_ON = 'Jan 1';
+export const FIRST_POSSIBLE_SETTLE = Date.parse('2026-12-04T00:00:00Z');
+
+/** Hex public key for an npub. Throws on anything that is not an npub. */
+export function decodeNpub(npub: string): string {
+  const d = nip19.decode(npub);
+  if (d.type !== 'npub') throw new Error(`not an npub: ${npub}`);
+  return d.data;
+}
+
+// ── parsing ────────────────────────────────────────────────────────────────
+
+export type RelayMessage =
+  | { type: 'EVENT'; sub: string; event: unknown }
+  | { type: 'EOSE'; sub: string }
+  | { type: 'NOTICE'; message: string }
+  | { type: 'OK' | 'CLOSED' | 'AUTH'; raw: unknown[] };
+
+/** Parse one relay frame. Anything that is not a known Nostr message gives undefined. */
+export function parseRelayMessage(raw: string): RelayMessage | undefined {
+  let msg: unknown;
+  try {
+    msg = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(msg) || typeof msg[0] !== 'string') return undefined;
+  const [type, a, b] = msg as unknown[];
+  switch (type) {
+    case 'EVENT':
+      return typeof a === 'string' && b !== undefined ? { type, sub: a, event: b } : undefined;
+    case 'EOSE':
+      return typeof a === 'string' ? { type, sub: a } : undefined;
+    case 'NOTICE':
+      return { type, message: typeof a === 'string' ? a : '' };
+    case 'OK':
+    case 'CLOSED':
+    case 'AUTH':
+      return { type, raw: msg };
+    default:
+      return undefined;
+  }
+}
+
+const HEAD = /^[0-9a-f]{64}$/i;
+
+/** True for a chain head: a SHA-256 digest in hex, and nothing else. */
+export const isChainHead = (content: string): boolean => HEAD.test(content);
+
+export interface ForwardHead {
+  /** Nostr event id. */
+  id: string;
+  /** Chain head (64 hex characters, lower case). */
+  head: string;
+  /** Event time, seconds since the epoch. */
+  createdAt: number;
+  /** Relays that served this event. */
+  relays: string[];
+}
+
+export interface AcceptedEvent {
+  id: string;
+  head: string;
+  createdAt: number;
+}
+
+/**
+ * Accept an event as a published head, or return undefined. Checks the shape,
+ * kind 1, the expected pubkey, a valid signature and a content that is only a
+ * chain head.
+ */
+export function acceptEvent(raw: unknown, pubkey: string): AcceptedEvent | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const e = raw as Record<string, unknown>;
+  if (
+    typeof e['id'] !== 'string' ||
+    typeof e['pubkey'] !== 'string' ||
+    typeof e['sig'] !== 'string' ||
+    typeof e['content'] !== 'string' ||
+    typeof e['created_at'] !== 'number' ||
+    typeof e['kind'] !== 'number' ||
+    !Array.isArray(e['tags'])
+  ) {
+    return undefined;
+  }
+  if (e['kind'] !== 1 || e['pubkey'] !== pubkey) return undefined;
+  const content = e['content'].trim();
+  if (!isChainHead(content)) return undefined;
+  let ok: boolean;
+  try {
+    // Rebuild from plain fields: verifyEvent caches "already verified" on the
+    // object itself, and a copy would carry that mark along.
+    ok = verifyEvent({
+      id: e['id'],
+      pubkey: e['pubkey'],
+      created_at: e['created_at'],
+      kind: e['kind'],
+      tags: e['tags'] as string[][],
+      content: e['content'],
+      sig: e['sig'],
+    });
+  } catch {
+    ok = false;
+  }
+  if (!ok) return undefined;
+  return { id: e['id'], head: content.toLowerCase(), createdAt: e['created_at'] };
+}
+
+// ── merge ──────────────────────────────────────────────────────────────────
+
+/**
+ * Add an accepted event served by `relay`. One entry per event id; a second
+ * relay serving the same id adds to its relay list instead of a new row.
+ * Returns a new list, newest first (ties by id).
+ */
+export function mergeHead(
+  heads: readonly ForwardHead[],
+  relay: string,
+  ev: AcceptedEvent,
+): ForwardHead[] {
+  const known = heads.find((h) => h.id === ev.id);
+  let out: ForwardHead[];
+  if (known === undefined) {
+    out = [...heads, { id: ev.id, head: ev.head, createdAt: ev.createdAt, relays: [relay] }];
+  } else if (known.relays.includes(relay)) {
+    return [...heads];
+  } else {
+    out = heads.map((h) => (h.id === ev.id ? { ...h, relays: [...h.relays, relay] } : h));
+  }
+  return out.sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+}
+
+/** `abcd1234…89abcdef` */
+export const shortHead = (head: string): string =>
+  head.length <= 17 ? head : `${head.slice(0, 8)}…${head.slice(-8)}`;
+
+/** Plain status line for the Forward tab. */
+export function forwardStatusLine(opts: { now: number; settled?: number }): string {
+  // Nothing can settle before the first possible date, whatever the caller passes.
+  const settled = opts.now < FIRST_POSSIBLE_SETTLE ? 0 : (opts.settled ?? 0);
+  return `Forward test: logging since ${LOGGING_SINCE}, ${settled.toString()} settled, scored on ${SCORED_ON}`;
+}
+
+// ── live feed ──────────────────────────────────────────────────────────────
+
+export type RelayStatus = 'connecting' | 'open' | 'closed';
+
+export interface ForwardState {
+  /** Newest first. */
+  heads: ForwardHead[];
+  relays: Record<string, RelayStatus>;
+  /** At least one relay has sent an event or an end-of-stored-events. */
+  answered: boolean;
+  /** No relay answered within the timeout. Clears when one does. */
+  unreachable: boolean;
+}
+
+/** The slice of the browser WebSocket the feed uses (so tests can fake it). */
+export interface SocketLike {
+  onopen: ((ev: unknown) => void) | null;
+  onmessage: ((ev: { data: unknown }) => void) | null;
+  onerror: ((ev: unknown) => void) | null;
+  onclose: ((ev: unknown) => void) | null;
+  send(data: string): void;
+  close(): void;
+}
+
+export type SocketFactory = (url: string) => SocketLike;
+
+export interface ForwardSource {
+  /** Start connecting. Safe to call more than once. */
+  start(): void;
+  stop(): void;
+  state(): ForwardState;
+  /** Called with the new state on every change. Returns an unsubscribe function. */
+  subscribe(fn: (s: ForwardState) => void): () => void;
+}
+
+export interface ForwardFeedOptions {
+  pubkey?: string;
+  relays?: readonly string[];
+  /** Defaults to the browser WebSocket. */
+  socket?: SocketFactory;
+  timeoutMs?: number;
+  /** Defaults to setTimeout / clearTimeout. */
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (t: unknown) => void;
+}
+
+export class ForwardFeed implements ForwardSource {
+  private readonly pubkey: string;
+  private readonly relays: readonly string[];
+  private readonly socketFor: SocketFactory;
+  private readonly timeoutMs: number;
+  private readonly setTimer: (fn: () => void, ms: number) => unknown;
+  private readonly clearTimer: (t: unknown) => void;
+  private readonly subs = new Set<(s: ForwardState) => void>();
+  private sockets: SocketLike[] = [];
+  private timer: unknown = undefined;
+  private started = false;
+  private current: ForwardState;
+  private readonly subId = 'omens-forward';
+
+  constructor(opts: ForwardFeedOptions = {}) {
+    this.pubkey = opts.pubkey ?? decodeNpub(FORWARD_NPUB);
+    this.relays = opts.relays ?? FORWARD_RELAYS;
+    this.socketFor = opts.socket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
+    this.timeoutMs = opts.timeoutMs ?? ANSWER_TIMEOUT_MS;
+    this.setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    this.clearTimer = opts.clearTimer ?? ((t) => clearTimeout(t as ReturnType<typeof setTimeout>));
+    this.current = {
+      heads: [],
+      relays: Object.fromEntries(this.relays.map((r) => [r, 'connecting' as const])),
+      answered: false,
+      unreachable: false,
+    };
+  }
+
+  state(): ForwardState {
+    return this.current;
+  }
+
+  subscribe(fn: (s: ForwardState) => void): () => void {
+    this.subs.add(fn);
+    return () => {
+      this.subs.delete(fn);
+    };
+  }
+
+  start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.timer = this.setTimer(() => {
+      if (!this.current.answered) this.set({ unreachable: true });
+    }, this.timeoutMs);
+    for (const url of this.relays) this.connect(url);
+  }
+
+  stop(): void {
+    this.started = false;
+    this.clearTimer(this.timer);
+    for (const s of this.sockets) {
+      try {
+        s.close();
+      } catch {
+        // already closed
+      }
+    }
+    this.sockets = [];
+  }
+
+  private set(patch: Partial<ForwardState>): void {
+    this.current = { ...this.current, ...patch };
+    for (const fn of this.subs) fn(this.current);
+  }
+
+  private setRelay(url: string, status: RelayStatus): void {
+    this.set({ relays: { ...this.current.relays, [url]: status } });
+  }
+
+  private connect(url: string): void {
+    let sock: SocketLike;
+    try {
+      sock = this.socketFor(url);
+    } catch {
+      this.setRelay(url, 'closed');
+      return;
+    }
+    this.sockets.push(sock);
+    sock.onopen = () => {
+      this.setRelay(url, 'open');
+      sock.send(
+        JSON.stringify(['REQ', this.subId, { kinds: [1], authors: [this.pubkey], limit: 50 }]),
+      );
+    };
+    sock.onmessage = (m) => {
+      if (typeof m.data !== 'string') return;
+      this.onMessage(url, m.data);
+    };
+    sock.onerror = () => {
+      this.setRelay(url, 'closed');
+    };
+    sock.onclose = () => {
+      this.setRelay(url, 'closed');
+    };
+  }
+
+  private onMessage(url: string, raw: string): void {
+    const msg = parseRelayMessage(raw);
+    if (msg === undefined) return;
+    if (msg.type === 'EOSE' && msg.sub === this.subId) {
+      this.answer({});
+    } else if (msg.type === 'EVENT' && msg.sub === this.subId) {
+      const ev = acceptEvent(msg.event, this.pubkey);
+      if (ev === undefined) {
+        // A relay that talks is reachable even if this event is not one of ours.
+        this.answer({});
+        return;
+      }
+      this.answer({ heads: mergeHead(this.current.heads, url, ev) });
+    }
+  }
+
+  private answer(patch: Partial<ForwardState>): void {
+    if (!this.current.answered) this.clearTimer(this.timer);
+    this.set({ ...patch, answered: true, unreachable: false });
+  }
+}

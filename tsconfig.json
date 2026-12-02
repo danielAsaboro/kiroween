@@ -12,6 +12,9 @@
     },
     {
       "path": "skeleton/scripts"
+    },
+    {
+      "path": "skeleton/mcp"
     }
   ]
 }

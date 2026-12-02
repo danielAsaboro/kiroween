@@ -61,7 +61,7 @@ describe('buildCommands', () => {
     const cmds = buildCommands(ctx());
     const codes = (c: string): number => cmds.filter((x) => x.code === c).length;
     expect(codes('GO')).toBe(6);
-    expect([codes('EVT'), codes('WIRE'), codes('REC')]).toEqual([1, 1, 1]);
+    expect([codes('EVT'), codes('WIRE'), codes('REC'), codes('FWD')]).toEqual([1, 1, 1, 1]);
     expect(codes('WIN')).toBe(4);
     expect(codes('NOTE')).toBe(3);
     expect(codes('SPD')).toBe(3);

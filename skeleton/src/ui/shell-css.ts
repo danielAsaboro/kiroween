@@ -189,6 +189,10 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .tape button { all: unset; position: relative; aspect-ratio: 1; max-height: 26px; border-radius: 4px; background: var(--raised); }
 .tape button.y::after { content: ""; position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; border-radius: 50%; background: #fff; }
 .tape button:hover, .tape button:focus-visible { outline: 1.5px solid var(--fg); outline-offset: 1px; }
+.pane.fwd { padding: 12px 16px; }
+.pane.fwd[hidden] { display: none; }
+.fwd-status { margin: 0 0 8px; font-size: 13px; color: var(--fg2); }
+.fwd-unreachable { margin: 0; font-size: 13px; font-weight: 600; color: var(--amber); }
 .rel { width: 220px; flex: none; position: relative; }
 .rel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 

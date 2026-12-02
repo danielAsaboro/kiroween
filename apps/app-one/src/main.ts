@@ -1,5 +1,6 @@
 import { mountBoard, parseBoardData, parseTellCard } from '@kiroween/skeleton';
-import type { BoardUI } from '@kiroween/skeleton';
+import { ForwardFeed } from '@kiroween/skeleton';
+import type { BoardUI, ForwardSource } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
 import {
   deltasAppOne,
@@ -18,7 +19,10 @@ const cardFiles = import.meta.glob<unknown>('../../../fixtures/omens/cards/*.jso
 });
 
 /** Mount the Geopolitics board (US strikes Iran) into `root`. */
-export function mountAppOne(root: HTMLElement): BoardUI {
+export function mountAppOne(
+  root: HTMLElement,
+  forward: ForwardSource = new ForwardFeed(),
+): BoardUI {
   const data = parseBoardData(boardData);
   return mountBoard({
     root,
@@ -26,6 +30,7 @@ export function mountAppOne(root: HTMLElement): BoardUI {
     tree: buildAppOneTree(data.replay?.question),
     notes: notesAppOne(data),
     leadId: 'iran',
+    forward,
     valOf: hydrateAppOne(data),
     ...(data.replay?.hours[0] !== undefined ? { replayStart: data.replay.hours[0].hour } : {}),
     seriesOf: seriesAppOne(data),
