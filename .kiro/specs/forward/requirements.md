@@ -31,7 +31,7 @@ No class market settles before Dec 4, so the settled count is 0 until then. Afte
 
 ## R2a Gaps
 
-The logger has stopped before (Nov 28, 16:49 UTC to Dec 2, 06:08 UTC; deviation 18, not back-filled). The panel shows gaps and does not hide them. Wherever two consecutive heads are more than 2 hours apart, a row `Gap · <from> → <to> · not logged` sits between them. The times come from the heads themselves; nothing is typed in.
+A head on Nostr shows only when a chain head was **published**, not when readings were **logged**. The logger kept logging until 2026-11-28 16:49 UTC while the publisher stopped at 2026-11-27 04:11 UTC (deviation 18, not back-filled), and a relay refusing a post can skip an hour. The panel shows the stops and does not hide them. Wherever two consecutive heads are more than 3 hours apart, a row `Gap · <from> → <to> · no head published` sits between them. A single missed hourly post (2 hours between heads) is not a gap. The times come from the heads themselves; nothing is typed in.
 
 ## R3 Unreachable relays
 

@@ -385,7 +385,7 @@ describe('gaps in the log', () => {
   });
   const T0 = Date.parse('2026-11-28T15:49:00Z') / 1000;
 
-  it('puts a gap row wherever consecutive heads are more than two hours apart', () => {
+  it('puts a gap row wherever consecutive heads are more than three hours apart', () => {
     const heads = [
       head('d', T0 + 100 * H),
       head('c', T0 + 99 * H),
@@ -410,12 +410,16 @@ describe('gaps in the log', () => {
     expect(rows[1]).toEqual({ kind: 'gap', from: later, to: later + 10 * H });
   });
 
-  it('does not mark hourly heads, or a gap of exactly two hours', () => {
+  it('does not mark hourly heads, a skipped post, or a gap of exactly three hours', () => {
     const hourly = Array.from({ length: 6 }, (_, i) => head(`h${i.toString()}`, T0 + (5 - i) * H));
     expect(rowsWithGaps(hourly).every((r) => r.kind === 'head')).toBe(true);
-    const exact = rowsWithGaps([head('b', T0 + 2 * H), head('a', T0)]);
+    // One post a relay refused leaves two hours between heads: not a gap.
+    const skipped = rowsWithGaps([head('b', T0 + 2 * H), head('a', T0)]);
+    expect(skipped.every((r) => r.kind === 'head')).toBe(true);
+    const exact = rowsWithGaps([head('b', T0 + 3 * H), head('a', T0)]);
     expect(exact.every((r) => r.kind === 'head')).toBe(true);
-    expect(rowsWithGaps([head('b', T0 + 2 * H + 1), head('a', T0)])[1]?.kind).toBe('gap');
+    expect(rowsWithGaps([head('b', T0 + 3 * H + 1), head('a', T0)])[1]?.kind).toBe('gap');
+    expect(rowsWithGaps([head('b', T0 + 4 * H), head('a', T0)])[1]?.kind).toBe('gap');
   });
 
   it('finds more than one gap, sorts input of any order, and handles empty and single lists', () => {
@@ -426,10 +430,19 @@ describe('gaps in the log', () => {
     expect(rowsWithGaps([head('a', T0)])).toHaveLength(1);
   });
 
-  it('labels the logger outage from 2026-11-28 16:49 UTC to 2026-12-02 06:08 UTC', () => {
-    const from = Date.parse('2026-11-28T16:49:00Z') / 1000;
+  it('Nov 27 02:11 → 04:11 is a skipped post, not a gap', () => {
+    const a = Date.parse('2026-11-27T02:11:00Z') / 1000;
+    const b = Date.parse('2026-11-27T04:11:00Z') / 1000;
+    expect(rowsWithGaps([head('b', b), head('a', a)]).map((r) => r.kind)).toEqual(['head', 'head']);
+  });
+
+  it('labels a stop in publishing as "no head published", from the head times', () => {
+    const from = Date.parse('2026-11-27T04:11:00Z') / 1000;
     const to = Date.parse('2026-12-02T06:08:00Z') / 1000;
-    expect(gapLabel(from, to)).toBe('Gap · Nov 28, 16:49 UTC → Dec 2, 06:08 UTC · not logged');
+    expect(gapLabel(from, to)).toBe(
+      'Gap · Nov 27, 04:11 UTC → Dec 2, 06:08 UTC · no head published',
+    );
+    expect(gapLabel(from, to)).not.toContain('not logged');
     const rows = rowsWithGaps([head('b', to), head('a', from)]);
     expect(rows[1]).toEqual({ kind: 'gap', from, to });
   });

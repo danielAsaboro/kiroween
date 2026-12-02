@@ -172,7 +172,7 @@ export function forwardStatusLine(opts: { now: number; settled?: number }): stri
 }
 
 /** Heads more than this far apart are shown with a gap row between them. */
-export const GAP_AFTER_SECONDS = 2 * 3600;
+export const GAP_AFTER_SECONDS = 3 * 3600;
 
 export type ForwardRow =
   | { kind: 'head'; head: ForwardHead }
@@ -184,7 +184,7 @@ export type ForwardRow =
 
 /**
  * The heads, newest first, with a gap row wherever two consecutive heads are
- * more than two hours apart. Gaps are computed from the head times alone:
+ * more than three hours apart (a single missed hourly post is not a gap). Gaps are computed from the head times alone:
  * nothing is assumed about when the logger ran.
  */
 export function rowsWithGaps(
@@ -203,10 +203,13 @@ export function rowsWithGaps(
   return out;
 }
 
-/** "Gap · Nov 28, 16:49 UTC → Dec 2, 06:08 UTC · not logged" */
+/**
+ * "Gap · Nov 27, 04:11 UTC → Dec 2, 06:08 UTC · no head published".
+ * A head shows when a chain head was published, not when readings were logged.
+ */
 export function gapLabel(from: number, to: number): string {
   const at = (t: number): string => formatInstant(new Date(t * 1000).toISOString());
-  return `Gap · ${at(from)} → ${at(to)} · not logged`;
+  return `Gap · ${at(from)} → ${at(to)} · no head published`;
 }
 
 // ── live feed ──────────────────────────────────────────────────────────────
