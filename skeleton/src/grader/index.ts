@@ -1,5 +1,6 @@
 // Grader public API
 export { loadBoardData } from './load.js';
+export { parseBoardData } from './parse.js';
 export { computeBrier, perMarketBrier } from './brier.js';
 export type { PerMarketResult } from './brier.js';
 export { fuse } from './fusion.js';
@@ -9,6 +10,9 @@ export type {
   MarketEntry,
   TellRecord,
   BoardData,
+  BoardNote,
+  ReplayData,
+  ReplayHour,
   ScoreCard,
   Reading,
 } from './types.js';

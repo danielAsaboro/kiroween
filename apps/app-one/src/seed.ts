@@ -1,0 +1,66 @@
+import { nodeInterest } from '@kiroween/skeleton';
+import type { BoardNode } from '@kiroween/skeleton';
+
+/** A tell source with one node. No tell here is graded, so sourceGraded is false. */
+function source(
+  questionId: string,
+  key: string,
+  name: string,
+  nodeKey: string,
+  nodeName: string,
+  v: number,
+): BoardNode {
+  const id = `${questionId}.${key}`;
+  return {
+    id,
+    kind: 'source',
+    name,
+    v: 0,
+    children: [{ id: `${id}.${nodeKey}`, kind: 'node', name: nodeName, v }],
+  };
+}
+
+/** Topic tree for the Geopolitics board. Interest values only size the cells. */
+export function buildAppOneTree(): BoardNode {
+  const iranLeaf = nodeInterest({
+    questionGraded: true,
+    sourceGraded: false,
+    sourceIsAiConnection: false,
+    siblingCount: 3,
+  });
+  const bareQuestion = nodeInterest({
+    questionGraded: false,
+    sourceGraded: false,
+    sourceIsAiConnection: false,
+    siblingCount: 1,
+  });
+  return {
+    id: 'all',
+    kind: 'page',
+    name: 'Front page',
+    v: 0,
+    children: [
+      {
+        id: 'geo',
+        kind: 'section',
+        name: 'Geopolitics',
+        v: 0,
+        children: [
+          {
+            id: 'iran',
+            kind: 'question',
+            name: 'US strikes Iran',
+            v: 0,
+            children: [
+              source('iran', 'wallets', 'Fresh wallets', 'poly', 'Polymarket', iranLeaf),
+              source('iran', 'tankers', 'Tankers', 'adsb', 'adsb.lol', iranLeaf),
+              source('iran', 'pizza', 'Pizza', 'pizzint', 'pizzint.watch', iranLeaf),
+            ],
+          },
+          { id: 'hormuz', kind: 'question', name: 'Hormuz closure', v: bareQuestion },
+          { id: 'taiwan', kind: 'question', name: 'China × Taiwan', v: bareQuestion },
+        ],
+      },
+    ],
+  };
+}

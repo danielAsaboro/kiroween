@@ -31,6 +31,30 @@ export interface TellRecord {
   leadsPrice?: string;
 }
 
+/** One hour of the lead-question replay, as written by the grader pipeline. */
+export interface ReplayHour {
+  hour: string;
+  market: number;
+  fused: number;
+  gap: number;
+  fresh_wallet_usd_72h: number;
+  wallet_fired: boolean;
+}
+
+export interface ReplayData {
+  question: string;
+  settled: { outcome: 'YES' | 'NO'; at: string };
+  hours: ReplayHour[];
+}
+
+export interface BoardNote {
+  at: string;
+  node: string;
+  kind: string;
+  source: string;
+  text: string;
+}
+
 export interface BoardData {
   walkForward: {
     markets: MarketEntry[];
@@ -44,6 +68,8 @@ export interface BoardData {
     };
   };
   tells: Record<string, TellRecord>;
+  replay?: ReplayData;
+  notes?: BoardNote[];
 }
 
 export interface ScoreCard {

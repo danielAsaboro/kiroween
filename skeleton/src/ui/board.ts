@@ -52,6 +52,14 @@ export interface BoardOptions {
   notesEl: HTMLElement;
   /** Out button (hidden at root). */
   outBtn: HTMLElement;
+  /**
+   * Highest playhead position the replay may reach. Defaults to SETTLED.
+   * A board with no settled replay (an ungraded board) sets 0, so the
+   * Island can never claim a settlement.
+   */
+  maxPlayhead?: number;
+  /** Called after every repaint so the assembler can refresh cell text. */
+  onUpdate?: (playhead: number) => void;
 }
 
 /** Build the ancestor id set for a given layout rect (root-down, excluding self). */
@@ -111,7 +119,8 @@ export class BoardUI {
     this.opts = opts;
     this.frameId = opts.layout.id; // start at root
     this.currentView = frameOf(opts.layout);
-    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.reducedMotion =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.rows = indexRows(opts.tree);
     this._bindKeys();
     this._buildIndex();
@@ -124,7 +133,7 @@ export class BoardUI {
   // ── Playhead ──────────────────────────────────────────────────────────────
 
   setPlayhead(p: number): void {
-    this.playhead = Math.max(0, Math.min(SETTLED, p));
+    this.playhead = Math.max(0, Math.min(this._max(), p));
     this._scheduleUpdate();
   }
 
@@ -179,9 +188,9 @@ export class BoardUI {
       this._stopReplay();
       return;
     }
-    if (this.playhead >= SETTLED) this.setPlayhead(0);
+    if (this.playhead >= this._max()) this.setPlayhead(0);
     this.timer = window.setInterval(() => {
-      if (this.playhead >= SETTLED) {
+      if (this.playhead >= this._max()) {
         this._stopReplay();
         return;
       }
@@ -214,6 +223,10 @@ export class BoardUI {
 
   // ── Private ───────────────────────────────────────────────────────────────
 
+  private _max(): number {
+    return this.opts.maxPlayhead ?? SETTLED;
+  }
+
   private _stopReplay(): void {
     clearInterval(this.timer);
     this.timer = 0;
@@ -232,6 +245,7 @@ export class BoardUI {
     this._paintIsland();
     this._paintNotes();
     this._paintCrumbs();
+    this.opts.onUpdate?.(this.playhead);
   }
 
   private _render(): void {

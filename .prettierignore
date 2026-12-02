@@ -3,3 +3,4 @@ fixtures/
 .venv/
 pnpm-lock.yaml
 .kiro/
+dist-site/

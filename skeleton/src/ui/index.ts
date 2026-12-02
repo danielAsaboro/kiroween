@@ -8,6 +8,7 @@ export { LASTH, SETTLED, STEP_MS, tickInterval, clampP } from './replay.js';
 export { LOOK, COLORS } from './look.js';
 export { easeCubicOut } from './ease.js';
 export { BoardUI } from './board.js';
+export { mountBoard } from './mount.js';
 export type {
   BoardNode,
   LayoutRect,
@@ -21,3 +22,4 @@ export type {
 } from './types.js';
 export type { ReplaySpeed } from './replay.js';
 export type { BoardOptions } from './board.js';
+export type { MountOptions, ValOf } from './mount.js';

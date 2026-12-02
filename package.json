@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel --if-present dev",
-    "build": "pnpm -r --if-present build",
+    "build": "vite build && pnpm -r --if-present build",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

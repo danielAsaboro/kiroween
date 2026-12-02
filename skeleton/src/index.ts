@@ -1,8 +1,19 @@
-// Omens skeleton — entry point
-// Individual modules live in:
+// Omens skeleton — browser entry point (what the apps import).
+// Node-only code (grader file loader, relay publisher) is deliberately not
+// re-exported here so app bundles stay free of node:fs.
+//
+// Other modules live in:
 //   tells/    — node adapters (Reading shape, weight bootstrap)
 //   grader/   — walk-forward scorer (settled markets only, no lookahead)
 //   fusion/   — weighted combiner
 //   nostr/    — relay publisher (relay.damus.io, nos.lol, relay.primal.net)
-//   ui/       — board component kit
-export {};
+export * from './ui/index.js';
+export { parseBoardData } from './grader/parse.js';
+export type {
+  BoardData,
+  BoardNote,
+  ReplayData,
+  ReplayHour,
+  TellRecord,
+  ScoreCard,
+} from './grader/types.js';
