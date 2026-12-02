@@ -7,4 +7,4 @@
 `tells/tells.test.ts`: one reading per hour, fire rule, baseline, weight 0, no identifiers. ✅
 
 ## Task 3 — Card
-`pnpm grade fresh-wallets` writes `fixtures/omens/cards/fresh-wallets.json` (killed, weight 0, n = 116). ✅
+`pnpm grade fresh-wallets` writes `fixtures/omens/cards/fresh-wallets.json` (killed, weight 0, 318 rows · 96 markets). ✅

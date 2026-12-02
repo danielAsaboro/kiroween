@@ -7,9 +7,11 @@ import {
   acceptEvent,
   decodeNpub,
   forwardStatusLine,
+  gapLabel,
   isChainHead,
   mergeHead,
   parseRelayMessage,
+  rowsWithGaps,
   shortHead,
 } from './forward.js';
 import type { ForwardHead, NostrEvent, SocketLike } from './forward.js';
@@ -203,7 +205,7 @@ describe('shortHead and the status line', () => {
   it('prints the plain status line', () => {
     const now = Date.parse('2026-12-02T06:00:00Z');
     expect(forwardStatusLine({ now })).toBe(
-      'Forward test: logging since Nov 24, 0 settled, scored on Jan 1',
+      'Forward test: logging since Nov 24 · gaps shown · 0 settled · scored on Jan 1',
     );
   });
 
@@ -370,5 +372,65 @@ describe('ForwardFeed', () => {
     feed.start();
     feed.stop();
     expect(sockets.every((s) => s.closed)).toBe(true);
+  });
+});
+
+describe('gaps in the log', () => {
+  const H = 3600;
+  const head = (id: string, t: number): ForwardHead => ({
+    id,
+    head: id.repeat(64).slice(0, 64),
+    createdAt: t,
+    relays: ['a'],
+  });
+  const T0 = Date.parse('2026-11-28T15:49:00Z') / 1000;
+
+  it('puts a gap row wherever consecutive heads are more than two hours apart', () => {
+    const heads = [
+      head('d', T0 + 100 * H),
+      head('c', T0 + 99 * H),
+      head('b', T0 + H),
+      head('a', T0),
+    ];
+    const rows = rowsWithGaps(heads);
+    expect(rows.map((r) => (r.kind === 'head' ? r.head.id : 'gap'))).toEqual([
+      'd',
+      'c',
+      'gap',
+      'b',
+      'a',
+    ]);
+    const gap = rows[2];
+    expect(gap).toEqual({ kind: 'gap', from: T0 + H, to: T0 + 99 * H });
+  });
+
+  it('computes the gap from the head times, not from anything fixed', () => {
+    const later = 1_900_000_000;
+    const rows = rowsWithGaps([head('b', later + 10 * H), head('a', later)]);
+    expect(rows[1]).toEqual({ kind: 'gap', from: later, to: later + 10 * H });
+  });
+
+  it('does not mark hourly heads, or a gap of exactly two hours', () => {
+    const hourly = Array.from({ length: 6 }, (_, i) => head(`h${i.toString()}`, T0 + (5 - i) * H));
+    expect(rowsWithGaps(hourly).every((r) => r.kind === 'head')).toBe(true);
+    const exact = rowsWithGaps([head('b', T0 + 2 * H), head('a', T0)]);
+    expect(exact.every((r) => r.kind === 'head')).toBe(true);
+    expect(rowsWithGaps([head('b', T0 + 2 * H + 1), head('a', T0)])[1]?.kind).toBe('gap');
+  });
+
+  it('finds more than one gap, sorts input of any order, and handles empty and single lists', () => {
+    const rows = rowsWithGaps([head('a', T0), head('c', T0 + 50 * H), head('b', T0 + 20 * H)]);
+    expect(rows.filter((r) => r.kind === 'gap')).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ kind: 'head', head: { id: 'c' } });
+    expect(rowsWithGaps([])).toEqual([]);
+    expect(rowsWithGaps([head('a', T0)])).toHaveLength(1);
+  });
+
+  it('labels the logger outage from 2026-11-28 16:49 UTC to 2026-12-02 06:08 UTC', () => {
+    const from = Date.parse('2026-11-28T16:49:00Z') / 1000;
+    const to = Date.parse('2026-12-02T06:08:00Z') / 1000;
+    expect(gapLabel(from, to)).toBe('Gap · Nov 28, 16:49 UTC → Dec 2, 06:08 UTC · not logged');
+    const rows = rowsWithGaps([head('b', to), head('a', from)]);
+    expect(rows[1]).toEqual({ kind: 'gap', from, to });
   });
 });

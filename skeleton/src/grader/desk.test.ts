@@ -3,8 +3,12 @@ import * as fc from 'fast-check';
 import { loadBoardData } from './load.js';
 import {
   ADVICE,
-  TANKER_LINE,
+  fireLines,
+  walletLine,
+  walletsFired,
   fmtT,
+  footerGroups,
+  monthDay,
   fmtTLine,
   isLit,
   tankerLine,
@@ -28,6 +32,9 @@ import type { ReplayHour } from './types.js';
 const data = loadBoardData();
 const hours = data.replay?.hours ?? [];
 const START = hours[0]?.hour ?? '';
+const LINES = fireLines(data.tells);
+const WL = LINES.wallets;
+const TL = LINES.tankers;
 
 const hour = (over: Partial<ReplayHour> = {}): ReplayHour => ({
   hour: '2026-02-20T00:00:00+00:00',
@@ -59,7 +66,7 @@ describe('tickerNumbers (real replay)', () => {
   });
 
   it('at hour 0: one hour, wallets over the line, brier from the models', () => {
-    const t = tickerNumbers(hours, 0, [20, 122], data.models);
+    const t = tickerNumbers(hours, 0, [20, 122], LINES, data.models);
     expect(t.hoursSoFar).toBe(1);
     expect(t.walletsUsd).toBe(224_456);
     expect(t.walletsLit).toBe(true);
@@ -75,18 +82,18 @@ describe('tickerNumbers (real replay)', () => {
   it('counts notes up to the playhead and keeps the max gap monotone', () => {
     let prev = -Infinity;
     for (let p = 0; p <= hours.length; p += 5) {
-      const t = tickerNumbers(hours, p, [20, 122], data.models);
+      const t = tickerNumbers(hours, p, [20, 122], LINES, data.models);
       expect(t.maxGapPts).toBeGreaterThanOrEqual(prev);
       prev = t.maxGapPts;
       expect(t.firedHours).toBeLessThanOrEqual(t.hoursSoFar);
       expect(t.connectionHours).toBeLessThanOrEqual(t.firedHours);
     }
-    expect(tickerNumbers(hours, 21, [20, 122]).notes).toBe(1);
-    expect(tickerNumbers(hours, 200, [20, 122]).notes).toBe(2);
+    expect(tickerNumbers(hours, 21, [20, 122], LINES).notes).toBe(1);
+    expect(tickerNumbers(hours, 200, [20, 122], LINES).notes).toBe(2);
   });
 
   it('max gap so far points at the largest gap up to the playhead', () => {
-    const t = tickerNumbers(hours, hours.length - 1, []);
+    const t = tickerNumbers(hours, hours.length - 1, [], LINES);
     const best = Math.max(...hours.map((h) => (h.fused - h.market) * 100));
     expect(t.maxGapPts).toBeCloseTo(best, 9);
     expect(t.maxGapHour).toBe(maxGapHour(hours));
@@ -112,25 +119,25 @@ describe('sixHourChanges and signatures', () => {
   });
 
   it('the lead signature changes only on a whole point or a fire', () => {
-    const a = leadSignature(hour({ fused: 0.2201, market: 0.2 }));
-    expect(leadSignature(hour({ fused: 0.2249, market: 0.2 }))).toBe(a);
-    expect(leadSignature(hour({ fused: 0.2301, market: 0.2 }))).not.toBe(a);
-    expect(leadSignature(hour({ fused: 0.2201, fresh_wallet_usd_72h: 20_000 }))).not.toBe(a);
+    const a = leadSignature(hour({ fused: 0.2201, market: 0.2 }), WL);
+    expect(leadSignature(hour({ fused: 0.2249, market: 0.2 }), WL)).toBe(a);
+    expect(leadSignature(hour({ fused: 0.2301, market: 0.2 }), WL)).not.toBe(a);
+    expect(leadSignature(hour({ fused: 0.2201, fresh_wallet_usd_72h: 20_000 }), WL)).not.toBe(a);
   });
 
   it('the wallet signature steps by 25 %, not by dollars', () => {
-    const w = (v: number): string => walletSignature(hour({ fresh_wallet_usd_72h: v }));
+    const w = (v: number): string => walletSignature(hour({ fresh_wallet_usd_72h: v }), WL);
     expect(w(100_000)).toBe(w(101_000));
     expect(w(100_000)).not.toBe(w(130_000));
   });
 });
 
 describe('movingList', () => {
-  const ids = { lead: 'iran', wallets: 'iran.wallets.poly' };
+  const ids = { lead: 'iran', wallets: 'iran.wallets.poly', tankers: 'iran.tankers.adsb' };
 
   it('returns at most four, ranked by relative size', () => {
     for (let p = 0; p <= hours.length; p += 7) {
-      const list = movingList(hours, [], p, ids);
+      const list = movingList(hours, [], p, ids, LINES);
       expect(list.length).toBeLessThanOrEqual(4);
       for (let i = 1; i < list.length; i++) {
         expect((list[i - 1]?.rel ?? 0) >= (list[i]?.rel ?? 0)).toBe(true);
@@ -142,20 +149,20 @@ describe('movingList', () => {
     const hs = Array.from({ length: 8 }, (_, i) =>
       hour({ fresh_wallet_usd_72h: i === 7 ? 300_000 : 100_000 }),
     );
-    const list = movingList(hs, [], 7, ids);
+    const list = movingList(hs, [], 7, ids, LINES);
     expect(list[0]).toMatchObject({ title: 'Fresh wallets 72 h', go: ids.wallets, direction: 1 });
     expect(list[0]?.value).toBe('▲ $200k');
   });
 
   it('shows — for a quiet row and counts press notes in the last 24 h', () => {
     const hs = Array.from({ length: 30 }, () => hour());
-    const list = movingList(hs, [{ p: 20 }, { p: 2 }], 29, ids);
+    const list = movingList(hs, [{ p: 20 }, { p: 2 }], 29, ids, LINES);
     expect(list.find((x) => x.title === 'Market')?.value).toBe('—');
     expect(list.find((x) => x.title === 'Press, 24 h')?.value).toBe('1');
   });
 
   it('is empty without a replay', () => {
-    expect(movingList([], [], 0, ids)).toEqual([]);
+    expect(movingList([], [], 0, ids, LINES)).toEqual([]);
   });
 });
 
@@ -167,7 +174,14 @@ describe('wireRows', () => {
   ];
 
   it('lists only the last 48 h, newest first', () => {
-    const rows = wireRows({ hours, graded: true, playhead: 100, notes: [], nodes: [] });
+    const rows = wireRows({
+      lines: LINES,
+      hours,
+      graded: true,
+      playhead: 100,
+      notes: [],
+      nodes: [],
+    });
     const hs = rows.map((r) => r.h ?? -1);
     expect(Math.min(...hs)).toBe(53);
     expect(Math.max(...hs)).toBe(100);
@@ -176,7 +190,14 @@ describe('wireRows', () => {
   });
 
   it('lists a tanker reading when the daily count changes, with its line', () => {
-    const rows = wireRows({ hours, graded: true, playhead: 130, notes: [], nodes: [] });
+    const rows = wireRows({
+      lines: LINES,
+      hours,
+      graded: true,
+      playhead: 130,
+      notes: [],
+      nodes: [],
+    });
     const t = rows.filter((r) => r.name.startsWith('KC-135'));
     // Window is hours 83..130: the day turns over at hour 96 and again at hour 120.
     expect(t.map((r) => r.h)).toEqual([120, 96, 83]);
@@ -186,27 +207,42 @@ describe('wireRows', () => {
   });
 
   it('puts fused before reading within an hour and marks fires', () => {
-    const rows = wireRows({ hours, graded: true, playhead: 100, notes: [], nodes: [] });
+    const rows = wireRows({
+      lines: LINES,
+      hours,
+      graded: true,
+      playhead: 100,
+      notes: [],
+      nodes: [],
+    });
     const at = rows.filter((r) => r.h === 100).map((r) => r.kind);
     expect(at.indexOf('Fused')).toBeLessThan(at.indexOf('Reading'));
   });
 
   it('adds fires only when the connection line is crossed', () => {
     const hs = [hour({ fresh_wallet_usd_72h: 90_000 }), hour({ fresh_wallet_usd_72h: 110_000 })];
-    const rows = wireRows({ hours: hs, graded: true, playhead: 1, notes: [], nodes: [] });
+    const rows = wireRows({
+      lines: LINES,
+      hours: hs,
+      graded: true,
+      playhead: 1,
+      notes: [],
+      nodes: [],
+    });
     const fires = rows.filter((r) => r.kind === 'Fire');
     expect(fires).toHaveLength(1);
     expect(fires[0]).toMatchObject({ h: 1, state: 'Fired', ai: true });
   });
 
   it('includes in-scope notes at or before the playhead only', () => {
-    const rows = wireRows({ hours, graded: true, playhead: 100, notes, nodes: [] });
+    const rows = wireRows({ lines: LINES, hours, graded: true, playhead: 100, notes, nodes: [] });
     const n = rows.filter((r) => r.kind === 'Press' || r.kind === 'Note');
     expect(n.map((r) => r.name)).toEqual(['press report']);
   });
 
   it('an ungraded question lists its nodes with their state', () => {
     const rows = wireRows({
+      lines: LINES,
       hours: [],
       graded: false,
       playhead: 0,
@@ -393,7 +429,7 @@ describe('the re-graded fixture (tankers killed, M2 in use)', () => {
   });
 
   it('never lights the lead question: the max gap stays under the 5-point line', () => {
-    const t = tickerNumbers(hours, hours.length - 1, []);
+    const t = tickerNumbers(hours, hours.length - 1, [], LINES);
     expect(fmtSigned(t.maxGapPts, 2)).toBe('+4.97');
     expect(fmtSigned(-0.456, 2)).toBe('−0.46');
     expect(t.maxGapPts).toBeLessThan(5);
@@ -416,14 +452,15 @@ describe('the re-graded fixture (tankers killed, M2 in use)', () => {
       '2026-02-28',
     ]);
     expect(hours[0]?.tanker_T).toBe(13);
-    expect(tankersFired(hour({ tanker_T: null }))).toBe(false);
+    expect(tankersFired(hour({ tanker_T: null }), TL)).toBe(false);
   });
 
   it('reads the tankers line from the rule when the rule carries it', () => {
     expect(tankerLine('daily count vs median; fired at T >= 3')).toBe(3);
     expect(tankerLine('fired at ≥ 2.5')).toBe(2.5);
-    expect(tankerLine('no line here')).toBe(TANKER_LINE);
-    expect(tankerLine(undefined)).toBe(TANKER_LINE);
+    // No rule, no line: nothing falls back to a typed-in number.
+    expect(tankerLine('no line here')).toBeUndefined();
+    expect(tankerLine(undefined)).toBeUndefined();
   });
 
   it('formats a T reading and its six-hour change', () => {
@@ -441,9 +478,13 @@ describe('the re-graded fixture (tankers killed, M2 in use)', () => {
   });
 
   it('tanker flash signature changes on a fire or a whole step', () => {
-    expect(tankerSignature(hour({ tanker_T: 1 }))).toBe(tankerSignature(hour({ tanker_T: 1.2 })));
-    expect(tankerSignature(hour({ tanker_T: 1 }))).not.toBe(tankerSignature(hour({ tanker_T: 2 })));
-    expect(tankerSignature(hour({ tanker_T: null }))).toBe('');
+    expect(tankerSignature(hour({ tanker_T: 1 }), TL)).toBe(
+      tankerSignature(hour({ tanker_T: 1.2 }), TL),
+    );
+    expect(tankerSignature(hour({ tanker_T: 1 }), TL)).not.toBe(
+      tankerSignature(hour({ tanker_T: 2 }), TL),
+    );
+    expect(tankerSignature(hour({ tanker_T: null }), TL)).toBe('');
   });
 
   it('ours in the record is M2, and the tape counts follow it', () => {
@@ -457,5 +498,114 @@ describe('the re-graded fixture (tankers killed, M2 in use)', () => {
       first.reduce((s, r) => s + (r.m2 - (m?.yes ? 1 : 0)) ** 2, 0) / first.length,
       12,
     );
+  });
+});
+
+describe('fire lines come from the rule text, with no fallback', () => {
+  it('reads both lines from the fixture', () => {
+    expect(data.tells['fresh-wallets']?.rule).toContain('fired at >= $10k');
+    expect(data.tells['tankers']?.rule).toContain('fired at T >= 2');
+    expect(LINES).toEqual({ wallets: 10_000, tankers: 2 });
+  });
+
+  it('parses k and M units, commas and decimals', () => {
+    expect(walletLine('x; fired at >= $10k')).toBe(10_000);
+    expect(walletLine('x; fired at >= $1.5M')).toBe(1_500_000);
+    expect(walletLine('x; fired at >= $2,500')).toBe(2500);
+    expect(tankerLine('x; fired at T >= 2.5')).toBe(2.5);
+    expect(tankerLine('x; fired at ≥ 3')).toBe(3);
+  });
+
+  it('gives undefined when the rule has no line, and nothing then fires', () => {
+    for (const rule of [undefined, '', 'YES fills from fresh wallets', 'fired at some point']) {
+      expect(walletLine(rule)).toBeUndefined();
+      expect(tankerLine(rule)).toBeUndefined();
+    }
+    const none = fireLines({ 'fresh-wallets': { rule: 'no line' }, tankers: {} });
+    expect(none).toEqual({ wallets: undefined, tankers: undefined });
+    expect(walletsFired(hour({ fresh_wallet_usd_72h: 1e9 }), undefined)).toBe(false);
+    expect(tankersFired(hour({ tanker_T: 99 }), undefined)).toBe(false);
+    const t = tickerNumbers(hours, 50, [], none);
+    expect([t.firedHours, t.walletsLit]).toEqual([0, false]);
+  });
+});
+
+describe('moving bars', () => {
+  const ids = { lead: 'iran', wallets: 'iran.wallets.poly', tankers: 'iran.tankers.adsb' };
+  const base = (over: Partial<ReplayHour>, k: number): ReplayHour[] =>
+    Array.from({ length: 8 }, (_, i) => hour(i === k ? over : {}));
+
+  it('flags a wallet reading that crosses its line as a fire', () => {
+    const hs = base({ fresh_wallet_usd_72h: 20_000 }, 7).map((h, i) =>
+      i < 7 ? { ...h, fresh_wallet_usd_72h: 5_000 } : h,
+    );
+    const w = movingList(hs, [], 7, ids, LINES).find((x) => x.title === 'Fresh wallets 72 h');
+    expect(w?.fire).toBe(true);
+  });
+
+  it('a reading that falls back under its line is not a fire', () => {
+    const down = base({ tanker_T: 0 }, 7).map((h, i) => (i < 7 ? { ...h, tanker_T: 5 } : h));
+    expect(movingList(down, [], 7, ids, LINES).find((x) => x.title === 'Tankers')?.fire).toBe(
+      false,
+    );
+    const wd = base({ fresh_wallet_usd_72h: 1_000 }, 7).map((h, i) =>
+      i < 7 ? { ...h, fresh_wallet_usd_72h: 50_000 } : h,
+    );
+    expect(
+      movingList(wd, [], 7, ids, LINES).find((x) => x.title === 'Fresh wallets 72 h')?.fire,
+    ).toBe(false);
+  });
+
+  it('flags a tankers reading that crosses its line, and not one that stays on one side', () => {
+    const up = base({ tanker_T: 5 }, 7).map((h, i) => (i < 7 ? { ...h, tanker_T: 0 } : h));
+    expect(movingList(up, [], 7, ids, LINES).find((x) => x.title === 'Tankers')?.fire).toBe(true);
+    const same = base({ tanker_T: 6 }, 7).map((h, i) => (i < 7 ? { ...h, tanker_T: 3 } : h));
+    expect(movingList(same, [], 7, ids, LINES).find((x) => x.title === 'Tankers')?.fire).toBe(
+      false,
+    );
+  });
+
+  it('keeps the relative size bar proportional to the change', () => {
+    const small = base({ market: 0.21 }, 7);
+    const big = base({ market: 0.3 }, 7);
+    const rel = (hs: ReplayHour[]): number =>
+      movingList(hs, [], 7, ids, LINES).find((x) => x.title === 'Market')?.rel ?? 0;
+    expect(rel(big)).toBeGreaterThan(rel(small));
+    expect(rel(base({}, 7))).toBe(0);
+  });
+
+  it('only news that is not a fire stays grey: no item outside wallets and tankers is a fire', () => {
+    for (let p = 0; p <= hours.length; p += 3) {
+      for (const it of movingList(hours, [], p, ids, LINES)) {
+        if (it.fire) expect(['Fresh wallets 72 h', 'Tankers']).toContain(it.title);
+      }
+    }
+  });
+});
+
+describe('footerGroups', () => {
+  const row = hours[100];
+
+  it('puts each label before its value, in groups, from the file', () => {
+    const g = footerGroups(data.provenance, row);
+    expect(g).toEqual([
+      [{ label: 'Prereg', value: '94fa87ee1f17' }],
+      [{ label: 'Inputs', value: '1b99a574633d' }],
+      [
+        { label: 'Model', value: 'M2' },
+        { label: 'fit', value: 'Feb 22' },
+      ],
+      [{ label: 'Walk-forward', value: '318 rows · 96 markets' }],
+    ]);
+  });
+
+  it('is empty without provenance and skips the model when there is no hour', () => {
+    expect(footerGroups(undefined, row)).toEqual([]);
+    expect(footerGroups(data.provenance, undefined)).toHaveLength(3);
+  });
+
+  it('monthDay formats an ISO time in UTC', () => {
+    expect(monthDay('2026-02-22T00:00:00+00:00')).toBe('Feb 22');
+    expect(monthDay('2026-03-01T23:30:00Z')).toBe('Mar 1');
   });
 });

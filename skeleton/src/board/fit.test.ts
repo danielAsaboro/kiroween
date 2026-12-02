@@ -80,7 +80,13 @@ describe('chooseTier (tier from on-screen size)', () => {
         (sw, hh, state) => {
           const c = content({ c: state });
           const t = chooseTier(sw, hh, c, measure, true);
-          if (t.tier === 'full' || t.tier === 'card') return fitsTier(t.tier, c, sw, hh, measure);
+          if (t.tier === 'card') return fitsTier(t.tier, c, sw, hh, measure);
+          if (t.tier === 'full') {
+            return t.rec === true
+              ? fitsTier('full', c, sw, hh, measure)
+              : fitsTier('full', c, sw, hh, measure, false) &&
+                  !fitsTier('full', c, sw, hh, measure);
+          }
           if (t.tier === 'chip') return chipMode(c, sw, hh, measure) === t.chipMode;
           return true;
         },
@@ -92,6 +98,25 @@ describe('chooseTier (tier from on-screen size)', () => {
     expect(chooseTier(40, 16, content(), measure, true).tier).toBe('dot');
     expect(chooseTier(300, 0, content(), measure, false).tier).toBe('tile');
     expect(tierRank(chooseTier(5, 5, content(), measure, true).tier)).toBe(tierRank('tile'));
+  });
+
+  it('keeps the full tier, without its record line, when only the record does not fit', () => {
+    const c = content({
+      rec: 'a long record line that wraps onto several lines of text '.repeat(4),
+    });
+    // Tall enough for the title, trio and strip, not for the record.
+    const choice = chooseTier(340, 200, c, measure, false);
+    expect(choice.tier).toBe('full');
+    expect(choice.rec).toBe(false);
+    expect(fitsTier('full', c, 340, 200, measure)).toBe(false);
+    expect(fitsTier('full', c, 340, 200, measure, false)).toBe(true);
+  });
+
+  it('shows the record when it fits', () => {
+    expect(chooseTier(500, 400, content(), measure, false)).toMatchObject({
+      tier: 'full',
+      rec: true,
+    });
   });
 
   it('marks only large leaves as lg', () => {

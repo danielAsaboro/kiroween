@@ -9,6 +9,7 @@
  * All relay code lives here (see .kiro/steering/nostr.md).
  */
 import * as nip19 from 'nostr-tools/nip19';
+import { formatInstant } from '../ui/when.js';
 import { verifyEvent } from 'nostr-tools/pure';
 import type { NostrEvent } from 'nostr-tools/pure';
 
@@ -167,7 +168,45 @@ export const shortHead = (head: string): string =>
 export function forwardStatusLine(opts: { now: number; settled?: number }): string {
   // Nothing can settle before the first possible date, whatever the caller passes.
   const settled = opts.now < FIRST_POSSIBLE_SETTLE ? 0 : (opts.settled ?? 0);
-  return `Forward test: logging since ${LOGGING_SINCE}, ${settled.toString()} settled, scored on ${SCORED_ON}`;
+  return `Forward test: logging since ${LOGGING_SINCE} · gaps shown · ${settled.toString()} settled · scored on ${SCORED_ON}`;
+}
+
+/** Heads more than this far apart are shown with a gap row between them. */
+export const GAP_AFTER_SECONDS = 2 * 3600;
+
+export type ForwardRow =
+  | { kind: 'head'; head: ForwardHead }
+  | {
+      kind: 'gap';
+      /** Time of the older head, epoch seconds. */ from: number;
+      /** Time of the newer head. */ to: number;
+    };
+
+/**
+ * The heads, newest first, with a gap row wherever two consecutive heads are
+ * more than two hours apart. Gaps are computed from the head times alone:
+ * nothing is assumed about when the logger ran.
+ */
+export function rowsWithGaps(
+  heads: readonly ForwardHead[],
+  afterSeconds: number = GAP_AFTER_SECONDS,
+): ForwardRow[] {
+  const sorted = [...heads].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+  const out: ForwardRow[] = [];
+  sorted.forEach((head, i) => {
+    out.push({ kind: 'head', head });
+    const older = sorted[i + 1];
+    if (older !== undefined && head.createdAt - older.createdAt > afterSeconds) {
+      out.push({ kind: 'gap', from: older.createdAt, to: head.createdAt });
+    }
+  });
+  return out;
+}
+
+/** "Gap · Nov 28, 16:49 UTC → Dec 2, 06:08 UTC · not logged" */
+export function gapLabel(from: number, to: number): string {
+  const at = (t: number): string => formatInstant(new Date(t * 1000).toISOString());
+  return `Gap · ${at(from)} → ${at(to)} · not logged`;
 }
 
 // ── live feed ──────────────────────────────────────────────────────────────

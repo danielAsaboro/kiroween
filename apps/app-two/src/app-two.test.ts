@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SETTLED } from '@kiroween/skeleton';
-import { mountAppTwo, UNGRADED_BANNER } from './main.js';
+import { ADVICE, SETTLED } from '@kiroween/skeleton';
+import { mountAppTwo, UNGRADED_NOTE } from './main.js';
 
 const island = (): string => document.querySelector('.island')?.textContent ?? '';
 
@@ -18,9 +18,9 @@ describe('app-two smoke', () => {
     expect(labels).toContain('Meta 2026 layoffs');
   });
 
-  it('shows the ungraded banner and an Ungraded Island', () => {
+  it('has no banner: the Island says Ungraded and Collecting', () => {
     mountAppTwo(document.getElementById('app') as HTMLElement);
-    expect(document.querySelector('.banner')?.textContent).toBe(UNGRADED_BANNER);
+    expect(document.querySelector('.banner')).toBeNull();
     expect(island()).toContain('Ungraded');
     expect(island()).toContain('Collecting');
   });
@@ -62,14 +62,58 @@ describe('app-two smoke', () => {
       expect(text('.score')).toContain('WARN filings');
     });
 
-    it('the event chart shows the state, and Record says nothing was scored', () => {
+    it('the scorecard carries one line: "12 settled · floor 30"', () => {
       mountAppTwo(document.getElementById('app') as HTMLElement);
-      expect(text('.chart .rd')).toContain('Ungraded');
-      const rec = [...document.querySelectorAll<HTMLButtonElement>('.chart .seg button')].find(
-        (b) => b.textContent === 'Record',
-      );
-      rec?.click();
-      expect(text('.tape')).toContain('No scored markets');
+      expect(UNGRADED_NOTE).toBe('12 settled · floor 30');
+      const notes = [...document.querySelectorAll('.score .hl')].map((n) => n.textContent);
+      expect(notes).toEqual(['12 settled · floor 30']);
+    });
+
+    it('has no replay, so no evidence strip, no replay bar and no replay keys', () => {
+      mountAppTwo(document.getElementById('app') as HTMLElement);
+      expect(document.querySelector('.chart')).toBeNull();
+      expect(document.querySelector('.scrub')).toBeNull();
+      expect(document.querySelector('.omens-app--noreplay')).not.toBeNull();
+      const foot = text('.foot');
+      expect(foot).toContain('command');
+      expect(foot).toContain('out');
+      for (const word of ['play', 'step', 'hour']) expect(foot).not.toContain(word);
+    });
+
+    it('the command bar offers no tab commands', () => {
+      mountAppTwo(document.getElementById('app') as HTMLElement);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      const input = document.querySelector('.pal input') as HTMLInputElement;
+      const codes = new Set<string>();
+      for (const q of ['', 'evt', 'wire', 'rec', 'fwd']) {
+        input.value = q;
+        input.dispatchEvent(new Event('input'));
+        for (const c of document.querySelectorAll('.pal li code')) codes.add(c.textContent ?? '');
+      }
+      for (const c of ['EVT', 'WIRE', 'REC', 'FWD']) expect(codes.has(c)).toBe(false);
+      expect(codes.has('GO')).toBe(true);
+    });
+  });
+
+  describe('honesty (.kiro/steering/honesty.md)', () => {
+    it('no text on the board reads as advice, and nothing claims a score it does not have', () => {
+      mountAppTwo(document.getElementById('app') as HTMLElement);
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const texts: string[] = [];
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        texts.push(n.textContent ?? '');
+      }
+      for (const el of document.querySelectorAll('[title], [aria-label], [placeholder]')) {
+        for (const a of ['title', 'aria-label', 'placeholder']) {
+          const v = el.getAttribute(a);
+          if (v !== null) texts.push(v);
+        }
+      }
+      expect(texts.length).toBeGreaterThan(20);
+      expect(texts.filter((t) => ADVICE.test(t))).toEqual([]);
+      const all = texts.join(' ');
+      expect(all).not.toMatch(/Brier|Killed|Settled YES|Prereg/);
+      expect(all).toContain('Ungraded');
     });
   });
 });

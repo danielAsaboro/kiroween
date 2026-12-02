@@ -1,4 +1,4 @@
-import { FIRE_LINE } from '../grader/desk.js';
+import { walletLine } from '../grader/desk.js';
 import type { BoardData, Reading } from '../grader/types.js';
 import type { TellAdapter } from './types.js';
 
@@ -6,8 +6,6 @@ const NAME = 'fresh-wallets';
 
 /** Log scale so $10k and $1M both sit inside 0–1. Monotone, so fire order is kept. */
 export const normaliseUsd = (usd: number): number => Math.min(1, Math.log10(1 + usd) / 6);
-
-const LINE = normaliseUsd(FIRE_LINE);
 
 /** Lower-case, hyphenated slug of a market question. */
 export function slugify(question: string): string {
@@ -25,8 +23,17 @@ export function slugify(question: string): string {
 export const adapter: TellAdapter = {
   name: NAME,
   state: 'Live',
-  line: LINE,
+  // The line is read from the tell's rule text when readings are made, so it is
+  // undefined here and set per data set.
+  line: undefined,
   readings(data: BoardData): Reading[] {
+    const usdLine = walletLine(data.tells[NAME]?.rule);
+    if (usdLine === undefined) {
+      throw new Error(
+        'fresh-wallets: no fire line in tells.fresh-wallets.rule ("fired at >= $...")',
+      );
+    }
+    const LINE = normaliseUsd(usdLine);
     const hours = data.replay?.hours ?? [];
     const market = slugify(data.replay?.question ?? '');
     const method = data.tells[NAME]?.rule ?? 'YES fills from fresh wallets, trailing 72 h';

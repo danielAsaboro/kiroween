@@ -26,7 +26,7 @@ Two Vite applications sharing all components from `/skeleton`. A landing page. A
 - Lead question: **Microsoft 2026 layoffs** (Kalshi KXCOMPANYLAYOFF).
 - About 12 settled layoff markets — under the preregistered floor of 30.
 - All sources are in Collecting state: CA/WA WARN filings, SEC EDGAR 8-K Item 2.05, job-board openings (Greenhouse, Lever, Ashby).
-- The board shows the ungraded banner; score cards carry the low-n warning.
+- The board has no banner: the Island says Ungraded, and the scorecard carries one line, "12 settled · floor 30". With no replay, the board has no evidence strip, replay bar or replay keys, and uses that height.
 
 ---
 
@@ -68,7 +68,7 @@ Two Vite applications sharing all components from `/skeleton`. A landing page. A
   2. Mounts into a jsdom `document.body`.
   3. Advances the playhead to `SETTLED`.
   4. Asserts:
-     - Island text contains "Settled YES" (app-one) or the ungraded banner text (app-two).
+     - Island text contains "Settled YES" (app-one) or "Ungraded" (app-two).
      - The lead question name appears in the index.
      - The board mounts without throwing.
 

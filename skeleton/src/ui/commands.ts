@@ -24,6 +24,8 @@ export interface CommandContext {
   seek: (p: number) => void;
   togglePlay: () => void;
   playing: boolean;
+  /** Tabs the board has. A board with no replay has none, and no tab commands. */
+  tabs: DeskTab[];
   /** Replay position of the largest gap, when the board has a replay. */
   maxGapAt: number | undefined;
   /** Label for a replay position ("Feb 22, 12:00 UTC"). */
@@ -55,7 +57,8 @@ export function buildCommands(c: CommandContext): Command[] {
     ['Record', 'REC', 'rec'],
     ['Forward test', 'FWD', 'forward'],
   ];
-  for (const [title, code, tab] of tabs) out.push({ title, code, run: () => c.setTab(tab) });
+  for (const [title, code, tab] of tabs.filter(([, , t]) => c.tabs.includes(t)))
+    out.push({ title, code, run: () => c.setTab(tab) });
 
   const wins: Array<[string, number]> = [
     ['12 h', 12],

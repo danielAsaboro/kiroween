@@ -29,11 +29,13 @@ export function buildAppOneTree(leadQuestion?: string): BoardNode {
     sourceIsAiConnection: false,
     siblingCount: 3,
   });
+  // A question with no data and no sources has the least to show: it shares its
+  // interest three ways, so the graded question gets most of the board.
   const bareQuestion = nodeInterest({
     questionGraded: false,
     sourceGraded: false,
     sourceIsAiConnection: false,
-    siblingCount: 1,
+    siblingCount: 3,
   });
   return {
     id: 'all',

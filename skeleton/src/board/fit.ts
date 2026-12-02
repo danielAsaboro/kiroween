@@ -89,6 +89,7 @@ export function fitsTier(
   sw: number,
   hh: number,
   measure: Measure,
+  withRecord = true,
 ): boolean {
   if (tier === 'chip') return chipMode(c, sw, hh, measure) !== null;
   if (tier !== 'full' && tier !== 'card') return true;
@@ -108,7 +109,7 @@ export function fitsTier(
   }
   const iw = sw - 48;
   const n = wrapLines(c.headline, f.font, iw, measure);
-  const rl = c.rec === '' ? 0 : wrapLines(c.rec, FONTS.rec, iw, measure);
+  const rl = c.rec === '' || !withRecord ? 0 : wrapLines(c.rec, FONTS.rec, iw, measure);
   return (
     n <= 2 &&
     rl < 99 &&
@@ -128,6 +129,8 @@ export interface TierChoice {
   chipMode?: ChipMode;
   /** Large-leaf treatment. */
   lg: boolean;
+  /** Full tier only: the record line fits too. Without it the trio and strip still show. */
+  rec?: boolean;
 }
 
 /**
@@ -144,7 +147,14 @@ export function chooseTier(
   measure: Measure,
   leaf: boolean,
 ): TierChoice {
-  const tier = tierOf(sw, hh, (t) => fitsTier(t, content, sw, hh, measure));
+  // A full cell whose record line does not fit still shows its trio and strip.
+  const tier = tierOf(
+    sw,
+    hh,
+    (t) =>
+      fitsTier(t, content, sw, hh, measure) ||
+      (t === 'full' && fitsTier(t, content, sw, hh, measure, false)),
+  );
   if (tier === 'tile') {
     return sw >= 14 && hh >= 14 ? { tier: 'dot', lg: false } : { tier, lg: false };
   }
@@ -152,5 +162,12 @@ export function chooseTier(
     const mode = chipMode(content, sw, hh, measure);
     return mode === null ? { tier: 'dot', lg: false } : { tier, chipMode: mode, lg: false };
   }
-  return { tier, lg: tier === 'full' && leaf && sw >= 560 && hh >= 420 };
+  if (tier === 'full') {
+    return {
+      tier,
+      lg: leaf && sw >= 560 && hh >= 420,
+      rec: fitsTier('full', content, sw, hh, measure),
+    };
+  }
+  return { tier, lg: false };
 }

@@ -115,7 +115,7 @@ export interface ScoreCard {
   /** [point, lo90, hi90] */
   deltaBrier: [number, number, number];
   verdict: 'killed' | 'pending' | 'collecting' | 'graded';
-  /** hits + misses + falseAlarms */
+  /** Settled markets scored; 0 when the tell has no settled history. */
   n: number;
   /** true when n < 5 */
   lowN: boolean;
@@ -154,7 +154,7 @@ export interface TellCard {
   verdict: 'ungraded' | 'killed' | 'graded';
   /** 0 unless graded. Killed and ungraded tells are forced to 0. */
   weight: number;
-  /** Settled markets scored: hits + misses + false alarms. */
+  /** Settled markets scored (0 for a tell with no settled history). */
   n: number;
   /** n < 5 */
   lowN: boolean;
@@ -172,7 +172,7 @@ export interface TellCard {
   fired: number;
   /** Rows of the walk-forward on which the tell fired (hits + false alarms). */
   firedRows: number;
-  /** Rows in the walk-forward that were scored. Null when the file does not say. */
+  /** Rows in the walk-forward that were scored; null for a tell with no settled history. */
   rows: number | null;
   /** The pipeline's note on whether the tell leads the price. */
   leadsPrice: string | null;

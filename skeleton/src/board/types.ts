@@ -60,4 +60,6 @@ export interface RenderOptions {
   chipMode?: 'row' | 'stack' | 'name';
   /** Large-leaf treatment (full tier, big leaf cells). */
   lg?: boolean;
+  /** Full tier: draw the record line. Default true. */
+  record?: boolean;
 }

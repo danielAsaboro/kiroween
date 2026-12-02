@@ -49,5 +49,5 @@ Report test counts and built file list.
 - The skeleton had no function that draws cells, so `skeleton/src/ui/mount.ts` (`mountBoard`) and `shell-css.ts` were added. Both apps call it; neither copies code from the other.
 - `BoardUI` gained two optional options: `maxPlayhead` (app-two sets 0 so the Island can never say "Settled YES" on an ungraded board) and `onUpdate` (cell text follows the playhead). It also tolerates a missing `matchMedia`.
 - `parseBoardData` was split out of `loadBoardData` so the browser bundle has no `node:fs`. `BoardData` gained optional `replay` and `notes`.
-- app-two's smoke test checks the ungraded banner and an "Ungraded" Island instead of "Settled YES". The desk and asserts panel are left as a TODO in both tests.
+- app-two's smoke test checks an "Ungraded" Island instead of "Settled YES". The desk checks were added by the desk spec.
 - The build is `vite build` (landing page, clears `dist-site/`) followed by each app's own `vite build`. `SITE_BASE` sets the base path (default `/kiroween/`).

@@ -134,7 +134,7 @@ export function renderCell(
   strip.appendChild(document.createElement('canvas'));
   hd.appendChild(strip);
 
-  if (node.recordLine !== '') {
+  if (node.recordLine !== '' && opts?.record !== false) {
     const rec = document.createElement('p');
     rec.className = 'cell-record';
     rec.textContent = node.recordLine;

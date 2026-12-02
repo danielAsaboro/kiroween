@@ -13,7 +13,11 @@ export function scoreCard(tellName: string, data: BoardData): ScoreCard {
   const hits = record.hits ?? 0;
   const misses = record.misses ?? 0;
   const falseAlarms = record.falseAlarms ?? 0;
-  const n = hits + misses + falseAlarms;
+  // n counts settled markets scored (the same for every graded tell), not hit/miss rows.
+  const n =
+    hits + misses + falseAlarms > 0
+      ? (data.provenance?.nMarketsScored ?? data.walkForward.markets.length)
+      : 0;
 
   return {
     tell: tellName,

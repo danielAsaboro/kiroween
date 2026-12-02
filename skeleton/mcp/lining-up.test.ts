@@ -44,9 +44,33 @@ describe('whatIsLiningUp', () => {
 
   it('every tell carries its verdict and n from the grader', () => {
     expect(q('iran')?.tells).toEqual([
-      { tell: 'fresh-wallets', state: 'Live', verdict: 'killed', n: 116, lowN: false, weight: 0 },
-      { tell: 'tankers', state: 'Live', verdict: 'killed', n: 145, lowN: false, weight: 0 },
-      { tell: 'pizza', state: 'Collecting', verdict: 'ungraded', n: 0, lowN: true, weight: 0 },
+      {
+        tell: 'fresh-wallets',
+        state: 'Live',
+        verdict: 'killed',
+        n: 96,
+        rows: 318,
+        lowN: false,
+        weight: 0,
+      },
+      {
+        tell: 'tankers',
+        state: 'Live',
+        verdict: 'killed',
+        n: 96,
+        rows: 318,
+        lowN: false,
+        weight: 0,
+      },
+      {
+        tell: 'pizza',
+        state: 'Collecting',
+        verdict: 'ungraded',
+        n: 0,
+        rows: null,
+        lowN: true,
+        weight: 0,
+      },
     ]);
   });
 

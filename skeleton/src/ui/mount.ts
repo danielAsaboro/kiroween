@@ -60,6 +60,10 @@ export interface MountOptions {
   sigOf?: (id: string, playhead: number) => string;
   /** Node the Moving list flies to for the wallet reading. */
   walletsId?: string;
+  /** Node the Moving list flies to for the tankers reading. */
+  tankersId?: string;
+  /** One plain line on the scorecard of a board with no scored markets. */
+  ungradedNote?: string;
   /** Tell cards from fixtures/omens/cards (written by `pnpm grade`), shown on the scorecard. */
   cards?: TellCard[];
   /** The forward test feed for the Forward tab. */
@@ -320,7 +324,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     const { node, fit } = contentOf(n);
     const leaf = rect.children.length === 0;
     const choice = chooseTier(scr.sw, scr.hh, fit, measure, leaf);
-    const key = `${choice.tier}|${choice.chipMode ?? ''}|${choice.lg ? 'lg' : ''}`;
+    const key = `${choice.tier}|${choice.chipMode ?? ''}|${choice.lg ? 'lg' : ''}|${choice.rec === false ? 'norec' : ''}`;
     const focused = frameId === rect.id;
     let cur = st.el;
 
@@ -333,6 +337,7 @@ export function mountBoard(o: MountOptions): BoardUI {
         headerH: scr.hh,
         ...(choice.chipMode !== undefined ? { chipMode: choice.chipMode } : {}),
         lg: choice.lg,
+        record: choice.rec !== false,
       });
       fresh.style.cssText = cur.style.cssText;
       fresh.hidden = cur.hidden;
@@ -407,6 +412,8 @@ export function mountBoard(o: MountOptions): BoardUI {
     valOf: o.valOf,
     replayStart: o.replayStart,
     walletsId: o.walletsId ?? o.leadId,
+    ...(o.tankersId !== undefined ? { tankersId: o.tankersId } : {}),
+    ...(o.ungradedNote !== undefined ? { ungradedNote: o.ungradedNote } : {}),
     ...(o.cards !== undefined ? { cards: o.cards } : {}),
     ...(o.forward !== undefined ? { forward: o.forward } : {}),
     getPlayhead: () => playhead,
@@ -447,7 +454,11 @@ export function mountBoard(o: MountOptions): BoardUI {
     b.setAttribute('role', 'note');
     root.appendChild(b);
   }
-  root.append(board, desk.chart, margin, desk.foot, desk.palette);
+  // The evidence strip (Event, Wire, Record, Forward) reads the replay. A board with
+  // no replay has none, and its board takes the height.
+  root.classList.toggle('omens-app--noreplay', !hasReplay);
+  if (hasReplay) root.append(board, desk.chart, margin, desk.foot, desk.palette);
+  else root.append(board, margin, desk.foot, desk.palette);
 
   // ── Replay bar ───────────────────────────────────────────────────────────
   let scrub: HTMLInputElement | undefined;

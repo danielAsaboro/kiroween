@@ -28,7 +28,7 @@ One `Reading` per replay hour that has a `tanker_T` (hours with none are skipped
 | `method` | the tell's rule text |
 | `src` | `https://adsb.lol/` |
 
-The fire line (T ≥ 2) comes from the rule text when it carries one, otherwise from the preregistration (`TANKER_LINE`). It is not in the fixture's rule text today.
+The fire line (T ≥ 2) is read from `tells.tankers.rule` ("fired at T >= 2"). There is no fallback.
 
 ## R3 Privacy
 
@@ -50,4 +50,4 @@ Every figure is read from `board-data.json`; none is typed into code.
 
 - One reading per hour with a `tanker_T`; `fired` is true exactly when T ≥ the line.
 - Readings have exactly the contract's keys and no identifier.
-- `pnpm grade tankers` writes a card with verdict `killed`, weight 0, n = 145, fired on 61 of 318 rows.
+- `pnpm grade tankers` writes a card with verdict `killed`, weight 0, 318 rows · 96 markets, fired on 61 of 318 rows.

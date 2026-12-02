@@ -6,23 +6,43 @@
  * Units: market, fused and gap in board-data.json are fractions (0.255 = 25.5%).
  * "pts" below are percentage points.
  */
-import type { MarketEntry, ModelEntry, ReplayHour, WalkForwardRow } from './types.js';
+import type { MarketEntry, ModelEntry, Provenance, ReplayHour, WalkForwardRow } from './types.js';
 
-/** Fresh-wallet fire line, USD in 72 h (the tell's preregistered line). */
-export const FIRE_LINE = 10_000;
 /**
- * Tankers fire when T reaches this line (preregistration, tell T1: "Fired: T ≥ 2").
- * board-data.json's rule text does not carry it, so `tankerLine` reads it from the
- * rule when it is there and falls back to the preregistered value.
+ * Fire lines come from each tell's rule text in board-data.json
+ * ("... fired at >= $10k", "... fired at T >= 2"). There is no fallback: a
+ * rule without a line gives `undefined`, and nothing is then reported as fired.
  */
-export const TANKER_LINE = 2;
+export function walletLine(rule: string | undefined): number | undefined {
+  const m = rule === undefined ? null : /fired at\s*(?:>=|≥)\s*\$([\d.,]+)\s*([kKmM]?)/.exec(rule);
+  if (m?.[1] === undefined) return undefined;
+  const v = Number(m[1].replace(/,/g, ''));
+  if (!Number.isFinite(v)) return undefined;
+  const unit = (m[2] ?? '').toLowerCase();
+  return v * (unit === 'k' ? 1e3 : unit === 'm' ? 1e6 : 1);
+}
 
-/** The tankers fire line: parsed from the rule text ("fired at T >= 2") when present. */
-export function tankerLine(rule: string | undefined): number {
+/** The tankers fire line, from "fired at T >= 2". */
+export function tankerLine(rule: string | undefined): number | undefined {
   const m =
-    rule === undefined ? null : /fired at (?:T\s*)?(?:>=|≥)\s*(?:T\s*)?(-?[\d.]+)/i.exec(rule);
+    rule === undefined ? null : /fired at\s*(?:T\s*)?(?:>=|≥)\s*(?:T\s*)?(-?[\d.]+)/.exec(rule);
   const v = m?.[1] === undefined ? NaN : Number(m[1]);
-  return Number.isFinite(v) ? v : TANKER_LINE;
+  return Number.isFinite(v) ? v : undefined;
+}
+
+/** Both fire lines, read from the tells' rule text. */
+export interface FireLines {
+  wallets: number | undefined;
+  tankers: number | undefined;
+}
+
+export function fireLines(
+  tells: Readonly<Record<string, { rule?: string } | undefined>>,
+): FireLines {
+  return {
+    wallets: walletLine(tells['fresh-wallets']?.rule),
+    tankers: tankerLine(tells['tankers']?.rule),
+  };
 }
 
 /** Second lane on the event chart: the "connection" line. */
@@ -77,8 +97,12 @@ export function fmtT(t: number | null): string {
 export const fmtTLine = (line: number): string => fmtT(line).replace('T ', 'T ≥ ');
 
 /** True when the hour's tanker reading is at or over the line. */
-export const tankersFired = (h: ReplayHour, line: number = TANKER_LINE): boolean =>
-  h.tanker_T !== null && h.tanker_T >= line;
+export const tankersFired = (h: ReplayHour, line: number | undefined): boolean =>
+  line !== undefined && h.tanker_T !== null && h.tanker_T >= line;
+
+/** True when the hour's fresh-wallet money is at or over the line. */
+export const walletsFired = (h: ReplayHour, line: number | undefined): boolean =>
+  line !== undefined && h.fresh_wallet_usd_72h >= line;
 
 // ── ticker ─────────────────────────────────────────────────────────────────
 
@@ -101,6 +125,7 @@ export function tickerNumbers(
   hours: readonly ReplayHour[],
   playhead: number,
   noteHours: readonly number[],
+  lines: FireLines,
   models?: readonly ModelEntry[],
 ): TickerNumbers {
   const i = hourIx(hours, playhead);
@@ -111,7 +136,7 @@ export function tickerNumbers(
   for (let h = 0; h <= i; h++) {
     const row = hours[h];
     if (row === undefined) continue;
-    if (row.fresh_wallet_usd_72h >= FIRE_LINE) fired++;
+    if (walletsFired(row, lines.wallets)) fired++;
     if (row.fresh_wallet_usd_72h >= CONNECTION_LINE) conn++;
     const g = gapPts(row);
     if (g > maxGap) {
@@ -122,7 +147,7 @@ export function tickerNumbers(
   const now = hours[i];
   return {
     walletsUsd: now?.fresh_wallet_usd_72h ?? 0,
-    walletsLit: (now?.fresh_wallet_usd_72h ?? 0) >= FIRE_LINE,
+    walletsLit: now !== undefined && walletsFired(now, lines.wallets),
     firedHours: fired,
     hoursSoFar: i + 1,
     connectionHours: conn,
@@ -201,21 +226,21 @@ export function sixHourChanges(hours: readonly ReplayHour[], playhead: number): 
  * Coarse signature that changes only on a real move: a whole point in tells
  * or market, a wallet fire, or a 25 % step in fresh-wallet money.
  */
-export function leadSignature(h: ReplayHour): string {
+export function leadSignature(h: ReplayHour, walletsLine: number | undefined): string {
   return `${Math.round(h.fused * 100).toString()}/${Math.round(h.market * 100).toString()}${
-    h.fresh_wallet_usd_72h >= FIRE_LINE ? 'F' : 'Q'
+    walletsFired(h, walletsLine) ? 'F' : 'Q'
   }`;
 }
 
 /** Tankers flash on a fire or a whole step in T. */
-export function tankerSignature(h: ReplayHour, line: number = TANKER_LINE): string {
+export function tankerSignature(h: ReplayHour, line: number | undefined): string {
   if (h.tanker_T === null) return '';
-  return `${Math.round(h.tanker_T).toString()}${h.tanker_T >= line ? 'F' : 'Q'}`;
+  return `${Math.round(h.tanker_T).toString()}${tankersFired(h, line) ? 'F' : 'Q'}`;
 }
 
-export function walletSignature(h: ReplayHour): string {
+export function walletSignature(h: ReplayHour, line: number | undefined): string {
   const step = Math.round(Math.log(1 + h.fresh_wallet_usd_72h) / Math.log(1.25));
-  return `${step.toString()}${h.fresh_wallet_usd_72h >= FIRE_LINE ? 'F' : 'Q'}`;
+  return `${step.toString()}${walletsFired(h, line) ? 'F' : 'Q'}`;
 }
 
 // ── moving ─────────────────────────────────────────────────────────────────
@@ -229,6 +254,8 @@ export interface MovingItem {
   direction: 1 | 0 | -1;
   /** Node id to fly to, or "press" to switch the feed. */
   go: string;
+  /** A reading crossed its fire line in the window. Drawn amber. */
+  fire: boolean;
 }
 
 export interface PressNote {
@@ -240,7 +267,8 @@ export function movingList(
   hours: readonly ReplayHour[],
   pressNotes: readonly PressNote[],
   playhead: number,
-  ids: { lead: string; wallets: string },
+  ids: { lead: string; wallets: string; tankers: string },
+  lines: FireLines,
 ): MovingItem[] {
   const i = hourIx(hours, playhead);
   const j = Math.max(0, i - DH);
@@ -251,6 +279,12 @@ export function movingList(
   const dt = Math.round(now.fused * 100) - Math.round(then.fused * 100);
   const dw = now.fresh_wallet_usd_72h - then.fresh_wallet_usd_72h;
   const dg = gapPts(now) - gapPts(then);
+  const dT = now.tanker_T !== null && then.tanker_T !== null ? now.tanker_T - then.tanker_T : 0;
+  // A fire is a reading that has just crossed up over its line.
+  const walletFire =
+    (walletsFired(now, lines.wallets) && !walletsFired(then, lines.wallets)) ||
+    (now.fresh_wallet_usd_72h >= CONNECTION_LINE && then.fresh_wallet_usd_72h < CONNECTION_LINE);
+  const tankerFire = tankersFired(now, lines.tankers) && !tankersFired(then, lines.tankers);
   const press = pressNotes.filter((n) => n.p <= playhead && n.p > i - 24).length;
   const items: MovingItem[] = [
     {
@@ -259,6 +293,7 @@ export function movingList(
       rel: Math.abs(dm) / Math.max(1, then.market * 100),
       direction: sign(dm),
       go: ids.lead,
+      fire: false,
     },
     {
       title: 'Tells',
@@ -266,6 +301,7 @@ export function movingList(
       rel: Math.abs(dt) / Math.max(1, then.fused * 100),
       direction: sign(dt),
       go: ids.lead,
+      fire: false,
     },
     {
       title: 'Fresh wallets 72 h',
@@ -273,6 +309,15 @@ export function movingList(
       rel: Math.abs(dw) / Math.max(1e3, then.fresh_wallet_usd_72h),
       direction: sign(dw),
       go: ids.wallets,
+      fire: walletFire,
+    },
+    {
+      title: 'Tankers',
+      value: Math.abs(dT) >= 0.05 ? `${arrow(dT)}${r1(Math.abs(dT))} T` : '—',
+      rel: Math.abs(dT) / Math.max(1, Math.abs(then.tanker_T ?? 0)),
+      direction: sign(dT),
+      go: ids.tankers,
+      fire: tankerFire,
     },
     {
       title: 'Gap',
@@ -280,6 +325,7 @@ export function movingList(
       rel: Math.abs(dg) / 5,
       direction: sign(dg),
       go: ids.lead,
+      fire: false,
     },
     {
       title: 'Press, 24 h',
@@ -287,6 +333,7 @@ export function movingList(
       rel: press * 0.4,
       direction: press > 0 ? 1 : 0,
       go: 'press',
+      fire: false,
     },
   ];
   // Stable sort: ties keep the order above.
@@ -329,6 +376,10 @@ export interface WireNode {
 
 export const WIRE_HOURS = 48;
 
+/** Fired / Quiet, or a dash when the tell has no line to fire against. */
+const stateOf = (fired: boolean, line: number | undefined): string =>
+  line === undefined ? '—' : fired ? 'Fired' : 'Quiet';
+
 /** Every reading, fusion, fire and note under the framed question, newest first. */
 export function wireRows(opts: {
   hours: readonly ReplayHour[];
@@ -336,8 +387,8 @@ export function wireRows(opts: {
   playhead: number;
   notes: readonly WireNote[];
   nodes: readonly WireNode[];
-  /** Tankers fire line; defaults to the preregistered one. */
-  tankerLine?: number;
+  /** Fire lines from the tells' rule text. */
+  lines: FireLines;
 }): WireRow[] {
   const { hours, graded, playhead } = opts;
   const rows: WireRow[] = [];
@@ -354,9 +405,9 @@ export function wireRows(opts: {
         name: 'Fresh-wallet YES fills, 72 h',
         operator: 'Node',
         value: fmtUsd(usd),
-        line: fmtUsd(FIRE_LINE),
-        state: usd >= FIRE_LINE ? 'Fired' : 'Quiet',
-        lit: usd >= FIRE_LINE,
+        line: opts.lines.wallets === undefined ? '—' : fmtUsd(opts.lines.wallets),
+        state: stateOf(walletsFired(cur, opts.lines.wallets), opts.lines.wallets),
+        lit: walletsFired(cur, opts.lines.wallets),
         ai: false,
       });
       const prev = hours[h - 1];
@@ -365,7 +416,7 @@ export function wireRows(opts: {
         cur.tanker_T !== null &&
         (h === Math.max(0, end - (WIRE_HOURS - 1)) || prev?.tanker_T !== cur.tanker_T)
       ) {
-        const tl = opts.tankerLine ?? TANKER_LINE;
+        const tl = opts.lines.tankers;
         rows.push({
           h,
           order: 0,
@@ -373,9 +424,9 @@ export function wireRows(opts: {
           name: 'KC-135 / KC-46 count vs 8-week median',
           operator: 'Node',
           value: fmtT(cur.tanker_T),
-          line: fmtTLine(tl),
-          state: cur.tanker_T >= tl ? 'Fired' : 'Quiet',
-          lit: cur.tanker_T >= tl,
+          line: tl === undefined ? '—' : fmtTLine(tl),
+          state: stateOf(tankersFired(cur, tl), tl),
+          lit: tankersFired(cur, tl),
           ai: false,
         });
       }
@@ -625,4 +676,47 @@ export function computeAsserts(a: AssertInput): AssertResult[] {
     count: a.texts.length,
   });
   return out;
+}
+
+// ── footer ─────────────────────────────────────────────────────────────────
+
+export interface FooterPart {
+  label: string;
+  value: string;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Feb 22" from an ISO time, in UTC. */
+export function monthDay(iso: string): string {
+  const d = new Date(iso);
+  return `${MONTHS[d.getUTCMonth()] ?? ''} ${d.getUTCDate().toString()}`;
+}
+
+/**
+ * Footer groups: each is a list of label / value pairs. The label is shown
+ * before its value. All values come from board-data.json.
+ */
+export function footerGroups(
+  provenance: Provenance | undefined,
+  row: ReplayHour | undefined,
+): FooterPart[][] {
+  if (provenance === undefined) return [];
+  const groups: FooterPart[][] = [
+    [{ label: 'Prereg', value: provenance.preregSha256.slice(0, 12) }],
+    [{ label: 'Inputs', value: provenance.inputHash.slice(0, 12) }],
+  ];
+  if (row !== undefined) {
+    groups.push([
+      { label: 'Model', value: row.model },
+      { label: 'fit', value: monthDay(row.fit_at) },
+    ]);
+  }
+  groups.push([
+    {
+      label: 'Walk-forward',
+      value: `${provenance.nRowsScored.toString()} rows · ${provenance.nMarketsScored.toString()} markets`,
+    },
+  ]);
+  return groups;
 }

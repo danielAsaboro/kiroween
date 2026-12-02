@@ -48,7 +48,10 @@ export interface TellLine {
   tell: string;
   state: string;
   verdict: TellCard['verdict'];
+  /** Settled markets scored (0 when the tell has no settled history). */
   n: number;
+  /** Rows of the walk-forward scored; null when n is 0. */
+  rows: number | null;
   lowN: boolean;
   weight: number;
 }
@@ -97,12 +100,15 @@ export function whatIsLiningUp(data: BoardData, opts: { hour?: number } = {}): L
     const graded = q.id === GRADED_ID && row !== undefined;
     const source = graded ? data : ungradedData;
     const tells: TellLine[] = q.tells.map((t) => {
-      const c = tellCard(adapterFor(t), source);
+      // Outside the replay's own question there is nothing to replay: no readings.
+      const adapter = graded ? adapterFor(t) : { ...adapterFor(t), readings: () => [] };
+      const c = tellCard(adapter, source);
       return {
         tell: t,
         state: c.state,
         verdict: c.verdict,
         n: c.n,
+        rows: c.rows,
         lowN: c.lowN,
         weight: c.weight,
       };

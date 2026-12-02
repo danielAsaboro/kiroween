@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadBoardData } from '../grader/load.js';
 import { tellCard, parseTellCard } from '../grader/card.js';
-import { FIRE_LINE, tankerLine } from '../grader/desk.js';
+import { fireLines } from '../grader/desk.js';
 import { TELLS } from './index.js';
 import { adapter as freshWallets, normaliseUsd, slugify } from './fresh-wallets.js';
 import { adapter as pizza } from './pizza.js';
@@ -9,6 +9,7 @@ import { adapter as tankers, normaliseT } from './tankers.js';
 
 const data = loadBoardData();
 const hours = data.replay?.hours ?? [];
+const usdLine = fireLines(data.tells).wallets ?? NaN;
 
 describe('fresh-wallets adapter', () => {
   const readings = freshWallets.readings(data);
@@ -24,17 +25,17 @@ describe('fresh-wallets adapter', () => {
     for (const r of readings) {
       expect(r.value).toBeGreaterThanOrEqual(0);
       expect(r.value).toBeLessThanOrEqual(1);
-      expect(r.line).toBe(freshWallets.line);
+      expect(r.line).toBe(normaliseUsd(usdLine));
       expect(r.fired).toBe(r.value >= r.line);
     }
   });
 
   it('fires exactly when the USD figure reaches $10k', () => {
     readings.forEach((r, i) => {
-      expect(r.fired).toBe((hours[i]?.fresh_wallet_usd_72h ?? 0) >= FIRE_LINE);
+      expect(r.fired).toBe((hours[i]?.fresh_wallet_usd_72h ?? 0) >= usdLine);
     });
-    expect(normaliseUsd(9_999) < (freshWallets.line ?? 0)).toBe(true);
-    expect(normaliseUsd(10_000) >= (freshWallets.line ?? 1)).toBe(true);
+    expect(normaliseUsd(usdLine - 1) < normaliseUsd(usdLine)).toBe(true);
+    expect(readings.every((r) => r.line === normaliseUsd(usdLine))).toBe(true);
   });
 
   it('keeps the value at registration as the baseline and starts at weight 0', () => {
@@ -85,7 +86,7 @@ describe('tankers adapter', () => {
   });
 
   it('fires exactly when T reaches the line, with the line at 0.5', () => {
-    const line = tankerLine(data.tells['tankers']?.rule);
+    const line = fireLines(data.tells).tankers ?? NaN;
     readings.forEach((r, i) => {
       expect(r.line).toBe(0.5);
       expect(r.fired).toBe((withT[i]?.tanker_T ?? -Infinity) >= line);
@@ -159,12 +160,13 @@ describe('registry', () => {
 });
 
 describe('tellCard', () => {
-  it('fresh-wallets: killed, weight forced to 0, n = 116', () => {
+  it('fresh-wallets: killed, weight forced to 0, scored on 318 rows over 96 markets', () => {
     const c = tellCard(freshWallets, data);
     expect(c).toMatchObject({
       verdict: 'killed',
       weight: 0,
-      n: 116,
+      n: 96,
+      rows: 318,
       lowN: false,
       hits: 16,
       falseAlarms: 18,
@@ -180,7 +182,7 @@ describe('tellCard', () => {
     expect(c).toMatchObject({
       verdict: 'killed',
       weight: 0,
-      n: 145,
+      n: 96,
       lowN: false,
       hits: 14,
       falseAlarms: 47,
@@ -241,10 +243,25 @@ describe('tellCard', () => {
     const base = { name: 'x', state: 'Live' as const, line: 0.5, readings: () => [] };
     const c = tellCard(base, {
       ...data,
+      provenance: {
+        ...(data.provenance as NonNullable<typeof data.provenance>),
+        nMarketsScored: 4,
+      },
       tells: { x: { verdict: 'graded', hits: 2, misses: 1, falseAlarms: 1 } },
     });
     expect(c.n).toBe(4);
     expect(c.lowN).toBe(true);
+    // The hit / miss / false-alarm counts stay as they are.
+    expect([c.hits, c.misses, c.falseAlarms]).toEqual([2, 1, 1]);
+  });
+
+  it('n is markets, not hits + misses + false alarms; an ungraded tell keeps n = 0', () => {
+    const fw = tellCard(freshWallets, data);
+    expect(fw.hits + fw.misses + fw.falseAlarms).toBe(116);
+    expect(fw.n).toBe(data.provenance?.nMarketsScored);
+    expect(fw.rows).toBe(data.provenance?.nRowsScored);
+    expect(tellCard(tankers, data).n).toBe(fw.n);
+    expect(tellCard(pizza, data)).toMatchObject({ n: 0, rows: null });
   });
 });
 

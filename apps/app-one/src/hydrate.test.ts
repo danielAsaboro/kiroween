@@ -78,6 +78,8 @@ describe('records', () => {
     expect(rec('iran')).toBe('Brier 0.226 board · 0.198 market · n = 96 settled markets');
   });
   it('tankers is killed with its n and ΔBrier from the file', () => {
-    expect(rec('iran.tankers')).toBe('Killed · adds no skill at 1 week (ΔBrier +0.000) · n = 145');
+    expect(rec('iran.tankers')).toBe(
+      'Killed · adds no skill at 1 week (ΔBrier +0.000) · 318 rows · 96 markets',
+    );
   });
 });

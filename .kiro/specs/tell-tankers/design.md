@@ -4,7 +4,7 @@
 
 - `readings(data)` maps `data.replay.hours` (those with a `tanker_T`) to `Reading[]`.
 - The value transform is a logistic centred on the tell's fire line, so the line is 0.5 and the transform is monotone: `fired` matches the raw `T >= line` rule exactly.
-- The fire line is `tankerLine(rule)` from `grader/desk.ts`. It reads "fired at T >= n" from the rule when present and otherwise uses `TANKER_LINE` (2, from the preregistration).
+- The fire line is `tankerLine(rule)` from `grader/desk.ts`. It reads "fired at T >= n" from `tells.tankers.rule`. There is no fallback: a rule without a line makes the adapter throw.
 - No network. The adapter replays the fixture; live collection from adsb.lol is a later spec.
 
 Grading is not done here. `grader/card.ts` reads the pipeline's counts from `data.tells.tankers` and builds the card (verdict `killed`, weight 0, `firedRows` 61 of `rows` 318, `leadsPrice` from the file).

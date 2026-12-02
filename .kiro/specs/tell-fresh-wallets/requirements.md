@@ -40,4 +40,4 @@ State is **Live** (it emits readings). Its verdict comes from the grader: Killed
 
 - One reading per hour; `fired` is true exactly when the USD figure is at least $10k.
 - Readings have exactly the contract's keys and no address-like strings.
-- `pnpm grade fresh-wallets` writes a card with verdict `killed`, weight 0, n = 116.
+- `pnpm grade fresh-wallets` writes a card with verdict `killed`, weight 0, scored on 318 rows over 96 settled markets (16 hits, 18 false alarms, 82 misses).

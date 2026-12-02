@@ -5,7 +5,7 @@ import type { BoardData, TellCard } from './types.js';
  * Build the card for one tell from its adapter and the pipeline's settled
  * counts in board-data.json.
  *
- * - No settled history (n = 0): verdict `ungraded`, weight 0.
+ * - No settled history (n = 0, no counts): verdict `ungraded`, weight 0.
  * - Killed under the preregistered kill rule: verdict `killed`, weight 0.
  * - Otherwise graded: weight is the shrunk weight's point estimate, never below 0.
  */
@@ -14,11 +14,15 @@ export function tellCard(adapter: TellAdapter, data: BoardData): TellCard {
   const hits = rec?.hits ?? 0;
   const misses = rec?.misses ?? 0;
   const falseAlarms = rec?.falseAlarms ?? 0;
-  const n = hits + misses + falseAlarms;
+  // Every graded tell was scored on the same walk-forward: the same rows over the same
+  // settled markets. The hit / miss / false-alarm counts are of rows, not markets.
+  const scored = hits + misses + falseAlarms > 0;
+  const n = scored ? (data.provenance?.nMarketsScored ?? data.walkForward.markets.length) : 0;
+  const rows = scored ? (data.provenance?.nRowsScored ?? data.walkForward.rows.length) : null;
   const readings = adapter.readings(data);
 
   let verdict: TellCard['verdict'] = 'ungraded';
-  if (n > 0) verdict = rec?.verdict === 'killed' ? 'killed' : 'graded';
+  if (scored) verdict = rec?.verdict === 'killed' ? 'killed' : 'graded';
   const weight = verdict === 'graded' ? Math.max(0, rec?.shrunkWeight?.[0] ?? 0) : 0;
 
   return {
@@ -31,15 +35,15 @@ export function tellCard(adapter: TellAdapter, data: BoardData): TellCard {
     hits,
     misses,
     falseAlarms,
-    pYesGivenFired: n > 0 ? (rec?.pYesGivenFired ?? null) : null,
-    baseRate: n > 0 ? (rec?.baseRate ?? null) : null,
-    shrunkWeight: n > 0 ? (rec?.shrunkWeight ?? null) : null,
-    deltaBrier: n > 0 ? (rec?.deltaBrier ?? null) : null,
+    pYesGivenFired: scored ? (rec?.pYesGivenFired ?? null) : null,
+    baseRate: scored ? (rec?.baseRate ?? null) : null,
+    shrunkWeight: scored ? (rec?.shrunkWeight ?? null) : null,
+    deltaBrier: scored ? (rec?.deltaBrier ?? null) : null,
     readings: readings.length,
     fired: readings.filter((r) => r.fired).length,
     firedRows: hits + falseAlarms,
-    rows: n > 0 ? (data.provenance?.nRowsScored ?? null) : null,
-    leadsPrice: n > 0 ? (rec?.leadsPrice ?? null) : null,
+    rows,
+    leadsPrice: scored ? (rec?.leadsPrice ?? null) : null,
   };
 }
 

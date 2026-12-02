@@ -47,6 +47,8 @@ The fusion rule is a weighted average of the fired signals. Unfired signals cont
 
 ### REQ-5 Tell score card
 
+`n` on a card is the number of settled markets scored (96); the walk-forward rows scored (318) are shown beside it. Every graded tell was scored on the same rows. The hit, miss and false-alarm counts are of rows and stay as they are. A tell with no settled history has n = 0.
+
 For a given tell's data from board-data.json the grader must produce a `ScoreCard` containing:
 - `hits`, `misses`, `falseAlarms`
 - `pYesGivenFired` and `baseRate`

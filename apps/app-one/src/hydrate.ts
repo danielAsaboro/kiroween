@@ -2,12 +2,14 @@ import {
   formatInstant,
   hourIx,
   isLit,
+  fireLines,
   fmtT,
   fmtTLine,
   leadSignature,
   sixHourChanges,
   tankerLine,
   tankerSignature,
+  walletLine,
   tankersFired,
   walletSignature,
 } from '@kiroween/skeleton';
@@ -48,10 +50,10 @@ function hourAt(data: BoardData, playhead: number): ReplayHour | undefined {
   return hours[Math.max(0, Math.min(hours.length - 1, playhead))];
 }
 
-/** The fire line quoted in the tell's rule text, e.g. "fired at >= $10k". */
-function fireLine(rule: string | undefined): string {
-  const m = rule === undefined ? null : /fired at >= (\$[\d.,]+k?)/i.exec(rule);
-  return m?.[1] ?? '—';
+/** The fire line quoted in the rule text ("fired at >= $10k"), or a dash. */
+function walletLineLabel(rule: string | undefined): string {
+  const line = walletLine(rule);
+  return line === undefined ? '—' : usd(line);
 }
 
 /**
@@ -81,7 +83,7 @@ export function hydrateAppOne(data: BoardData): ValOf {
       return {
         gap: VERDICT_LABEL[tell.verdict],
         tells: h === undefined ? '—' : usd(h.fresh_wallet_usd_72h),
-        market: fireLine(tell.rule),
+        market: walletLineLabel(tell.rule),
         lit: live && h?.wallet_fired === true,
       };
     }
@@ -90,7 +92,7 @@ export function hydrateAppOne(data: BoardData): ValOf {
       return {
         gap: VERDICT_LABEL[tell.verdict],
         tells: h === undefined ? '—' : fmtT(h.tanker_T),
-        market: fmtTLine(line),
+        market: line === undefined ? '—' : fmtTLine(line),
         lit: live && h !== undefined && tankersFired(h, line),
       };
     }
@@ -167,9 +169,11 @@ export function recordsAppOne(data: BoardData): (id: string) => string {
     if (tell === undefined) return '';
     const verdict = VERDICT_LABEL[tell.verdict];
     if (tell.verdict === 'killed') {
-      const n = (tell.hits ?? 0) + (tell.misses ?? 0) + (tell.falseAlarms ?? 0);
+      // Every graded tell was scored on the same rows over the same settled markets.
+      const rows = data.provenance?.nRowsScored ?? data.walkForward.rows.length;
+      const markets = data.provenance?.nMarketsScored ?? data.walkForward.markets.length;
       const d = tell.deltaBrier?.[0];
-      return `${verdict} · adds no skill at 1 week${d === undefined ? '' : ` (ΔBrier ${signed3(d)})`} · n = ${n.toString()}`;
+      return `${verdict} · adds no skill at 1 week${d === undefined ? '' : ` (ΔBrier ${signed3(d)})`} · ${rows.toString()} rows · ${markets.toString()} markets`;
     }
     return `${verdict} · ${tell.rule ?? tell.why ?? 'no history to grade'}`;
   };
@@ -206,11 +210,12 @@ export function signaturesAppOne(data: BoardData): (id: string, p: number) => st
   return (id, p) => {
     const h = hours[hourIx(hours, p)];
     if (h === undefined) return '';
-    if (id === 'iran') return leadSignature(h);
-    if (id === 'iran.wallets' || id === 'iran.wallets.poly') return walletSignature(h);
-    if (id === 'iran.tankers' || id === 'iran.tankers.adsb') {
-      return tankerSignature(h, tankerLine(data.tells['tankers']?.rule));
-    }
+    const lines = fireLines(data.tells);
+    if (id === 'iran') return leadSignature(h, lines.wallets);
+    if (id === 'iran.wallets' || id === 'iran.wallets.poly')
+      return walletSignature(h, lines.wallets);
+    if (id === 'iran.tankers' || id === 'iran.tankers.adsb')
+      return tankerSignature(h, lines.tankers);
     return '';
   };
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SETTLED } from '@kiroween/skeleton';
+import { ADVICE, SETTLED } from '@kiroween/skeleton';
 import type { ForwardSource, ForwardState } from '@kiroween/skeleton';
 import { mountAppOne } from './main.js';
 
@@ -92,7 +92,8 @@ describe('app-one smoke', () => {
       for (const v of ['16 hits', '18 false alarms', '82 misses', '0.43', '+0.13', '−0.007']) {
         expect(s).toContain(v);
       }
-      expect(s).toContain('n = 116');
+      expect(s).toContain('318 rows · 96 markets');
+      expect(s).not.toContain('n = 116');
     });
 
     it("scorecard shows tankers as killed, with the study's numbers", () => {
@@ -100,7 +101,7 @@ describe('app-one smoke', () => {
       const t = document.querySelector('.score .card[data-tell="tankers"]')?.textContent ?? '';
       for (const v of [
         'Killed',
-        'n = 145',
+        '318 rows · 96 markets',
         'Weight 0 (killed)',
         'Fired on 61 of 318 rows',
         '14 hits',
@@ -118,6 +119,7 @@ describe('app-one smoke', () => {
         expect(t).toContain(v);
       }
       expect(t).not.toContain('Pending');
+      expect(t).not.toContain('n = 145');
     });
 
     it('scorecard shows a card per tell from fixtures/omens/cards; pizza is ungraded at weight 0 with low n', () => {
@@ -134,6 +136,7 @@ describe('app-one smoke', () => {
       expect(by('tankers')).toContain('Weight 0 (killed)');
       expect(by('pizza')).toContain('Ungraded');
       expect(by('pizza')).toContain('n = 0');
+      expect(by('pizza')).not.toContain('rows');
       expect(by('pizza')).toContain('low n');
       expect(by('pizza')).toContain('Weight 0 (ungraded)');
       expect(by('pizza')).toContain('Collecting');
@@ -217,8 +220,8 @@ describe('app-one smoke', () => {
       forwardTab().click();
       forwardTab().click();
       expect(feed.started).toBe(1);
-      expect(text('.fwd-status')).toMatch(
-        /^Forward test: logging since Nov 24, 0 settled, scored on Jan 1$/,
+      expect(text('.fwd-status')).toBe(
+        'Forward test: logging since Nov 24 · gaps shown · 0 settled · scored on Jan 1',
       );
       expect(text('.pane.fwd')).toContain('Connecting');
 
@@ -263,7 +266,7 @@ describe('app-one smoke', () => {
       forwardTab().click();
       feed.push({ heads: [], relays: { ...relays }, answered: false, unreachable: true });
       expect(text('.fwd-unreachable')).toBe('Relays unreachable');
-      expect(text('.fwd-status')).toContain('Forward test: logging since Nov 24');
+      expect(text('.fwd-status')).toContain('Forward test: logging since Nov 24 · gaps shown');
       ui.setPlayhead(80);
       await vi.waitFor(() => {
         expect(text('.when')).toContain('Feb 23');
@@ -328,6 +331,68 @@ describe('app-one smoke', () => {
       ]) {
         expect(codes).toContain(c);
       }
+    });
+  });
+
+  describe('honesty (.kiro/steering/honesty.md)', () => {
+    const mount = (): ReturnType<typeof mountAppOne> =>
+      mountAppOne(document.getElementById('app') as HTMLElement);
+    const textsOf = (): string[] => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const out: string[] = [];
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode())
+        out.push(n.textContent ?? '');
+      for (const el of document.querySelectorAll('[title], [aria-label], [placeholder]')) {
+        for (const a of ['title', 'aria-label', 'placeholder']) {
+          const v = el.getAttribute(a);
+          if (v !== null) out.push(v);
+        }
+      }
+      return out;
+    };
+
+    it('no text in any tab, at any playhead, reads as advice', async () => {
+      const ui = mountAppOne(document.getElementById('app') as HTMLElement, {
+        start() {},
+        stop() {},
+        state: () => ({ heads: [], relays: {}, answered: true, unreachable: false }),
+        subscribe: () => () => undefined,
+      });
+      const bad: string[] = [];
+      for (const p of [0, 60, 130, 200]) {
+        ui.setPlayhead(p);
+        await vi.waitFor(() => {
+          expect(document.querySelector('.when')?.textContent).toBeTruthy();
+        });
+        for (const tab of ['Event', 'Wire', 'Record', 'Forward']) {
+          [...document.querySelectorAll<HTMLButtonElement>('.chart .seg button')]
+            .find((b) => b.textContent === tab)
+            ?.click();
+          bad.push(...textsOf().filter((t) => ADVICE.test(t)));
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+
+    it('every score card shows n, low n under 5, and a killed tell shows killed at weight 0', () => {
+      mount();
+      for (const card of document.querySelectorAll<HTMLElement>('.score .card[data-tell]')) {
+        const t = card.textContent ?? '';
+        expect(t).toMatch(/n = \d+|\d+ rows · \d+ markets/);
+        const small = /n = 0/.test(t);
+        expect(t.includes('low n')).toBe(small);
+        if (t.includes('Killed')) expect(t).toContain('Weight 0 (killed)');
+        if (small) expect(t).toContain('Weight 0 (ungraded)');
+      }
+    });
+
+    it('the lead question is never shown as lit and Settled YES appears only at the settle', async () => {
+      const ui = mount();
+      expect(document.querySelector('.island')?.textContent).not.toContain('Settled');
+      ui.setPlayhead(SETTLED);
+      await vi.waitFor(() => {
+        expect(document.querySelector('.island')?.textContent).toContain('Settled YES');
+      });
     });
   });
 });

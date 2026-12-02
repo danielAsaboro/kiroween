@@ -96,6 +96,14 @@ describe('grade', () => {
     expect(text).toContain('n = 0');
     expect(text).toContain('low n');
   });
+
+  it('prints a graded card as rows and markets, with the counts unchanged', async () => {
+    const text = formatCard(await grade('tankers', scratchFor('tankers')));
+    expect(text).toContain('318 rows · 96 markets');
+    expect(text).not.toContain('n = 145');
+    expect(text).toContain('14 hits · 47 false alarms · 84 misses');
+    expect(text).toContain('fired on 61 of 318 rows');
+  });
 });
 
 /** A scratch root that reuses the real adapter source (copied, so the real cards are untouched). */

@@ -25,9 +25,13 @@ The connection starts when the tab is first opened.
 
 Plain text, always shown on the tab:
 
-`Forward test: logging since Nov 24, 0 settled, scored on Jan 1`
+`Forward test: logging since Nov 24 · gaps shown · 0 settled · scored on Jan 1`
 
 No class market settles before Dec 4, so the settled count is 0 until then. After that the caller supplies the count.
+
+## R2a Gaps
+
+The logger has stopped before (Nov 28, 16:49 UTC to Dec 2, 06:08 UTC; deviation 18, not back-filled). The panel shows gaps and does not hide them. Wherever two consecutive heads are more than 2 hours apart, a row `Gap · <from> → <to> · not logged` sits between them. The times come from the heads themselves; nothing is typed in.
 
 ## R3 Unreachable relays
 

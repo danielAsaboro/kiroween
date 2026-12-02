@@ -5,7 +5,7 @@
       "name": "grader-tests-on-save",
       "description": "Run pnpm test when grader source or tell specs change",
       "trigger": "PostFileSave",
-      "matcher": "^(skeleton/src/grader/|\\.kiro/specs/tell-)",
+      "matcher": "(skeleton/src/grader/|\\.kiro/specs/tell-)",
       "action": {
         "type": "command",
         "command": "pnpm test"

@@ -9,7 +9,6 @@
  */
 import {
   CONNECTION_LINE,
-  FIRE_LINE,
   computeAsserts,
   fmtPct,
   fmtSigned,
@@ -19,7 +18,8 @@ import {
   maxGapHour,
   movingList,
   recordSummary,
-  tankerLine,
+  fireLines,
+  footerGroups,
   tankersFired,
   tickerNumbers,
   wireRows,
@@ -28,7 +28,7 @@ import { tellCard } from '../grader/card.js';
 import type { BoardData, ReplayHour, TellCard } from '../grader/types.js';
 import { TELLS } from '../tells/index.js';
 import { yMaxOf } from '../board/strip.js';
-import { forwardStatusLine, shortHead } from '../nostr/forward.js';
+import { forwardStatusLine, gapLabel, rowsWithGaps, shortHead } from '../nostr/forward.js';
 import type { ForwardSource, ForwardState } from '../nostr/forward.js';
 import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
@@ -49,8 +49,12 @@ export interface DeskContext {
   replayStart: string | undefined;
   /** Node the Moving list flies to for the wallet reading. */
   walletsId: string;
+  /** Node the Moving list flies to for the tankers reading. */
+  tankersId?: string;
   /** Tell cards written by `pnpm grade`. Without them the desk grades the registered adapters itself. */
   cards?: TellCard[];
+  /** One plain line on the scorecard of a board with no scored markets (for example "12 settled · floor 30"). */
+  ungradedNote?: string;
   /** The forward test feed. It starts when the Forward tab is first opened. */
   forward?: ForwardSource;
   getPlayhead: () => number;
@@ -128,13 +132,6 @@ function mark(pass: boolean): SVGSVGElement {
   return svg;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Feb 22" from an ISO date. */
-const monthDay = (iso: string): string => {
-  const d = new Date(iso);
-  return `${MONTHS[d.getUTCMonth()] ?? ''} ${d.getUTCDate().toString()}`;
-};
-
 function sized(
   canvas: HTMLCanvasElement,
 ): { g: CanvasRenderingContext2D; w: number; h: number } | null {
@@ -156,7 +153,7 @@ function sized(
 export function createDesk(ctx: DeskContext): Desk {
   const data = ctx.data;
   const hours: readonly ReplayHour[] = data?.replay?.hours ?? [];
-  const tankersLine = tankerLine(data?.tells['tankers']?.rule);
+  const lines = fireLines(data?.tells ?? {});
   const graded = hours.length > 0 && ctx.replayStart !== undefined;
   const start = ctx.replayStart ?? '';
   const when = (p: number): string => (graded ? formatWhen(p, start) : '');
@@ -181,6 +178,7 @@ export function createDesk(ctx: DeskContext): Desk {
         hours,
         p,
         ctx.notes.map((n) => n.p),
+        lines,
         data?.models,
       );
       kpis.push(
@@ -227,10 +225,13 @@ export function createDesk(ctx: DeskContext): Desk {
   const mvEls = new Map<string, HTMLButtonElement>();
   function paintMoving(): void {
     const items = graded
-      ? movingList(hours, pressNotes, ctx.getPlayhead(), {
-          lead: ctx.leadId,
-          wallets: ctx.walletsId,
-        })
+      ? movingList(
+          hours,
+          pressNotes,
+          ctx.getPlayhead(),
+          { lead: ctx.leadId, wallets: ctx.walletsId, tankers: ctx.tankersId ?? ctx.leadId },
+          lines,
+        )
       : [];
     const keep = new Set(items.map((i) => i.title));
     for (const [t, el] of mvEls) {
@@ -250,9 +251,10 @@ export function createDesk(ctx: DeskContext): Desk {
         b.append(h('i'), h('span', undefined, it.title), h('span', 'v'));
         mvEls.set(it.title, b);
       }
-      b.className = `mv${it.value === '—' ? ' q' : ''}`;
+      b.className = `mv${it.value === '—' ? ' q' : ''}${it.fire ? ' fire' : ''}`;
       b.dataset['go'] = it.go;
-      b.style.setProperty('--w', `${Math.min(100, it.rel * 100).toFixed(0)}%`);
+      // Bar length: the relative change, 0 to 1 of the row.
+      b.style.setProperty('--k', Math.min(1, it.rel).toFixed(3));
       const v = b.lastElementChild as HTMLElement;
       v.textContent = it.value;
       v.className = `v${it.direction < 0 ? ' dn' : ''}`;
@@ -494,9 +496,19 @@ export function createDesk(ctx: DeskContext): Desk {
       g.fillText(label, L + pw + 10, y + 2);
     };
     const usdOver = (thr: number) => (r: ReplayHour) => r.fresh_wallet_usd_72h >= thr;
-    lane(T + ph + 6, usdOver(FIRE_LINE), 'rgba(255,178,62,.45)', `≥ ${fmtUsd(FIRE_LINE)}`);
+    if (lines.wallets !== undefined) {
+      lane(
+        T + ph + 6,
+        usdOver(lines.wallets),
+        'rgba(255,178,62,.45)',
+        `≥ ${fmtUsd(lines.wallets)}`,
+      );
+    }
     lane(T + ph + 17, usdOver(CONNECTION_LINE), '#FFB23E', `≥ ${fmtUsd(CONNECTION_LINE)}`);
-    lane(T + ph + 28, (r) => tankersFired(r, tankersLine), '#c9c9cf', fmtTLine(tankersLine));
+    if (lines.tankers !== undefined) {
+      const tl = lines.tankers;
+      lane(T + ph + 28, (r) => tankersFired(r, tl), '#c9c9cf', fmtTLine(tl));
+    }
 
     // Note markers.
     for (const n of ctx.notes) {
@@ -600,7 +612,7 @@ export function createDesk(ctx: DeskContext): Desk {
       hours,
       graded: gradedQ,
       playhead: ctx.getPlayhead(),
-      tankerLine: tankersLine,
+      lines,
       notes: ctx.notes.map((n) => ({
         p: n.p,
         text: n.text,
@@ -825,8 +837,18 @@ export function createDesk(ctx: DeskContext): Desk {
     const thead = h('thead');
     thead.appendChild(hd);
     const tbody = h('tbody');
-    for (const head of st.heads) {
+    for (const row of rowsWithGaps(st.heads)) {
       const tr = h('tr');
+      if (row.kind === 'gap') {
+        // The logger was not running: say so, from the head times themselves.
+        tr.className = 'fwd-gap';
+        const td = h('td', undefined, gapLabel(row.from, row.to));
+        td.colSpan = 3;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        continue;
+      }
+      const head = row.head;
       tr.appendChild(
         h('td', undefined, formatInstant(new Date(head.createdAt * 1000).toISOString())),
       );
@@ -893,7 +915,14 @@ export function createDesk(ctx: DeskContext): Desk {
     ch.append(h('b', undefined, label(c.tell)), h('span', 'pill', verdict));
     card.appendChild(ch);
     const meta = h('div', 'hl');
-    meta.appendChild(span(`n = ${c.n.toString()}`));
+    // Every graded tell is scored on the same rows over the same settled markets.
+    meta.appendChild(
+      span(
+        c.rows === null
+          ? `n = ${c.n.toString()}`
+          : `${c.rows.toString()} rows · ${c.n.toString()} markets`,
+      ),
+    );
     if (c.lowN) meta.appendChild(h('span', 'pill', 'low n'));
     meta.appendChild(span(c.state));
     const why =
@@ -993,6 +1022,11 @@ export function createDesk(ctx: DeskContext): Desk {
       }
       for (const c of cards) sc.appendChild(tellCardEl(c));
     }
+    if (!gradedQ && ctx.ungradedNote !== undefined) {
+      const note = h('div', 'hl');
+      note.appendChild(span(ctx.ungradedNote));
+      sc.appendChild(note);
+    }
     const srcs = h('div', 'srcs');
     const frame = ctx.getFrame();
     for (const s of q.children ?? []) {
@@ -1021,35 +1055,25 @@ export function createDesk(ctx: DeskContext): Desk {
   }
   function paintFoot(): void {
     clear(foot);
-    const b = (label: string, value: string): HTMLElement =>
-      span(`${label} `, h('b', undefined, value));
-    if (data?.provenance !== undefined && graded) {
-      const pv = data.provenance;
-      const row = hours[hourIx(hours, ctx.getPlayhead())];
-      foot.append(
-        b('Prereg', pv.preregSha256.slice(0, 12)),
-        b('Inputs', pv.inputHash.slice(0, 12)),
-      );
-      if (row !== undefined) {
-        const m = span('Model ', h('b', undefined, row.model));
-        m.append(' fit ', h('b', undefined, monthDay(row.fit_at)));
-        foot.appendChild(m);
+    const row = hours[hourIx(hours, ctx.getPlayhead())];
+    for (const parts of graded ? footerGroups(data?.provenance, row) : []) {
+      const g = h('span', 'fg');
+      for (const p of parts) {
+        g.append(h('span', 'fl', p.label), h('b', undefined, p.value));
       }
-      foot.appendChild(
-        b(
-          'Walk-forward',
-          `${pv.nRowsScored.toString()} rows · ${pv.nMarketsScored.toString()} markets`,
-        ),
-      );
+      foot.appendChild(g);
     }
     foot.appendChild(h('span', 'sp'));
-    foot.append(
-      kbd('⌘K', 'command'),
-      kbd('Space', 'play'),
-      kbd('S', 'step'),
-      span('hour', h('kbd', undefined, '←'), h('kbd', undefined, '→')),
-      kbd('Esc', 'out'),
-    );
+    foot.appendChild(kbd('⌘K', 'command'));
+    // Replay keys only mean something when the board has a replay.
+    if (graded) {
+      foot.append(
+        kbd('Space', 'play'),
+        kbd('S', 'step'),
+        span('hour', h('kbd', undefined, '←'), h('kbd', undefined, '→')),
+      );
+    }
+    foot.appendChild(kbd('Esc', 'out'));
   }
 
   // ── Command bar ──────────────────────────────────────────────────────────
@@ -1082,6 +1106,7 @@ export function createDesk(ctx: DeskContext): Desk {
       setSpeed: ctx.setSpeed,
       seek: ctx.seek,
       togglePlay: ctx.togglePlay,
+      tabs: graded ? ['event', 'wire', 'rec', 'forward'] : [],
       playing: ctx.isPlaying(),
       maxGapAt: graded ? maxGapHour(hours) : undefined,
       whenOf: when,

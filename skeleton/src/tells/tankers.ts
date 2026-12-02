@@ -22,6 +22,9 @@ export const adapter: TellAdapter = {
   readings(data: BoardData): Reading[] {
     const rule = data.tells[NAME]?.rule;
     const line = tankerLine(rule);
+    if (line === undefined) {
+      throw new Error('tankers: no fire line in tells.tankers.rule ("fired at T >= ...")');
+    }
     const market = slugify(data.replay?.question ?? '');
     const method = rule ?? 'KC-135/KC-46 daily count vs 8-week median';
     const hours = (data.replay?.hours ?? []).filter((h) => h.tanker_T !== null);

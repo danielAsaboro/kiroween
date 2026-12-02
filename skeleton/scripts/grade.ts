@@ -88,7 +88,9 @@ const f3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3
 export function formatCard(c: TellCard): string {
   const lines = [
     `${c.tell} · ${c.state} · verdict ${c.verdict} · weight ${c.weight.toString()}`,
-    `n = ${c.n.toString()} settled markets scored${c.lowN ? ' (low n)' : ''}`,
+    c.rows === null
+      ? `n = ${c.n.toString()} settled markets scored${c.lowN ? ' (low n)' : ''}`
+      : `${c.rows.toString()} rows · ${c.n.toString()} markets${c.lowN ? ' (low n)' : ''}`,
     `readings ${c.readings.toString()}, fired ${c.fired.toString()}`,
   ];
   if (c.n > 0) {

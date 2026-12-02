@@ -48,6 +48,7 @@ function ctx(over: Partial<CommandContext> = {}): CommandContext {
     seek: vi.fn(),
     togglePlay: vi.fn(),
     playing: false,
+    tabs: ['event', 'wire', 'rec', 'forward'],
     maxGapAt: 183,
     whenOf: (p) => `hour ${p.toString()}`,
     settled: 200,
