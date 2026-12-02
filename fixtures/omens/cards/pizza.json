@@ -13,5 +13,8 @@
   "shrunkWeight": null,
   "deltaBrier": null,
   "readings": 0,
-  "fired": 0
+  "fired": 0,
+  "firedRows": 0,
+  "rows": null,
+  "leadsPrice": null
 }

@@ -21,5 +21,8 @@
     0.001
   ],
   "readings": 199,
-  "fired": 199
+  "fired": 199,
+  "firedRows": 34,
+  "rows": 318,
+  "leadsPrice": "about 1 h (Granger p<1e-17, reverse p=0.47)"
 }

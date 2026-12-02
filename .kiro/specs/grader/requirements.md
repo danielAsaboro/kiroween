@@ -11,7 +11,7 @@ The grader scores tell adapters against settled prediction markets using walk-fo
 The grader must load `fixtures/omens/board-data.json` and parse it into typed TypeScript interfaces. Any structural mismatch must throw at load time, not silently produce `undefined` values at runtime.
 
 The interfaces must cover at minimum:
-- `WalkForwardRow` — `{ t: string; market: string; pMarket: number; m1: number; m2w: number; y: 0 | 1 }`
+- `WalkForwardRow` — `{ t: string; market: string; pMarket: number; m1: number; m2w: number; m2: number; m2t: number; y: 0 | 1 }`
 - `MarketEntry` — `{ id: string; question: string; outcome: 0 | 1 }`
 - `TellRecord` — verdict, hits/misses/falseAlarms, shrunkWeight, deltaBrier (all optional where absent in data)
 - `BoardData` — the full top-level shape
@@ -23,6 +23,8 @@ Given `walkForward.rows`, the grader must compute the mean Brier score for each 
 - `M0` (pMarket): `mean((p − y)²)` over all rows → must equal `0.1975` to 4 decimal places
 - `M1` (m1): `mean((p − y)²)` over all rows → must equal `0.2196` to 4 decimal places
 - `M2W` (m2w): `mean((p − y)²)` over all rows → must equal `0.2261` to 4 decimal places
+- `M2T` (m2t, market + tankers) → `0.2194`
+- `M2` (m2, market + both tells, the model in use) → `0.2258`
 
 The reference values come from `scoreTable.scores` in board-data.json.
 
@@ -30,8 +32,8 @@ The reference values come from `scoreTable.scores` in board-data.json.
 
 For each settled market in `walkForward.markets`, the grader must compute:
 - Brier score of `pMarket` over that market's rows
-- Brier score of `m2w` over that market's rows
-- Boolean `oursBeatMarket`: whether m2w Brier < pMarket Brier
+- Brier score of `m2` (the model in use) over that market's rows
+- Boolean `oursBeatMarket`: whether m2 Brier < pMarket Brier
 
 ### REQ-4 Fusion
 
@@ -58,7 +60,7 @@ The fresh-wallets tell must produce verdict `'killed'` with `deltaBrier[0] === -
 
 1. `computeBrier('pMarket', rows)` returns a value equal to `0.1975` when rounded to 4 dp.
 2. `computeBrier('m1', rows)` returns a value equal to `0.2196` when rounded to 4 dp.
-3. `computeBrier('m2w', rows)` returns a value equal to `0.2261` when rounded to 4 dp.
+3. `computeBrier('m2w', rows)` returns `0.2261`, `computeBrier('m2t', rows)` returns `0.2194` and `computeBrier('m2', rows)` returns `0.2258`, each rounded to 4 dp.
 4. `scoreCard('fresh-wallets', data)` returns `verdict === 'killed'` and `deltaBrier[0] === -0.007`.
 5. `fuse([])` returns 0.
 6. Property: for any two valid reading arrays A and B where B[i].value >= A[i].value for all i, `fuse(B) >= fuse(A)`.

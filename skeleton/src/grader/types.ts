@@ -6,6 +6,10 @@ export interface WalkForwardRow {
   pMarket: number;
   m1: number;
   m2w: number;
+  /** Market + tankers + fresh wallets (the model in use). */
+  m2: number;
+  /** Market + tankers. */
+  m2t: number;
   y: 0 | 1;
 }
 
@@ -39,6 +43,10 @@ export interface ReplayHour {
   gap: number;
   fresh_wallet_usd_72h: number;
   wallet_fired: boolean;
+  /** Tanker count for the day before this hour; null when not extracted. */
+  tankers_day: number | null;
+  /** Tanker count against its 8-week median, in scaled units; null when missing. */
+  tanker_T: number | null;
   /** When the model behind this hour was fit (must be at or before the hour). */
   fit_at: string;
   model: string;
@@ -60,7 +68,7 @@ export interface BoardNote {
 
 export interface ModelEntry {
   name: string;
-  key: 'M0' | 'M1' | 'M2W';
+  key: 'M0' | 'M1' | 'M2T' | 'M2W' | 'M2';
   brier: number;
   inUse?: boolean;
 }
@@ -82,8 +90,12 @@ export interface BoardData {
       M0: { brier: number };
       M1: { brier: number };
       M2W: { brier: number };
+      M2?: { brier: number };
+      M2T?: { brier: number };
     };
   };
+  /** Headline Brier skill of the model in use against the market, with its 95 % interval. */
+  headline?: { value: number; ci95: [number, number] };
   tells: Record<string, TellRecord>;
   replay?: ReplayData;
   notes?: BoardNote[];
@@ -158,4 +170,10 @@ export interface TellCard {
   /** Readings the adapter emitted for the lead market, and how many fired. */
   readings: number;
   fired: number;
+  /** Rows of the walk-forward on which the tell fired (hits + false alarms). */
+  firedRows: number;
+  /** Rows in the walk-forward that were scored. Null when the file does not say. */
+  rows: number | null;
+  /** The pipeline's note on whether the tell leads the price. */
+  leadsPrice: string | null;
 }

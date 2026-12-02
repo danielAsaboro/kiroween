@@ -1,5 +1,12 @@
 # Tell: tankers — Design
 
-`skeleton/src/tells/tankers.ts` exports `adapter: TellAdapter` with `state: 'Pending'` and `readings: () => []`. The method text comes from the tell's rule in `board-data.json`.
+`skeleton/src/tells/tankers.ts` exports `adapter: TellAdapter` with `state: 'Live'` and `line: 0.5`.
 
-When collection starts, the adapter gains a fetch step and normalises the daily count against the 8-week median into 0–1 with a registered fire line. That is a separate spec.
+- `readings(data)` maps `data.replay.hours` (those with a `tanker_T`) to `Reading[]`.
+- The value transform is a logistic centred on the tell's fire line, so the line is 0.5 and the transform is monotone: `fired` matches the raw `T >= line` rule exactly.
+- The fire line is `tankerLine(rule)` from `grader/desk.ts`. It reads "fired at T >= n" from the rule when present and otherwise uses `TANKER_LINE` (2, from the preregistration).
+- No network. The adapter replays the fixture; live collection from adsb.lol is a later spec.
+
+Grading is not done here. `grader/card.ts` reads the pipeline's counts from `data.tells.tankers` and builds the card (verdict `killed`, weight 0, `firedRows` 61 of `rows` 318, `leadsPrice` from the file).
+
+The board shows the tell in the app-one cells (reading `T 13`, fire line `T ≥ 2`, state Killed), as a strip chart (line at 0.5), as a third fire lane on the event chart, as rows on the Wire tab, and as a card on the scorecard.

@@ -13,3 +13,4 @@ export const TELLS: Record<string, TellAdapter> = {
 
 export type { TellAdapter, TellState } from './types.js';
 export { normaliseUsd, slugify } from './fresh-wallets.js';
+export { normaliseT } from './tankers.js';

@@ -25,6 +25,8 @@ function validateRow(r: unknown, i: number): WalkForwardRow {
   if (typeof row['pMarket'] !== 'number') invalid(`rows[${i.toString()}].pMarket must be number`);
   if (typeof row['m1'] !== 'number') invalid(`rows[${i.toString()}].m1 must be number`);
   if (typeof row['m2w'] !== 'number') invalid(`rows[${i.toString()}].m2w must be number`);
+  if (typeof row['m2'] !== 'number') invalid(`rows[${i.toString()}].m2 must be number`);
+  if (typeof row['m2t'] !== 'number') invalid(`rows[${i.toString()}].m2t must be number`);
   if (row['y'] !== 0 && row['y'] !== 1) invalid(`rows[${i.toString()}].y must be 0 or 1`);
   return row as unknown as WalkForwardRow;
 }
@@ -47,6 +49,18 @@ function validateTell(name: string, t: unknown): TellRecord {
   if (!verdicts.includes(tell['verdict'] as string))
     invalid(`tells.${name}.verdict must be one of ${verdicts.join('|')}`);
   return tell as unknown as TellRecord;
+}
+
+/** `{ [key]: { brier } }` when the score is present, else nothing. */
+function optionalScore<K extends 'M2' | 'M2T'>(
+  sc: Record<string, unknown>,
+  key: K,
+): Partial<Record<K, { brier: number }>> {
+  const v = sc[key];
+  if (isRecord(v) && typeof v['brier'] === 'number') {
+    return { [key]: { brier: v['brier'] } } as Record<K, { brier: number }>;
+  }
+  return {};
 }
 
 /**
@@ -90,10 +104,19 @@ export function parseBoardData(raw: unknown): BoardData {
         M0: { brier: (sc['M0'] as Record<string, unknown>)['brier'] as number },
         M1: { brier: (sc['M1'] as Record<string, unknown>)['brier'] as number },
         M2W: { brier: (sc['M2W'] as Record<string, unknown>)['brier'] as number },
+        ...optionalScore(sc, 'M2'),
+        ...optionalScore(sc, 'M2T'),
       },
     },
     tells,
   };
+  const hb = st['headline_bss_M2_vs_M0'];
+  if (isRecord(hb) && typeof hb['value'] === 'number' && Array.isArray(hb['ci95'])) {
+    const ci = hb['ci95'] as unknown[];
+    if (typeof ci[0] === 'number' && typeof ci[1] === 'number') {
+      out.headline = { value: hb['value'], ci95: [ci[0], ci[1]] };
+    }
+  }
 
   if (
     isRecord(root['replay']) &&

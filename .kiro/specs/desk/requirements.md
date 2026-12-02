@@ -18,7 +18,7 @@ For the framed question (or the lead question when a section or the front page i
 
 - market and tells over the whole replay, drawn up to the playhead;
 - the gap band (amber where tells are above the market);
-- fire lanes for fresh-wallet money at ≥ $10k and ≥ $100k;
+- fire lanes for fresh-wallet money at ≥ $10k and ≥ $100k, and for tankers at T ≥ 2;
 - note markers (press grey, Your AI amber) for notes under the framed node;
 - the strip window shaded; the playhead;
 - hover reads an hour (dashed line, dots, readout); click moves the playhead.
@@ -33,7 +33,7 @@ An ungraded question shows its state in the middle and has no axis.
 
 ## R4 Scorecard
 
-- Model leaderboard: Market 0.1975, + base-rate shift 0.2196, + fresh wallets 0.2261 (In use).
+- Model leaderboard: Market 0.1975, + base-rate shift 0.2196, + tankers 0.2194, + fresh wallets 0.2261, + both tells 0.2258 (In use), with the headline Brier skill against the market −0.143 [−0.233, −0.068].
 - The fresh-wallet card: 16 hits, 18 false alarms, 82 misses, P(YES | fired) 0.43 against a base rate of 0.31, shrunk weight +0.13 [+0.01, +0.25], ΔBrier −0.007 [−0.015, +0.001], verdict Killed. It carries n and the low-n badge when n < 5.
 - The framed question's sources, each clickable to fly.
 
@@ -42,11 +42,11 @@ An ungraded question shows its state in the middle and has no axis.
 Computed by the page at every playhead change, each with a pass mark and a count:
 
 1. Fit before each hour (`fit_at` ≤ the hour scored).
-2. Lit only at gap ≥ 5 (or a wallet fire).
+2. Lit only at gap ≥ 5 (the lead question is never lit on the replay: the max gap is +4.97).
 3. No note past the playhead (read from the notes actually listed).
 4. Inputs counted once.
 5. Weight 0 is dimmed (read from the cells on screen).
-6. Brier recomputed from the 318 rows matches the leaderboard.
+6. All five leaderboard Brier scores (market, base-rate shift, tankers, fresh wallets, both tells) recomputed from the 318 rows match.
 7. No trading advice in any text the board shows.
 
 ## R6 Tabs under the board
@@ -61,7 +61,7 @@ Opens on Cmd-K / Ctrl-K or `/`. Lists every node (GO), the tabs (EVT, WIRE, REC)
 
 ## R8 Footer
 
-Prereg `94fa87ee1f17`, input hash `b8b8884266b8`, model M2W and its fit date at the playhead, "318 rows · 96 markets", and the keys. All from `board-data.json`.
+Prereg `94fa87ee1f17`, input hash `1b99a574633d`, model M2 and its fit date at the playhead, "318 rows · 96 markets", and the keys. All from `board-data.json`.
 
 ## Acceptance
 

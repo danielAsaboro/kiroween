@@ -22,6 +22,8 @@ export interface WalkForwardRow {
   pMarket: number;
   m1: number;
   m2w: number;
+  m2: number; // market + both tells (in use)
+  m2t: number; // market + tankers
   y: 0 | 1;
 }
 
@@ -72,14 +74,14 @@ export interface BoardData {
 ## brier.ts
 
 ```
-computeBrier(col: 'pMarket' | 'm1' | 'm2w', rows: WalkForwardRow[]): number
+computeBrier(col: 'pMarket' | 'm1' | 'm2w' | 'm2' | 'm2t', rows: WalkForwardRow[]): number
   → mean of (row[col] − row.y)²
 
 perMarketBrier(marketId: string, rows: WalkForwardRow[]
 ): { pMarket: number; m2w: number; oursBeatMarket: boolean }
 ```
 
-Brier score = mean squared error; lower is better. `oursBeatMarket` is `m2w < pMarket`.
+Brier score = mean squared error; lower is better. `oursBeatMarket` is `m2 < pMarket` (m2 is the model in use).
 
 ## fusion.ts
 
@@ -128,7 +130,7 @@ export interface ScoreCard {
 
 - `computeBrier('pMarket', rows)` rounds to `0.1975`
 - `computeBrier('m1', rows)` rounds to `0.2196`
-- `computeBrier('m2w', rows)` rounds to `0.2261`
+- `computeBrier('m2w', rows)` rounds to `0.2261`, `'m2t'` to `0.2194`, `'m2'` to `0.2258`
 - `scoreCard('fresh-wallets', data).verdict === 'killed'`
 - `scoreCard('fresh-wallets', data).deltaBrier[0] === -0.007`
 

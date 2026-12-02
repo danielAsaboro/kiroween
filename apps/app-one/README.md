@@ -4,11 +4,15 @@ The Geopolitics board for Omens. It tracks the Polymarket question **"US strikes
 
 ## Tells
 
-| Tell               | Status     | Notes                                                                                                   |
-| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------- |
-| Fresh-wallet money | **killed** | Adds no skill over the market at a week horizon; delta Brier −0.007 (gap tell, preregistered kill rule) |
-| Tankers            | pending    | KC-135/KC-46 counts in a Europe + Middle East box vs 8-week median                                      |
-| Pizza              | collecting | No point-in-time history yet                                                                            |
+| Tell               | Status     | Notes                                                                                                                                                                             |
+| ------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh-wallet money | **killed** | Adds no skill over the market at a week horizon; delta Brier −0.007 (gap tell, preregistered kill rule)                                                                           |
+| Tankers            | **killed** | KC-135/KC-46 counts in a Europe + Middle East box vs 8-week median; fired on 61 of 318 rows, P(YES given fired) 0.24 vs base 0.31, no lead on the price, delta Brier vs M1 +0.000 |
+| Pizza              | collecting | No point-in-time history yet                                                                                                                                                      |
+
+## Model in use
+
+The fused line is **M2** (market + both tells), Brier 0.2258 against 0.1975 for the market alone: Brier skill vs market −0.143 [−0.233, −0.068]. The largest gap in the replay is +4.97 points (Feb 24, 00:00 UTC), under the 5-point lit line, so the lead question is never lit.
 
 ## Notes
 

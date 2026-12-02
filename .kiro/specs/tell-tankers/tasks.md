@@ -1,10 +1,13 @@
 # Tell: tankers — Tasks
 
 ## Task 1 — Adapter
-`skeleton/src/tells/tankers.ts`, no readings, Pending. ✅
+`skeleton/src/tells/tankers.ts` replays `tanker_T` per hour against its line. ✅
 
 ## Task 2 — Tests
-Covered in `tells/tells.test.ts`. ✅
+`tells/tells.test.ts`: one reading per hour with a T, fire rule, 103 fired hours, monotone transform, weight 0, no identifier. ✅
 
 ## Task 3 — Card
-`pnpm grade tankers` writes `fixtures/omens/cards/tankers.json` (ungraded, weight 0). ✅
+`pnpm grade tankers` writes `fixtures/omens/cards/tankers.json`: killed, weight 0, n = 145, fired on 61 of 318 rows. ✅
+
+## Task 4 — Board
+Cells, strip, event-chart lane, Wire rows, scorecard card, record line. ✅

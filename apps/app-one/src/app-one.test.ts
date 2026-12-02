@@ -56,7 +56,9 @@ describe('app-one smoke', () => {
       }
       expect(t).toContain('$224k');
       expect(t).toContain('0.1975');
-      expect(t).toContain('0.2261');
+      // Ours is M2, the model in use.
+      expect(t).toContain('0.2258');
+      expect(t).not.toContain('0.2261');
     });
 
     it('asserts panel computes every check, all passing, and follows the playhead', async () => {
@@ -75,17 +77,50 @@ describe('app-one smoke', () => {
       expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
     });
 
-    it('scorecard has the leaderboard and the fresh-wallet card', () => {
+    it('scorecard has the five-model leaderboard, the headline skill and the fresh-wallet card', () => {
       mount();
       const s = text('.score');
-      for (const v of ['0.1975', '0.2196', '0.2261', 'In use', 'Killed']) expect(s).toContain(v);
+      const rows = [...document.querySelectorAll('.score .lbr')].map((r) => r.textContent);
+      expect(rows).toEqual([
+        'Market0.1975',
+        '+ base-rate shift0.2196',
+        '+ tankers0.2194',
+        '+ fresh wallets0.2261',
+        '+ both tellsIn use0.2258',
+      ]);
+      expect(s).toContain('Brier skill vs market −0.143 [−0.233, −0.068]');
       for (const v of ['16 hits', '18 false alarms', '82 misses', '0.43', '+0.13', '−0.007']) {
         expect(s).toContain(v);
       }
       expect(s).toContain('n = 116');
     });
 
-    it('scorecard shows a card per tell from fixtures/omens/cards, ungraded ones at weight 0 with low n', () => {
+    it("scorecard shows tankers as killed, with the study's numbers", () => {
+      mount();
+      const t = document.querySelector('.score .card[data-tell="tankers"]')?.textContent ?? '';
+      for (const v of [
+        'Killed',
+        'n = 145',
+        'Weight 0 (killed)',
+        'Fired on 61 of 318 rows',
+        '14 hits',
+        '47 false alarms',
+        '84 misses',
+        '0.24',
+        'Base rate 0.31',
+        '−0.07',
+        '[−0.15, +0.02]',
+        'ΔBrier vs M1',
+        '+0.000',
+        '[−0.005, +0.005]',
+        'Leads the price: no (lagged corr -0.06 forward, -0.08 back, n=215)',
+      ]) {
+        expect(t).toContain(v);
+      }
+      expect(t).not.toContain('Pending');
+    });
+
+    it('scorecard shows a card per tell from fixtures/omens/cards; pizza is ungraded at weight 0 with low n', () => {
       mount();
       const cards = [...document.querySelectorAll<HTMLElement>('.score .card[data-tell]')];
       expect(cards.map((c) => c.dataset['tell']).sort()).toEqual([
@@ -96,24 +131,21 @@ describe('app-one smoke', () => {
       const by = (t: string): string =>
         cards.find((c) => c.dataset['tell'] === t)?.textContent ?? '';
       expect(by('fresh-wallets')).toContain('Weight 0 (killed)');
-      for (const [t, state] of [
-        ['tankers', 'Pending'],
-        ['pizza', 'Collecting'],
-      ] as const) {
-        expect(by(t)).toContain('Ungraded');
-        expect(by(t)).toContain('n = 0');
-        expect(by(t)).toContain('low n');
-        expect(by(t)).toContain('Weight 0 (ungraded)');
-        expect(by(t)).toContain(state);
-      }
+      expect(by('tankers')).toContain('Weight 0 (killed)');
+      expect(by('pizza')).toContain('Ungraded');
+      expect(by('pizza')).toContain('n = 0');
+      expect(by('pizza')).toContain('low n');
+      expect(by('pizza')).toContain('Weight 0 (ungraded)');
+      expect(by('pizza')).toContain('Collecting');
     });
 
     it('footer carries the prereg, input hash, model fit and rows', () => {
       mount();
       const f = text('.foot');
       expect(f).toContain('94fa87ee1f17');
-      expect(f).toContain('b8b8884266b8');
-      expect(f).toContain('M2W');
+      expect(f).toContain('1b99a574633d');
+      expect(f).toContain('M2');
+      expect(f).not.toContain('M2W');
       expect(f).toContain('318 rows · 96 markets');
       expect(f).toContain('Esc');
     });

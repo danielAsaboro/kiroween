@@ -17,28 +17,35 @@ describe('whatIsLiningUp', () => {
     expect(out.questions.map((x) => x.id)).toEqual(['iran', 'hormuz', 'taiwan', 'msft', 'meta']);
   });
 
-  it('reports the lead question gap at the latest hour, from the replay', () => {
+  const pts = (x: number): number => Math.round(x * 1000) / 10;
+
+  it('reports the lead question gap at the latest hour, from the replay (model M2)', () => {
     const last = data.replay?.hours.at(-1);
     expect(out.asOf?.hour).toBe(last?.hour);
     expect(q('iran')?.status).toBe('graded');
     expect(q('iran')?.gap).toEqual({
-      points: 0.5,
-      tells: 14,
-      market: 13.5,
+      points: pts((last?.fused ?? 0) - (last?.market ?? 0)),
+      tells: pts(last?.fused ?? 0),
+      market: pts(last?.market ?? 0),
       hour: last?.hour,
     });
   });
 
   it('reads an earlier hour when asked', () => {
     const first = whatIsLiningUp(data, { hour: 0 });
+    const h0 = data.replay?.hours[0];
     expect(first.asOf?.index).toBe(0);
-    expect(first.questions[0]?.gap).toMatchObject({ points: 2.1, tells: 27.6, market: 25.5 });
+    expect(first.questions[0]?.gap).toMatchObject({
+      points: pts((h0?.fused ?? 0) - (h0?.market ?? 0)),
+      tells: pts(h0?.fused ?? 0),
+      market: pts(h0?.market ?? 0),
+    });
   });
 
   it('every tell carries its verdict and n from the grader', () => {
     expect(q('iran')?.tells).toEqual([
       { tell: 'fresh-wallets', state: 'Live', verdict: 'killed', n: 116, lowN: false, weight: 0 },
-      { tell: 'tankers', state: 'Pending', verdict: 'ungraded', n: 0, lowN: true, weight: 0 },
+      { tell: 'tankers', state: 'Live', verdict: 'killed', n: 145, lowN: false, weight: 0 },
       { tell: 'pizza', state: 'Collecting', verdict: 'ungraded', n: 0, lowN: true, weight: 0 },
     ]);
   });
@@ -138,7 +145,10 @@ describe('the what_is_lining_up tool over MCP', () => {
     const res = await client.callTool({ name: 'what_is_lining_up', arguments: { hour: 0 } });
     const body = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? '{}') as LiningUp;
     expect(body.asOf?.index).toBe(0);
-    expect(body.questions[0]?.gap?.points).toBe(2.1);
+    const h0 = data.replay?.hours[0];
+    expect(body.questions[0]?.gap?.points).toBe(
+      Math.round(((h0?.fused ?? 0) - (h0?.market ?? 0)) * 1000) / 10,
+    );
     await client.close();
   });
 

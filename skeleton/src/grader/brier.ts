@@ -4,7 +4,10 @@ import type { WalkForwardRow } from './types.js';
  * Compute mean Brier score for a model column over all rows.
  * Brier score = mean((p − y)²); lower is better.
  */
-export function computeBrier(col: 'pMarket' | 'm1' | 'm2w', rows: WalkForwardRow[]): number {
+export function computeBrier(
+  col: 'pMarket' | 'm1' | 'm2w' | 'm2' | 'm2t',
+  rows: WalkForwardRow[],
+): number {
   if (rows.length === 0) return 0;
   let sum = 0;
   for (const row of rows) {

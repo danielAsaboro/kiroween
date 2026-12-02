@@ -18,7 +18,7 @@ Two Vite applications sharing all components from `/skeleton`. A landing page. A
 
 - Lead question: **"US strikes Iran by February 28, 2026?"**
 - Numbers come from `fixtures/omens/board-data.json` via `loadBoardData()`.
-- Tells: fresh-wallets (killed), tankers (pending), pizza (collecting).
+- Tells: fresh-wallets (killed), tankers (killed), pizza (collecting).
 - The replay covers hours 0–199 plus Settled.
 
 ### app-two — Honestly Ungraded

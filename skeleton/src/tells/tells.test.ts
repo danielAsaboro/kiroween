@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadBoardData } from '../grader/load.js';
 import { tellCard, parseTellCard } from '../grader/card.js';
-import { FIRE_LINE } from '../grader/desk.js';
+import { FIRE_LINE, tankerLine } from '../grader/desk.js';
 import { TELLS } from './index.js';
 import { adapter as freshWallets, normaliseUsd, slugify } from './fresh-wallets.js';
 import { adapter as pizza } from './pizza.js';
-import { adapter as tankers } from './tankers.js';
+import { adapter as tankers, normaliseT } from './tankers.js';
 
 const data = loadBoardData();
 const hours = data.replay?.hours ?? [];
@@ -73,13 +73,75 @@ describe('fresh-wallets adapter', () => {
   });
 });
 
-describe('tankers and pizza', () => {
-  it('emit no readings yet', () => {
-    expect(tankers.readings(data)).toEqual([]);
-    expect(pizza.readings(data)).toEqual([]);
+describe('tankers adapter', () => {
+  const readings = tankers.readings(data);
+  const withT = hours.filter((h) => h.tanker_T !== null);
+
+  it('emits one reading per hour that has a tanker reading, oldest first', () => {
+    expect(readings).toHaveLength(withT.length);
+    expect(withT.length).toBeGreaterThan(0);
+    const times = readings.map((r) => Date.parse(r.createdAt));
+    expect(times).toEqual([...times].sort((a, b) => a - b));
   });
-  it('report Pending and Collecting', () => {
-    expect(tankers.state).toBe('Pending');
+
+  it('fires exactly when T reaches the line, with the line at 0.5', () => {
+    const line = tankerLine(data.tells['tankers']?.rule);
+    readings.forEach((r, i) => {
+      expect(r.line).toBe(0.5);
+      expect(r.fired).toBe((withT[i]?.tanker_T ?? -Infinity) >= line);
+      expect(r.fired).toBe(r.value >= r.line);
+      expect(r.value).toBeGreaterThan(0);
+      expect(r.value).toBeLessThan(1);
+    });
+    expect(readings.filter((r) => r.fired)).toHaveLength(103);
+  });
+
+  it('is monotone in T and puts the line at 0.5', () => {
+    expect(normaliseT(2, 2)).toBe(0.5);
+    expect(normaliseT(5, 2)).toBeGreaterThan(normaliseT(1, 2));
+  });
+
+  it('skips hours with no tanker reading', () => {
+    const base = data.replay;
+    if (base === undefined) throw new Error('fixture has no replay');
+    const gap: typeof data = {
+      ...data,
+      replay: {
+        ...base,
+        hours: hours.map((h, i) => (i < 10 ? { ...h, tanker_T: null, tankers_day: null } : h)),
+      },
+    };
+    expect(tankers.readings(gap)).toHaveLength(withT.length - 10);
+  });
+
+  it('starts at weight 0, keeps the first value as baseline, carries no identifier', () => {
+    for (const r of readings) {
+      expect(r.weight).toBe(0);
+      expect(r.baseline).toBe(readings[0]?.value);
+      expect(r.tell).toBe('tankers');
+    }
+    expect(Object.keys(readings[0] ?? {}).sort()).toEqual(
+      [
+        'baseline',
+        'createdAt',
+        'fired',
+        'line',
+        'market',
+        'method',
+        'src',
+        'tell',
+        'value',
+        'weight',
+      ].sort(),
+    );
+    expect(JSON.stringify(readings)).not.toMatch(/icao|\bhex\b|\btail\b|callsign/i);
+    expect(tankers.state).toBe('Live');
+  });
+});
+
+describe('pizza adapter', () => {
+  it('emits no readings and reports Collecting', () => {
+    expect(pizza.readings(data)).toEqual([]);
     expect(pizza.state).toBe('Collecting');
   });
 });
@@ -113,14 +175,44 @@ describe('tellCard', () => {
     expect(c.readings).toBe(hours.length);
   });
 
-  it('tankers and pizza: ungraded, weight 0, n = 0, low n', () => {
-    for (const a of [tankers, pizza]) {
-      const c = tellCard(a, data);
-      expect(c).toMatchObject({ verdict: 'ungraded', weight: 0, n: 0, lowN: true, readings: 0 });
-      expect(c.shrunkWeight).toBeNull();
-    }
-    expect(tellCard(tankers, data).state).toBe('Pending');
-    expect(tellCard(pizza, data).state).toBe('Collecting');
+  it("tankers: killed, weight forced to 0, the study's counts", () => {
+    const c = tellCard(tankers, data);
+    expect(c).toMatchObject({
+      verdict: 'killed',
+      weight: 0,
+      n: 145,
+      lowN: false,
+      hits: 14,
+      falseAlarms: 47,
+      misses: 84,
+      pYesGivenFired: 0.24,
+      baseRate: 0.31,
+      state: 'Live',
+      firedRows: 61,
+      rows: 318,
+    });
+    expect(c.shrunkWeight).toEqual([-0.07, -0.15, 0.02]);
+    expect(c.deltaBrier).toEqual([0, -0.005, 0.005]);
+    expect(c.leadsPrice).toBe('no (lagged corr -0.06 forward, -0.08 back, n=215)');
+    expect(c.readings).toBe(199);
+    expect(c.fired).toBe(103);
+  });
+
+  it('fresh-wallets fired on 34 of 318 rows', () => {
+    expect(tellCard(freshWallets, data)).toMatchObject({ firedRows: 34, rows: 318 });
+  });
+
+  it('pizza: ungraded, weight 0, n = 0, low n, no rows', () => {
+    const c = tellCard(pizza, data);
+    expect(c).toMatchObject({
+      verdict: 'ungraded',
+      weight: 0,
+      n: 0,
+      lowN: true,
+      readings: 0,
+      state: 'Collecting',
+    });
+    expect(c).toMatchObject({ shrunkWeight: null, rows: null, leadsPrice: null, firedRows: 0 });
   });
 
   it('a brand-new tell with no record is ungraded at weight 0', () => {
@@ -167,6 +259,8 @@ describe('parseTellCard', () => {
   });
   it('rejects a bad verdict and a missing field', () => {
     expect(() => parseTellCard({ ...good, verdict: 'great' })).toThrow(/verdict/);
+    expect(() => parseTellCard({ ...good, rows: 'x' })).toThrow(/rows/);
+    expect(() => parseTellCard({ ...good, leadsPrice: 3 })).toThrow(/leadsPrice/);
     expect(() => parseTellCard({ ...good, n: undefined })).toThrow(/n must/);
     expect(() => parseTellCard(null)).toThrow(/not an object/);
   });

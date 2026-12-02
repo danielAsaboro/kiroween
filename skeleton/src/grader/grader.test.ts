@@ -30,6 +30,14 @@ describe('computeBrier — example tests', () => {
     expect(computeBrier('m2w', rows)).toBeCloseTo(0.2261, 4);
   });
 
+  it('M2T (m2t) ≈ 0.2194', () => {
+    expect(computeBrier('m2t', rows)).toBeCloseTo(0.2194, 4);
+  });
+
+  it('M2 (m2, the model in use) ≈ 0.2258', () => {
+    expect(computeBrier('m2', rows)).toBeCloseTo(0.2258, 4);
+  });
+
   it('empty rows returns 0', () => {
     expect(computeBrier('pMarket', [])).toBe(0);
   });
@@ -57,8 +65,15 @@ describe('scoreCard — example tests', () => {
     expect(card.falseAlarms).toBe(18);
   });
 
-  it('tankers verdict is pending', () => {
-    expect(scoreCard('tankers', data).verdict).toBe('pending');
+  it('tankers verdict is killed, with its counts from board-data', () => {
+    const card = scoreCard('tankers', data);
+    expect(card.verdict).toBe('killed');
+    expect(card.hits).toBe(14);
+    expect(card.misses).toBe(84);
+    expect(card.falseAlarms).toBe(47);
+    expect(card.pYesGivenFired).toBe(0.24);
+    expect(card.shrunkWeight).toEqual([-0.07, -0.15, 0.02]);
+    expect(card.deltaBrier[0]).toBe(0);
   });
 
   it('pizza verdict is collecting', () => {

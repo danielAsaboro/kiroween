@@ -3,6 +3,13 @@ import * as fc from 'fast-check';
 import { loadBoardData } from './load.js';
 import {
   ADVICE,
+  TANKER_LINE,
+  fmtT,
+  fmtTLine,
+  isLit,
+  tankerLine,
+  tankerSignature,
+  tankersFired,
   computeAsserts,
   fmtSigned,
   fmtUsd,
@@ -29,8 +36,10 @@ const hour = (over: Partial<ReplayHour> = {}): ReplayHour => ({
   gap: 0.02,
   fresh_wallet_usd_72h: 5_000,
   wallet_fired: false,
+  tankers_day: null,
+  tanker_T: null,
   fit_at: '2026-02-15T00:00:00+00:00',
-  model: 'M2W',
+  model: 'M2',
   ...over,
 });
 
@@ -58,7 +67,9 @@ describe('tickerNumbers (real replay)', () => {
     expect(t.connectionHours).toBe(1);
     expect(t.notes).toBe(0);
     expect(t.brierMarket?.toFixed(4)).toBe('0.1975');
-    expect(t.brierOurs?.toFixed(4)).toBe('0.2261');
+    // The model in use is M2 (market + both tells).
+    expect(t.brierOurs?.toFixed(4)).toBe('0.2258');
+    expect(t.brierOurs).toBe(data.models?.find((m) => m.inUse === true)?.brier);
   });
 
   it('counts notes up to the playhead and keeps the max gap monotone', () => {
@@ -161,7 +172,17 @@ describe('wireRows', () => {
     expect(Math.min(...hs)).toBe(53);
     expect(Math.max(...hs)).toBe(100);
     expect(hs).toEqual([...hs].sort((a, b) => b - a));
-    expect(rows.filter((r) => r.kind === 'Reading')).toHaveLength(48);
+    expect(rows.filter((r) => r.name.startsWith('Fresh-wallet'))).toHaveLength(48);
+  });
+
+  it('lists a tanker reading when the daily count changes, with its line', () => {
+    const rows = wireRows({ hours, graded: true, playhead: 130, notes: [], nodes: [] });
+    const t = rows.filter((r) => r.name.startsWith('KC-135'));
+    // Window is hours 83..130: the day turns over at hour 96 and again at hour 120.
+    expect(t.map((r) => r.h)).toEqual([120, 96, 83]);
+    expect(t.map((r) => r.value)).toEqual(['T 5.2', 'T −1.2', 'T 0']);
+    expect(t.map((r) => r.state)).toEqual(['Fired', 'Quiet', 'Quiet']);
+    expect(t[0]?.line).toBe('T ≥ 2');
   });
 
   it('puts fused before reading within an hour and marks fires', () => {
@@ -225,13 +246,18 @@ describe('recordSummary (real walk-forward)', () => {
   });
 
   it('recomputes the leaderboard Brier scores from the rows', () => {
-    const keys = ['pMarket', 'm1', 'm2w'] as const;
-    const model = ['M0', 'M1', 'M2W'] as const;
-    keys.forEach((k, i) => {
-      const m = data.models?.find((x) => x.key === model[i]);
-      expect(recomputeBrier(data.walkForward.rows, k).toFixed(4)).toBe(m?.brier.toFixed(4));
-    });
-    expect(recomputeBrier(data.walkForward.rows, 'pMarket').toFixed(4)).toBe('0.1975');
+    const column = { M0: 'pMarket', M1: 'm1', M2T: 'm2t', M2W: 'm2w', M2: 'm2' } as const;
+    expect(data.models).toHaveLength(5);
+    for (const m of data.models ?? []) {
+      expect(recomputeBrier(data.walkForward.rows, column[m.key]).toFixed(4)).toBe(
+        m.brier.toFixed(4),
+      );
+    }
+    expect(
+      (data.models ?? []).map((m) =>
+        recomputeBrier(data.walkForward.rows, column[m.key]).toFixed(4),
+      ),
+    ).toEqual(['0.1975', '0.2196', '0.2194', '0.2261', '0.2258']);
   });
 });
 
@@ -242,7 +268,7 @@ describe('computeAsserts', () => {
     playhead: 100,
     litShown: (h: number): boolean => {
       const r = hours[h];
-      return r !== undefined && (r.wallet_fired || r.fused - r.market >= 0.05);
+      return r !== undefined && r.fused - r.market >= 0.05;
     },
     shownNoteHours: [20],
     inputs: [{ listed: 3, distinct: 3 }],
@@ -275,9 +301,23 @@ describe('computeAsserts', () => {
   });
 
   it('fails when the board lights a cell the gap does not justify', () => {
-    // Hour 0 has $224k of fresh-wallet money: the board must light it.
-    const r = computeAsserts({ ...base, playhead: 0, litShown: () => false });
+    // No hour of the replay reaches the 5-point lit line, so lighting any hour is wrong.
+    const r = computeAsserts({ ...base, litShown: (h) => h === 3 });
     expect(r.find((x) => x.label.startsWith('Lit only'))?.pass).toBe(false);
+  });
+
+  it('fails when any one of the five leaderboard scores is off, including the tankers model', () => {
+    for (const key of ['M0', 'M1', 'M2T', 'M2W', 'M2'] as const) {
+      const models = data.models?.map((m) => (m.key === key ? { ...m, brier: m.brier + 0.01 } : m));
+      const r = computeAsserts({ ...base, models });
+      expect(r.find((x) => x.label.startsWith('Brier'))?.pass).toBe(false);
+    }
+  });
+
+  it('fails when the leaderboard is missing a model', () => {
+    const models = data.models?.filter((m) => m.key !== 'M2T');
+    const r = computeAsserts({ ...base, models });
+    expect(r.find((x) => x.label.startsWith('Brier'))?.pass).toBe(false);
   });
 
   it('fails when a note past the playhead is listed', () => {
@@ -340,6 +380,82 @@ describe('computeAsserts', () => {
         const r = computeAsserts({ ...base, texts: [t] });
         return r.find((x) => x.label === 'No trading advice')?.pass === !ADVICE.test(t);
       }),
+    );
+  });
+});
+
+describe('the re-graded fixture (tankers killed, M2 in use)', () => {
+  it('uses M2 as the model, in the ticker, the replay and the leaderboard', () => {
+    expect(data.models?.find((m) => m.inUse === true)?.key).toBe('M2');
+    expect(new Set(hours.map((h) => h.model))).toEqual(new Set(['M2']));
+    expect(data.headline?.value.toFixed(3)).toBe('-0.143');
+    expect(data.headline?.ci95.map((v) => v.toFixed(3))).toEqual(['-0.233', '-0.068']);
+  });
+
+  it('never lights the lead question: the max gap stays under the 5-point line', () => {
+    const t = tickerNumbers(hours, hours.length - 1, []);
+    expect(fmtSigned(t.maxGapPts, 2)).toBe('+4.97');
+    expect(fmtSigned(-0.456, 2)).toBe('−0.46');
+    expect(t.maxGapPts).toBeLessThan(5);
+    expect(t.maxGapPts.toFixed(2)).toBe('4.97');
+    expect(hours[t.maxGapHour]?.hour).toBe('2026-02-24T00:00:00+00:00');
+    expect(hours.some(isLit)).toBe(false);
+  });
+
+  it('tankers fire on Feb 20 and Feb 25 to 28, and only then', () => {
+    const line = tankerLine(data.tells['tankers']?.rule);
+    expect(line).toBe(2);
+    const days = new Set(
+      hours.filter((h) => tankersFired(h, line)).map((h) => h.hour.slice(0, 10)),
+    );
+    expect([...days].sort()).toEqual([
+      '2026-02-20',
+      '2026-02-25',
+      '2026-02-26',
+      '2026-02-27',
+      '2026-02-28',
+    ]);
+    expect(hours[0]?.tanker_T).toBe(13);
+    expect(tankersFired(hour({ tanker_T: null }))).toBe(false);
+  });
+
+  it('reads the tankers line from the rule when the rule carries it', () => {
+    expect(tankerLine('daily count vs median; fired at T >= 3')).toBe(3);
+    expect(tankerLine('fired at ≥ 2.5')).toBe(2.5);
+    expect(tankerLine('no line here')).toBe(TANKER_LINE);
+    expect(tankerLine(undefined)).toBe(TANKER_LINE);
+  });
+
+  it('formats a T reading and its six-hour change', () => {
+    expect(fmtT(13)).toBe('T 13');
+    expect(fmtT(-1.1547)).toBe('T −1.2');
+    expect(fmtT(null)).toBe('—');
+    expect(fmtTLine(2)).toBe('T ≥ 2');
+    const hs = [
+      hour({ tanker_T: 1 }),
+      ...Array(5).fill(hour({ tanker_T: 1 })),
+      hour({ tanker_T: 5.2 }),
+    ];
+    expect(sixHourChanges(hs, 6).tankers).toEqual({ text: '▲ 4.2 T', direction: 1 });
+    expect(sixHourChanges([hour()], 0).tankers.direction).toBe(0);
+  });
+
+  it('tanker flash signature changes on a fire or a whole step', () => {
+    expect(tankerSignature(hour({ tanker_T: 1 }))).toBe(tankerSignature(hour({ tanker_T: 1.2 })));
+    expect(tankerSignature(hour({ tanker_T: 1 }))).not.toBe(tankerSignature(hour({ tanker_T: 2 })));
+    expect(tankerSignature(hour({ tanker_T: null }))).toBe('');
+  });
+
+  it('ours in the record is M2, and the tape counts follow it', () => {
+    const rec = recordSummary(data.walkForward.markets, data.walkForward.rows);
+    const rows = data.walkForward.rows;
+    const ours = rows.reduce((s, r) => s + (r.m2 - r.y) ** 2, 0) / rows.length;
+    expect(ours.toFixed(4)).toBe('0.2258');
+    const m = rec.markets[0];
+    const first = rows.filter((r) => r.market === m?.id);
+    expect(m?.brierOurs).toBeCloseTo(
+      first.reduce((s, r) => s + (r.m2 - (m?.yes ? 1 : 0)) ** 2, 0) / first.length,
+      12,
     );
   });
 });

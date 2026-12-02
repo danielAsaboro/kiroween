@@ -13,11 +13,14 @@ import {
   computeAsserts,
   fmtPct,
   fmtSigned,
+  fmtTLine,
   fmtUsd,
   hourIx,
   maxGapHour,
   movingList,
   recordSummary,
+  tankerLine,
+  tankersFired,
   tickerNumbers,
   wireRows,
 } from '../grader/desk.js';
@@ -153,6 +156,7 @@ function sized(
 export function createDesk(ctx: DeskContext): Desk {
   const data = ctx.data;
   const hours: readonly ReplayHour[] = data?.replay?.hours ?? [];
+  const tankersLine = tankerLine(data?.tells['tankers']?.rule);
   const graded = hours.length > 0 && ctx.replayStart !== undefined;
   const start = ctx.replayStart ?? '';
   const when = (p: number): string => (graded ? formatWhen(p, start) : '');
@@ -185,7 +189,8 @@ export function createDesk(ctx: DeskContext): Desk {
         { label: 'Connection fired', value: `${t.connectionHours.toString()} h` },
         {
           label: 'Max gap',
-          value: fmtSigned(t.maxGapPts),
+          // Two decimals: +4.97 must not read as +5, the lit line.
+          value: fmtSigned(t.maxGapPts, 2),
           small: when(t.maxGapHour).replace(' UTC', ''),
         },
         { label: 'Notes', value: String(t.notes) },
@@ -470,11 +475,17 @@ export function createDesk(ctx: DeskContext): Desk {
     line(market, '#ededed');
     line(tells, '#FFB23E');
 
-    // Fire lanes: fresh-wallet money over each line.
-    const lane = (y: number, thr: number, color: string, label: string): void => {
+    // Fire lanes: fresh-wallet money over each line, and tankers over theirs.
+    const lane = (
+      y: number,
+      fired: (hr: ReplayHour) => boolean,
+      color: string,
+      label: string,
+    ): void => {
       g.fillStyle = color;
       for (let i = 0; i <= end; i++) {
-        if ((hours[i]?.fresh_wallet_usd_72h ?? 0) >= thr)
+        const row = hours[i];
+        if (row !== undefined && fired(row))
           g.fillRect(X(i), y, Math.max(1, pw / SETTLED + 0.5), 4);
       }
       g.fillStyle = '#7c7c85';
@@ -482,8 +493,10 @@ export function createDesk(ctx: DeskContext): Desk {
       g.font = `500 10px${SYS}`;
       g.fillText(label, L + pw + 10, y + 2);
     };
-    lane(T + ph + 6, FIRE_LINE, 'rgba(255,178,62,.45)', `≥ ${fmtUsd(FIRE_LINE)}`);
-    lane(T + ph + 17, CONNECTION_LINE, '#FFB23E', `≥ ${fmtUsd(CONNECTION_LINE)}`);
+    const usdOver = (thr: number) => (r: ReplayHour) => r.fresh_wallet_usd_72h >= thr;
+    lane(T + ph + 6, usdOver(FIRE_LINE), 'rgba(255,178,62,.45)', `≥ ${fmtUsd(FIRE_LINE)}`);
+    lane(T + ph + 17, usdOver(CONNECTION_LINE), '#FFB23E', `≥ ${fmtUsd(CONNECTION_LINE)}`);
+    lane(T + ph + 28, (r) => tankersFired(r, tankersLine), '#c9c9cf', fmtTLine(tankersLine));
 
     // Note markers.
     for (const n of ctx.notes) {
@@ -587,6 +600,7 @@ export function createDesk(ctx: DeskContext): Desk {
       hours,
       graded: gradedQ,
       playhead: ctx.getPlayhead(),
+      tankerLine: tankersLine,
       notes: ctx.notes.map((n) => ({
         p: n.p,
         text: n.text,
@@ -887,6 +901,11 @@ export function createDesk(ctx: DeskContext): Desk {
     meta.appendChild(span(`Weight ${c.weight === 0 ? '0' : f2(c.weight)}${why}`));
     card.appendChild(meta);
     if (c.n === 0) return card;
+    if (c.rows !== null) {
+      const fr = h('div', 'hl');
+      fr.appendChild(span(`Fired on ${c.firedRows.toString()} of ${c.rows.toString()} rows`));
+      card.appendChild(fr);
+    }
 
     const hb = h('div', 'hb');
     for (const [cls, v] of [
@@ -920,17 +939,22 @@ export function createDesk(ctx: DeskContext): Desk {
     }
     if (c.shrunkWeight !== null) {
       const [w, lo, hi] = c.shrunkWeight;
-      card.appendChild(kv('Shrunk weight', f2(w), ci(w, lo, hi, -0.1, 0.3)));
+      card.appendChild(kv('Shrunk weight', f2(w), ci(w, lo, hi, -0.2, 0.3)));
       const r = h('div', 'hl');
       r.appendChild(span(`[${f2(lo)}, ${f2(hi)}]`));
       card.appendChild(r);
     }
     if (c.deltaBrier !== null) {
       const [d, lo, hi] = c.deltaBrier;
-      card.appendChild(kv('ΔBrier', f3(d), ci(d, lo, hi, -0.02, 0.01)));
+      card.appendChild(kv('ΔBrier vs M1', f3(d), ci(d, lo, hi, -0.02, 0.01)));
       const r = h('div', 'hl');
       r.appendChild(span(`[${f3(lo)}, ${f3(hi)}]`));
       card.appendChild(r);
+    }
+    if (c.leadsPrice !== null) {
+      const lp = h('div', 'hl');
+      lp.appendChild(span(`Leads the price: ${c.leadsPrice}`));
+      card.appendChild(lp);
     }
     return card;
   }
@@ -958,6 +982,14 @@ export function createDesk(ctx: DeskContext): Desk {
           lb.appendChild(row);
         }
         sc.appendChild(lb);
+        if (data.headline !== undefined) {
+          const [lo, hi] = data.headline.ci95;
+          const hl = h('div', 'hl');
+          hl.appendChild(
+            span(`Brier skill vs market ${f3(data.headline.value)} [${f3(lo)}, ${f3(hi)}]`),
+          );
+          sc.appendChild(hl);
+        }
       }
       for (const c of cards) sc.appendChild(tellCardEl(c));
     }

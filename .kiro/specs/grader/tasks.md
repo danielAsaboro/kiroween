@@ -24,7 +24,7 @@ Create `skeleton/src/grader/brier.ts` with `computeBrier` and `perMarketBrier`.
 Acceptance:
 - `computeBrier('pMarket', rows)` rounds to `0.1975` (4 dp).
 - `computeBrier('m1', rows)` rounds to `0.2196` (4 dp).
-- `computeBrier('m2w', rows)` rounds to `0.2261` (4 dp).
+- `computeBrier('m2w', rows)` rounds to `0.2261`, `computeBrier('m2t', rows)` to `0.2194` and `computeBrier('m2', rows)` to `0.2258` (4 dp).
 
 ## Task 4 — Fusion engine
 
@@ -42,7 +42,7 @@ Create `skeleton/src/grader/scorecard.ts` with `scoreCard(tellName, data)`.
 Acceptance:
 - `scoreCard('fresh-wallets', data).verdict === 'killed'`
 - `scoreCard('fresh-wallets', data).deltaBrier[0] === -0.007`
-- `scoreCard('tankers', data).verdict === 'pending'`
+- `scoreCard('tankers', data).verdict === 'killed'` (14 hits, 84 misses, 47 false alarms, shrunk weight −0.07)
 - `scoreCard('pizza', data).verdict === 'collecting'`
 
 ## Task 6 — Public index

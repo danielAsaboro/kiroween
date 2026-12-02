@@ -95,6 +95,8 @@ export function formatCard(c: TellCard): string {
     lines.push(
       `${c.hits.toString()} hits · ${c.falseAlarms.toString()} false alarms · ${c.misses.toString()} misses`,
     );
+    if (c.rows !== null)
+      lines.push(`fired on ${c.firedRows.toString()} of ${c.rows.toString()} rows`);
     if (c.pYesGivenFired !== null && c.baseRate !== null) {
       lines.push(
         `P(YES | fired) ${c.pYesGivenFired.toFixed(2)} vs base rate ${c.baseRate.toFixed(2)}`,
@@ -106,8 +108,9 @@ export function formatCard(c: TellCard): string {
     }
     if (c.deltaBrier !== null) {
       const [d, lo, hi] = c.deltaBrier;
-      lines.push(`ΔBrier ${f3(d)} [${f3(lo)}, ${f3(hi)}]`);
+      lines.push(`ΔBrier vs M1 ${f3(d)} [${f3(lo)}, ${f3(hi)}]`);
     }
+    if (c.leadsPrice !== null) lines.push(`leads the price: ${c.leadsPrice}`);
   }
   if (c.verdict === 'ungraded') lines.push('ungraded: no settled history, weight stays 0');
   if (c.verdict === 'killed')

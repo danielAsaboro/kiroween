@@ -2,11 +2,17 @@ import {
   formatInstant,
   hourIx,
   isLit,
+  fmtT,
+  fmtTLine,
   leadSignature,
   sixHourChanges,
+  tankerLine,
+  tankerSignature,
+  tankersFired,
   walletSignature,
 } from '@kiroween/skeleton';
 import type { Change, Delta } from '@kiroween/skeleton';
+import { TELLS } from '@kiroween/skeleton';
 import type {
   BoardData,
   NoteEntry,
@@ -70,13 +76,25 @@ export function hydrateAppOne(data: BoardData): ValOf {
     const tell = tellKey === undefined ? undefined : data.tells[tellKey];
     if (tell === undefined) return NONE;
     const h = hourAt(data, playhead);
-    const isWallets = tellKey === 'fresh-wallets';
-    return {
-      gap: VERDICT_LABEL[tell.verdict],
-      tells: isWallets && h !== undefined ? usd(h.fresh_wallet_usd_72h) : '—',
-      market: isWallets ? fireLine(tell.rule) : '—',
-      lit: isWallets && tell.verdict !== 'killed' && h?.wallet_fired === true,
-    };
+    const live = tell.verdict !== 'killed';
+    if (tellKey === 'fresh-wallets') {
+      return {
+        gap: VERDICT_LABEL[tell.verdict],
+        tells: h === undefined ? '—' : usd(h.fresh_wallet_usd_72h),
+        market: fireLine(tell.rule),
+        lit: live && h?.wallet_fired === true,
+      };
+    }
+    if (tellKey === 'tankers') {
+      const line = tankerLine(tell.rule);
+      return {
+        gap: VERDICT_LABEL[tell.verdict],
+        tells: h === undefined ? '—' : fmtT(h.tanker_T),
+        market: fmtTLine(line),
+        lit: live && h !== undefined && tankersFired(h, line),
+      };
+    }
+    return { gap: VERDICT_LABEL[tell.verdict], tells: '—', market: '—', lit: false };
   };
 }
 
@@ -115,9 +133,20 @@ export function seriesAppOne(data: BoardData): (id: string) => StripSeries | und
           market: hours.map(() => log(line)),
           yMax: 1,
         };
+  // Tankers: the adapter's own readings, scaled so its fire line sits at 0.5.
+  const tankerReadings = TELLS['tankers']?.readings(data) ?? [];
+  const tankers: StripSeries | undefined =
+    tankerReadings.length === 0
+      ? undefined
+      : {
+          tells: tankerReadings.map((r) => r.value),
+          market: tankerReadings.map((r) => r.line),
+          yMax: 1,
+        };
   return (id) => {
     if (id === 'iran') return lead;
     if (id === 'iran.wallets' || id === 'iran.wallets.poly') return wallets;
+    if (id === 'iran.tankers' || id === 'iran.tankers.adsb') return tankers;
     return undefined;
   };
 }
@@ -127,10 +156,12 @@ const signed3 = (x: number): string => `${x >= 0 ? '+' : '−'}${Math.abs(x).toF
 
 /** Record line for a full-tier cell. Every figure comes from board-data.json. */
 export function recordsAppOne(data: BoardData): (id: string) => string {
-  const { M0, M2W } = data.scoreTable.scores;
+  const inUse = data.models?.find((m) => m.inUse === true);
+  const market = data.models?.find((m) => m.key === 'M0');
   return (id) => {
     if (id === 'iran') {
-      return `Brier ${fix3(M2W.brier)} board · ${fix3(M0.brier)} market · n = ${data.walkForward.markets.length.toString()} settled markets`;
+      if (inUse === undefined || market === undefined) return '';
+      return `Brier ${fix3(inUse.brier)} board · ${fix3(market.brier)} market · n = ${data.walkForward.markets.length.toString()} settled markets`;
     }
     const tell = data.tells[TELL_OF[id.split('.').slice(0, 2).join('.')] ?? ''];
     if (tell === undefined) return '';
@@ -161,6 +192,10 @@ export function deltasAppOne(data: BoardData): (id: string, p: number) => { a?: 
       const a = asDelta(ch.wallets);
       return a !== undefined ? { a } : {};
     }
+    if (id === 'iran.tankers' || id === 'iran.tankers.adsb') {
+      const a = asDelta(ch.tankers);
+      return a !== undefined ? { a } : {};
+    }
     return {};
   };
 }
@@ -173,6 +208,9 @@ export function signaturesAppOne(data: BoardData): (id: string, p: number) => st
     if (h === undefined) return '';
     if (id === 'iran') return leadSignature(h);
     if (id === 'iran.wallets' || id === 'iran.wallets.poly') return walletSignature(h);
+    if (id === 'iran.tankers' || id === 'iran.tankers.adsb') {
+      return tankerSignature(h, tankerLine(data.tells['tankers']?.rule));
+    }
     return '';
   };
 }

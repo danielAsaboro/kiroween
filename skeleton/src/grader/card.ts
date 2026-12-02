@@ -37,6 +37,9 @@ export function tellCard(adapter: TellAdapter, data: BoardData): TellCard {
     deltaBrier: n > 0 ? (rec?.deltaBrier ?? null) : null,
     readings: readings.length,
     fired: readings.filter((r) => r.fired).length,
+    firedRows: hits + falseAlarms,
+    rows: n > 0 ? (data.provenance?.nRowsScored ?? null) : null,
+    leadsPrice: n > 0 ? (rec?.leadsPrice ?? null) : null,
   };
 }
 
@@ -55,13 +58,26 @@ export function parseTellCard(raw: unknown): TellCard {
   if (c['verdict'] !== 'ungraded' && c['verdict'] !== 'killed' && c['verdict'] !== 'graded') {
     bad('verdict must be ungraded|killed|graded');
   }
-  for (const k of ['weight', 'n', 'hits', 'misses', 'falseAlarms', 'readings', 'fired'] as const) {
+  for (const k of [
+    'weight',
+    'n',
+    'hits',
+    'misses',
+    'falseAlarms',
+    'readings',
+    'fired',
+    'firedRows',
+  ] as const) {
     if (typeof c[k] !== 'number') bad(`${k} must be number`);
   }
   if (typeof c['lowN'] !== 'boolean') bad('lowN must be boolean');
   if (c['verdict'] !== 'graded' && c['weight'] !== 0) bad('only a graded tell may carry weight');
   for (const k of ['shrunkWeight', 'deltaBrier'] as const) {
     if (c[k] !== null && !isTriple(c[k])) bad(`${k} must be [n, n, n] or null`);
+  }
+  if (c['rows'] !== null && typeof c['rows'] !== 'number') bad('rows must be number or null');
+  if (c['leadsPrice'] !== null && typeof c['leadsPrice'] !== 'string') {
+    bad('leadsPrice must be string or null');
   }
   for (const k of ['pYesGivenFired', 'baseRate'] as const) {
     if (c[k] !== null && typeof c[k] !== 'number') bad(`${k} must be number or null`);

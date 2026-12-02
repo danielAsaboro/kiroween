@@ -10,6 +10,21 @@ import type { MarketEntry, ModelEntry, ReplayHour, WalkForwardRow } from './type
 
 /** Fresh-wallet fire line, USD in 72 h (the tell's preregistered line). */
 export const FIRE_LINE = 10_000;
+/**
+ * Tankers fire when T reaches this line (preregistration, tell T1: "Fired: T ≥ 2").
+ * board-data.json's rule text does not carry it, so `tankerLine` reads it from the
+ * rule when it is there and falls back to the preregistered value.
+ */
+export const TANKER_LINE = 2;
+
+/** The tankers fire line: parsed from the rule text ("fired at T >= 2") when present. */
+export function tankerLine(rule: string | undefined): number {
+  const m =
+    rule === undefined ? null : /fired at (?:T\s*)?(?:>=|≥)\s*(?:T\s*)?(-?[\d.]+)/i.exec(rule);
+  const v = m?.[1] === undefined ? NaN : Number(m[1]);
+  return Number.isFinite(v) ? v : TANKER_LINE;
+}
+
 /** Second lane on the event chart: the "connection" line. */
 export const CONNECTION_LINE = 100_000;
 /** A gap of at least this many points lights a cell. */
@@ -31,8 +46,9 @@ export function fmtUsd(v: number): string {
 }
 
 /** Signed points, "+2.1" or "−0.4". */
-export function fmtSigned(pts: number): string {
-  return `${pts >= 0 ? '+' : '−'}${r1(Math.abs(pts))}`;
+export function fmtSigned(pts: number, digits = 1): string {
+  const body = digits === 1 ? r1(Math.abs(pts)) : Math.abs(pts).toFixed(digits);
+  return `${pts >= 0 ? '+' : '−'}${body}`;
 }
 
 export const fmtPct = (fraction: number): string => `${(fraction * 100).toFixed(1)}%`;
@@ -46,10 +62,23 @@ export function hourIx(hours: readonly ReplayHour[], playhead: number): number {
 
 const gapPts = (h: ReplayHour): number => (h.fused - h.market) * 100;
 
-/** True when the board shows the lead as lit at this hour. */
+/** True when the board lights the lead question at this hour: the gap reaches the lit line. */
 export function isLit(h: ReplayHour): boolean {
-  return h.wallet_fired || gapPts(h) >= LIT_GAP_PTS;
+  return gapPts(h) >= LIT_GAP_PTS;
 }
+
+/** "T 13" / "T −0.7", or "—" when the hour has no tanker reading. */
+export function fmtT(t: number | null): string {
+  if (t === null) return '—';
+  return `T ${t < 0 ? '−' : ''}${r1(Math.abs(t))}`;
+}
+
+/** The tankers fire line as a label: "T ≥ 2". */
+export const fmtTLine = (line: number): string => fmtT(line).replace('T ', 'T ≥ ');
+
+/** True when the hour's tanker reading is at or over the line. */
+export const tankersFired = (h: ReplayHour, line: number = TANKER_LINE): boolean =>
+  h.tanker_T !== null && h.tanker_T >= line;
 
 // ── ticker ─────────────────────────────────────────────────────────────────
 
@@ -133,6 +162,7 @@ export interface SixHour {
   tells: Change;
   market: Change;
   wallets: Change;
+  tankers: Change;
 }
 
 /** Change over the last six hours for the lead question and the wallet reading. */
@@ -142,7 +172,10 @@ export function sixHourChanges(hours: readonly ReplayHour[], playhead: number): 
   const now = hours[i];
   const then = hours[j];
   const none: Change = { text: '', direction: 0 };
-  if (now === undefined || then === undefined) return { tells: none, market: none, wallets: none };
+  if (now === undefined || then === undefined) {
+    return { tells: none, market: none, wallets: none, tankers: none };
+  }
+  const dT = now.tanker_T !== null && then.tanker_T !== null ? now.tanker_T - then.tanker_T : 0;
   const dt = Math.round(now.fused * 100) - Math.round(then.fused * 100);
   const dm = (now.market - then.market) * 100;
   const dw = now.fresh_wallet_usd_72h - then.fresh_wallet_usd_72h;
@@ -157,6 +190,10 @@ export function sixHourChanges(hours: readonly ReplayHour[], playhead: number): 
       Math.round(dw / 1e3) === 0
         ? none
         : { text: `${arrow(dw)}${fmtUsd(Math.abs(dw))}`, direction: sign(dw) },
+    tankers:
+      Math.abs(dT) < 0.05
+        ? none
+        : { text: `${arrow(dT)}${r1(Math.abs(dT))} T`, direction: sign(dT) },
   };
 }
 
@@ -168,6 +205,12 @@ export function leadSignature(h: ReplayHour): string {
   return `${Math.round(h.fused * 100).toString()}/${Math.round(h.market * 100).toString()}${
     h.fresh_wallet_usd_72h >= FIRE_LINE ? 'F' : 'Q'
   }`;
+}
+
+/** Tankers flash on a fire or a whole step in T. */
+export function tankerSignature(h: ReplayHour, line: number = TANKER_LINE): string {
+  if (h.tanker_T === null) return '';
+  return `${Math.round(h.tanker_T).toString()}${h.tanker_T >= line ? 'F' : 'Q'}`;
 }
 
 export function walletSignature(h: ReplayHour): string {
@@ -293,6 +336,8 @@ export function wireRows(opts: {
   playhead: number;
   notes: readonly WireNote[];
   nodes: readonly WireNode[];
+  /** Tankers fire line; defaults to the preregistered one. */
+  tankerLine?: number;
 }): WireRow[] {
   const { hours, graded, playhead } = opts;
   const rows: WireRow[] = [];
@@ -315,6 +360,25 @@ export function wireRows(opts: {
         ai: false,
       });
       const prev = hours[h - 1];
+      // A tanker reading is a daily count: list it when it changes, and at the top of the window.
+      if (
+        cur.tanker_T !== null &&
+        (h === Math.max(0, end - (WIRE_HOURS - 1)) || prev?.tanker_T !== cur.tanker_T)
+      ) {
+        const tl = opts.tankerLine ?? TANKER_LINE;
+        rows.push({
+          h,
+          order: 0,
+          kind: 'Reading',
+          name: 'KC-135 / KC-46 count vs 8-week median',
+          operator: 'Node',
+          value: fmtT(cur.tanker_T),
+          line: fmtTLine(tl),
+          state: cur.tanker_T >= tl ? 'Fired' : 'Quiet',
+          lit: cur.tanker_T >= tl,
+          ai: false,
+        });
+      }
       if (
         prev !== undefined &&
         usd >= CONNECTION_LINE !== prev.fresh_wallet_usd_72h >= CONNECTION_LINE
@@ -418,13 +482,13 @@ export const RECORD_EPS = 5e-4;
 /** Mean squared error of one forecast column over all rows. */
 export function recomputeBrier(
   rows: readonly WalkForwardRow[],
-  key: 'pMarket' | 'm1' | 'm2w',
+  key: 'pMarket' | 'm1' | 'm2w' | 'm2' | 'm2t',
 ): number {
   if (rows.length === 0) return NaN;
   return rows.reduce((s, r) => s + (r[key] - r.y) ** 2, 0) / rows.length;
 }
 
-function bins(rows: readonly WalkForwardRow[], key: 'pMarket' | 'm2w'): ReliabilityBin[] {
+function bins(rows: readonly WalkForwardRow[], key: 'pMarket' | 'm2'): ReliabilityBin[] {
   const acc = [0, 1, 2, 3, 4].map(() => ({ n: 0, p: 0, y: 0 }));
   for (const r of rows) {
     const b = acc[Math.min(4, Math.floor(r[key] * 5))];
@@ -438,7 +502,7 @@ function bins(rows: readonly WalkForwardRow[], key: 'pMarket' | 'm2w'): Reliabil
     .map((b) => ({ forecast: b.p / b.n, observed: b.y / b.n, n: b.n }));
 }
 
-/** The settled markets of the walk-forward, ours (M2W) against the market. */
+/** The settled markets of the walk-forward, ours (M2, the model in use) against the market. */
 export function recordSummary(
   markets: readonly MarketEntry[],
   rows: readonly WalkForwardRow[],
@@ -453,7 +517,7 @@ export function recordSummary(
     const rs = by.get(m.id) ?? [];
     const n = rs.length;
     const bm = n === 0 ? 0 : rs.reduce((s, r) => s + (r.pMarket - m.outcome) ** 2, 0) / n;
-    const bo = n === 0 ? 0 : rs.reduce((s, r) => s + (r.m2w - m.outcome) ** 2, 0) / n;
+    const bo = n === 0 ? 0 : rs.reduce((s, r) => s + (r.m2 - m.outcome) ** 2, 0) / n;
     const last = rs[n - 1];
     return {
       id: m.id,
@@ -464,7 +528,7 @@ export function recordSummary(
       brierOurs: bo,
       delta: bo - bm,
       lastMarket: last?.pMarket ?? 0,
-      lastOurs: last?.m2w ?? 0,
+      lastOurs: last?.m2 ?? 0,
     };
   });
   return {
@@ -473,7 +537,7 @@ export function recordSummary(
     better: out.filter((o) => o.delta < -RECORD_EPS).length,
     worse: out.filter((o) => o.delta > RECORD_EPS).length,
     yes: out.filter((o) => o.yes).length,
-    reliability: { market: bins(rows, 'pMarket'), ours: bins(rows, 'm2w') },
+    reliability: { market: bins(rows, 'pMarket'), ours: bins(rows, 'm2') },
   };
 }
 
@@ -541,12 +605,18 @@ export function computeAsserts(a: AssertInput): AssertResult[] {
     count: a.zeroWeightDimmed.length,
   });
   if (a.rows !== undefined && a.models !== undefined && a.rows.length > 0) {
-    const keys = ['pMarket', 'm1', 'm2w'] as const;
-    const model = ['M0', 'M1', 'M2W'] as const;
-    const pass = keys.every((k, i) => {
-      const m = a.models?.find((x) => x.key === model[i]);
-      return m !== undefined && recomputeBrier(a.rows ?? [], k).toFixed(4) === m.brier.toFixed(4);
-    });
+    // Every model on the leaderboard is recomputed from the rows.
+    const column = {
+      M0: 'pMarket',
+      M1: 'm1',
+      M2T: 'm2t',
+      M2W: 'm2w',
+      M2: 'm2',
+    } as const;
+    const rows = a.rows;
+    const pass =
+      a.models.length === Object.keys(column).length &&
+      a.models.every((m) => recomputeBrier(rows, column[m.key]).toFixed(4) === m.brier.toFixed(4));
     out.push({ label: 'Brier recomputed from rows', pass, count: a.rows.length });
   }
   out.push({
