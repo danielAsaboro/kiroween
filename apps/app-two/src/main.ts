@@ -20,7 +20,6 @@ export function mountAppTwo(root: HTMLElement): BoardUI {
     notes: [],
     leadId: 'msft',
     valOf: hydrateAppTwo(),
-    replay: false,
     banner: UNGRADED_BANNER,
   });
 }

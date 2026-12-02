@@ -38,6 +38,8 @@ export interface CellNode {
   id: string;
   kind: NodeKind;
   name: string;
+  /** Longer title for full and card tiers (a question's full text). Defaults to `name`. */
+  headline?: string;
   /** Names of all ancestors, root first, excluding this node's own name */
   ancestorNames: string[];
   /** 0 = ungraded/killed; used for dimming */
@@ -54,4 +56,8 @@ export interface RenderOptions {
   screenH: number;
   /** Header height available (smaller than screenH under parent header strips) */
   headerH: number;
+  /** Chip layout chosen by the fit check. */
+  chipMode?: 'row' | 'stack' | 'name';
+  /** Large-leaf treatment (full tier, big leaf cells). */
+  lg?: boolean;
 }

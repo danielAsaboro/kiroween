@@ -1,6 +1,14 @@
-import type { BoardData, NoteEntry, ReplayHour, TellRecord, ValOf } from '@kiroween/skeleton';
+import { formatInstant } from '@kiroween/skeleton';
+import type {
+  BoardData,
+  NoteEntry,
+  ReplayHour,
+  StripSeries,
+  TellRecord,
+  ValOf,
+} from '@kiroween/skeleton';
 
-const REPLAY_START = '2026-02-20T00:00:00Z';
+const REPLAY_START = '2026-02-20T00:00:00Z'; // fallback when the file has no replay
 const LIT_GAP = 0.05;
 
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
@@ -67,19 +75,64 @@ export function hydrateAppOne(data: BoardData): ValOf {
 
 /** Margin notes from board-data.json, placed on the replay hour they were first seen. */
 export function notesAppOne(data: BoardData): NoteEntry[] {
-  const t0 = Date.parse(REPLAY_START);
-  return (data.notes ?? []).map((n) => {
-    const at = new Date(n.at);
-    const hh = String(at.getUTCHours()).padStart(2, '0');
-    const mm = String(at.getUTCMinutes()).padStart(2, '0');
-    const month = at.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-    return {
-      p: Math.max(0, Math.floor((at.getTime() - t0) / 3_600_000)),
-      nodeId: n.node,
-      text: `${n.text} (${n.source})`,
-      ...(n.kind === 'press'
-        ? { pressTime: `${month} ${at.getUTCDate().toString()} ${hh}:${mm}` }
-        : {}),
-    };
-  });
+  const t0 = Date.parse(data.replay?.hours[0]?.hour ?? REPLAY_START);
+  return (data.notes ?? []).map((n) => ({
+    p: Math.max(0, Math.floor((Date.parse(n.at) - t0) / 3_600_000)),
+    nodeId: n.node,
+    text: `${n.text} (${n.source})`,
+    ...(n.kind === 'press' ? { pressTime: formatInstant(n.at) } : {}),
+  }));
+}
+
+/** Numeric fire line in USD from a rule such as "fired at >= $10k". */
+function fireLineUsd(rule: string | undefined): number | undefined {
+  const m = rule === undefined ? null : /fired at >= \$([\d.,]+)(k?)/i.exec(rule);
+  if (m?.[1] === undefined) return undefined;
+  return Number(m[1].replace(/,/g, '')) * (m[2] === '' ? 1 : 1000);
+}
+
+/** Strip-chart history for a node, straight from the replay in board-data.json. */
+export function seriesAppOne(data: BoardData): (id: string) => StripSeries | undefined {
+  const hours = data.replay?.hours ?? [];
+  const lead: StripSeries = {
+    tells: hours.map((h) => h.fused),
+    market: hours.map((h) => h.market),
+  };
+  const line = fireLineUsd(data.tells['fresh-wallets']?.rule);
+  const log = (usd: number): number => Math.log10(1 + usd) / 6;
+  const wallets: StripSeries | undefined =
+    line === undefined
+      ? undefined
+      : {
+          tells: hours.map((h) => log(h.fresh_wallet_usd_72h)),
+          market: hours.map(() => log(line)),
+          yMax: 1,
+        };
+  return (id) => {
+    if (id === 'iran') return lead;
+    if (id === 'iran.wallets' || id === 'iran.wallets.poly') return wallets;
+    return undefined;
+  };
+}
+
+const fix3 = (x: number): string => x.toFixed(3);
+const signed3 = (x: number): string => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(3)}`;
+
+/** Record line for a full-tier cell. Every figure comes from board-data.json. */
+export function recordsAppOne(data: BoardData): (id: string) => string {
+  const { M0, M2W } = data.scoreTable.scores;
+  return (id) => {
+    if (id === 'iran') {
+      return `Brier ${fix3(M2W.brier)} board · ${fix3(M0.brier)} market · n = ${data.walkForward.markets.length.toString()} settled markets`;
+    }
+    const tell = data.tells[TELL_OF[id.split('.').slice(0, 2).join('.')] ?? ''];
+    if (tell === undefined) return '';
+    const verdict = VERDICT_LABEL[tell.verdict];
+    if (tell.verdict === 'killed') {
+      const n = (tell.hits ?? 0) + (tell.misses ?? 0) + (tell.falseAlarms ?? 0);
+      const d = tell.deltaBrier?.[0];
+      return `${verdict} · adds no skill at 1 week${d === undefined ? '' : ` (ΔBrier ${signed3(d)})`} · n = ${n.toString()}`;
+    }
+    return `${verdict} · ${tell.rule ?? tell.why ?? 'no history to grade'}`;
+  };
 }

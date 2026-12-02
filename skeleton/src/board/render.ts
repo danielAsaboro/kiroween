@@ -1,5 +1,12 @@
 import type { CellNode, RenderOptions, Tier } from './types.js';
 
+function span(className: string, text: string): HTMLSpanElement {
+  const e = document.createElement('span');
+  e.className = className;
+  e.textContent = text;
+  return e;
+}
+
 /**
  * Build a single board cell for `node` at `tier` and append it to `container`.
  *
@@ -7,6 +14,8 @@ import type { CellNode, RenderOptions, Tier } from './types.js';
  * - All DOM built with createElement + textContent; no innerHTML.
  * - Numbers must arrive pre-populated in `node.slots`; this function
  *   never calls loadBoardData.
+ * - Tier anatomy: full = title, three slots, strip, record; card = title,
+ *   strip, one value and the state; chip = name and state; dot; tile.
  * - Returns the appended HTMLElement.
  */
 export function renderCell(
@@ -15,9 +24,6 @@ export function renderCell(
   container: Element,
   opts?: RenderOptions,
 ): HTMLElement {
-  // opts is reserved for future use (animation flags, device-pixel-ratio, etc.)
-  void opts;
-
   const cell = document.createElement('div');
   cell.className = 'cell';
   cell.dataset['tier'] = tier;
@@ -28,6 +34,7 @@ export function renderCell(
   if (node.slots.lit) cell.classList.add('cell--lit');
   if (node.weight === 0 && !node.focused) cell.classList.add('cell--dim');
   if (node.focused) cell.classList.add('cell--focused');
+  if (opts?.lg === true && tier === 'full') cell.classList.add('cell--lg');
 
   if (tier === 'tile') {
     container.appendChild(cell);
@@ -44,106 +51,83 @@ export function renderCell(
 
   // tier is now narrowed to 'full' | 'card' | 'chip'
   const hd = document.createElement('div');
-  hd.className = 'cell-hd';
-
-  // Headline — omitted for page kind (front page has no header of its own)
-  if (node.kind !== 'page') {
-    const title = document.createElement('div');
-    title.className = 'cell-title';
-    title.textContent = node.name;
-    hd.appendChild(title);
-  }
+  hd.className = `cell-hd cell-hd--${tier}`;
+  if (opts !== undefined && opts.headerH > 0) hd.style.height = `${opts.headerH.toFixed(1)}px`;
+  const serif = node.kind === 'question' || node.kind === 'section' || node.kind === 'page';
 
   if (tier === 'chip') {
-    // Chip: name + primary state value side-by-side
-    const chipr = document.createElement('div');
-    chipr.className = 'cell-chip-row';
-    const nm = document.createElement('span');
-    nm.className = 'cell-chip-name';
-    nm.textContent = node.name;
-    chipr.appendChild(nm);
-    const cv = document.createElement('span');
-    cv.className = 'cell-chip-value';
-    cv.textContent = node.slots.valueC;
-    chipr.appendChild(cv);
-    hd.appendChild(chipr);
+    const mode = opts?.chipMode ?? 'row';
+    const row = document.createElement('div');
+    row.className = `cell-chip-row cell-chip-row--${mode}`;
+    row.appendChild(span('cell-chip-name', node.name));
+    if (mode !== 'name') row.appendChild(span('cell-chip-value', node.slots.valueC));
+    hd.appendChild(row);
     cell.appendChild(hd);
     container.appendChild(cell);
     return cell;
   }
 
-  // tier is now narrowed to 'full' | 'card'
-  // Three slots
+  // Headline — omitted for page kind (front page has no header of its own)
+  if (node.kind !== 'page') {
+    const title = document.createElement('div');
+    title.className = `cell-title ${serif ? 'cell-title--q' : 'cell-title--nm'}`;
+    title.textContent = node.headline ?? node.name;
+    hd.appendChild(title);
+  }
+
   const slotsEl = document.createElement('div');
   slotsEl.className = 'cell-slots';
 
-  interface SlotDef {
-    label: string;
-    value: string;
-    deltaDir: 1 | 0 | -1 | undefined;
-    deltaText: string | undefined;
-    lit: boolean;
+  if (tier === 'card') {
+    // Card: one primary value and the state, under the strip.
+    slotsEl.classList.add('cell-slots--card');
+    const primary = serif ? node.slots.valueB : node.slots.valueA;
+    const state = node.slots.valueC;
+    const p = span('cell-slot-value', primary);
+    const s = span('cell-slot-value cell-slot-value--state', state);
+    if (node.slots.lit) s.classList.add('cell-slot--lit');
+    slotsEl.append(p, s);
+
+    const strip = document.createElement('div');
+    strip.className = 'cell-strip';
+    strip.appendChild(document.createElement('canvas'));
+    hd.append(strip, slotsEl);
+    cell.appendChild(hd);
+    container.appendChild(cell);
+    return cell;
   }
 
-  const slotDefs: SlotDef[] = [
-    {
-      label: node.slots.labelA,
-      value: node.slots.valueA,
-      deltaDir: node.slots.deltaA?.direction,
-      deltaText: node.slots.deltaA?.display,
-      lit: false,
-    },
-    {
-      label: node.slots.labelB,
-      value: node.slots.valueB,
-      deltaDir: node.slots.deltaB?.direction,
-      deltaText: node.slots.deltaB?.display,
-      lit: false,
-    },
-    {
-      label: node.slots.labelC,
-      value: node.slots.valueC,
-      deltaDir: undefined,
-      deltaText: undefined,
-      lit: node.slots.lit,
-    },
+  // Full: three labelled slots, strip, record line.
+  const defs = [
+    { label: node.slots.labelA, value: node.slots.valueA, delta: node.slots.deltaA, lit: false },
+    { label: node.slots.labelB, value: node.slots.valueB, delta: node.slots.deltaB, lit: false },
+    { label: node.slots.labelC, value: node.slots.valueC, delta: undefined, lit: node.slots.lit },
   ];
-
-  for (const s of slotDefs) {
+  for (const s of defs) {
     const slot = document.createElement('span');
     slot.className = 'cell-slot';
     if (s.lit) slot.classList.add('cell-slot--lit');
-
-    const lbl = document.createElement('span');
-    lbl.className = 'cell-slot-label';
-    lbl.textContent = s.label;
-    slot.appendChild(lbl);
-
-    const val = document.createElement('span');
-    val.className = 'cell-slot-value';
-    val.textContent = s.value;
+    slot.appendChild(span('cell-slot-label', s.label));
+    const val = span('cell-slot-value', s.value);
     slot.appendChild(val);
-
-    if (s.deltaDir !== undefined && s.deltaDir !== 0 && s.deltaText !== undefined) {
-      const dl = document.createElement('span');
-      dl.className = 'cell-slot-delta' + (s.deltaDir > 0 ? ' cell-slot-delta--up' : '');
-      dl.textContent = s.deltaText;
-      slot.appendChild(dl);
+    if (s.delta !== undefined && s.delta.direction !== 0) {
+      slot.appendChild(
+        span(
+          'cell-slot-delta' + (s.delta.direction > 0 ? ' cell-slot-delta--up' : ''),
+          s.delta.display,
+        ),
+      );
     }
-
     slotsEl.appendChild(slot);
   }
   hd.appendChild(slotsEl);
 
-  // Dot strip — canvas placeholder; actual drawing done by the caller
   const strip = document.createElement('div');
   strip.className = 'cell-strip';
-  const canvas = document.createElement('canvas');
-  strip.appendChild(canvas);
+  strip.appendChild(document.createElement('canvas'));
   hd.appendChild(strip);
 
-  // Record line — Full tier only
-  if (tier === 'full') {
+  if (node.recordLine !== '') {
     const rec = document.createElement('p');
     rec.className = 'cell-record';
     rec.textContent = node.recordLine;

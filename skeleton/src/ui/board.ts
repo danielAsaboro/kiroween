@@ -8,7 +8,9 @@
  * hydrating those.
  */
 import { easeCubicOut } from './ease.js';
-import { buildZoomInterp, animDuration, frameOf, interpolateCamera } from './camera.js';
+import { buildZoomInterp, animDuration, frameOf, interpolateCamera, screenRect } from './camera.js';
+import type { ScreenRect } from './camera.js';
+import { formatWhen } from './when.js';
 import { indexRows, indexState } from './index-state.js';
 import { islandState } from './island.js';
 import { filterNotes } from './notes.js';
@@ -58,8 +60,17 @@ export interface BoardOptions {
    * Island can never claim a settlement.
    */
   maxPlayhead?: number;
-  /** Called after every repaint so the assembler can refresh cell text. */
+  /** Called before every repaint so the assembler can mark cells for a redraw. */
   onUpdate?: (playhead: number) => void;
+  /**
+   * Called for each visible cell after the camera has sized it, so the
+   * assembler can choose the cell's tier from its on-screen size.
+   */
+  onPlace?: (node: LayoutRect, screen: ScreenRect, frameId: string) => void;
+  /** Called when replay starts or stops. */
+  onPlayState?: (playing: boolean) => void;
+  /** ISO time of replay hour 0. Notes show their hour as a UTC date and hour. */
+  replayStart?: string;
 }
 
 /** Build the ancestor id set for a given layout rect (root-down, excluding self). */
@@ -189,6 +200,7 @@ export class BoardUI {
       return;
     }
     if (this.playhead >= this._max()) this.setPlayhead(0);
+    this.opts.onPlayState?.(true);
     this.timer = window.setInterval(() => {
       if (this.playhead >= this._max()) {
         this._stopReplay();
@@ -196,6 +208,16 @@ export class BoardUI {
       }
       this.setPlayhead(this.playhead + 1);
     }, tickInterval(this.speed));
+  }
+
+  /** Repaint after the board's size changed. */
+  refresh(): void {
+    this._scheduleUpdate();
+  }
+
+  /** Stop a running replay. */
+  pause(): void {
+    this._stopReplay();
   }
 
   step(dir: 1 | -1): void {
@@ -229,7 +251,9 @@ export class BoardUI {
 
   private _stopReplay(): void {
     clearInterval(this.timer);
+    const was = this.timer !== 0;
     this.timer = 0;
+    if (was) this.opts.onPlayState?.(false);
   }
 
   private _scheduleUpdate(): void {
@@ -240,27 +264,24 @@ export class BoardUI {
   }
 
   private _update(): void {
+    this.opts.onUpdate?.(this.playhead);
     this._render();
     this._paintIndex();
     this._paintIsland();
     this._paintNotes();
     this._paintCrumbs();
-    this.opts.onUpdate?.(this.playhead);
   }
 
   private _render(): void {
-    const { viewport, layout } = this.opts;
+    const { viewport, layout, onPlace } = this.opts;
     const vw = viewport.clientWidth;
     const vh = viewport.clientHeight;
-    const { cx, cy, width, aspect } = this.currentView;
-    const kx = vw / width;
-    const ky = vh / (width * aspect * 1.02);
+    const view = this.currentView;
+    const frameId = this.frameId;
 
     function place(node: LayoutRect): void {
-      const sx = (node.x0 - cx) * kx + vw / 2;
-      const sy = (node.y0 - cy) * ky + vh / 2;
-      const sw = (node.x1 - node.x0) * kx;
-      const sh = (node.y1 - node.y0) * ky;
+      const r = screenRect(node, view, vw, vh);
+      const { sx, sy, sw, sh } = r;
       const el = viewport.querySelector<HTMLElement>(`[data-id="${CSS.escape(node.id)}"]`);
       if (el !== null) {
         const hidden = sw < 2.5 || sh < 2.5 || sx > vw || sy > vh || sx + sw < 0 || sy + sh < 0;
@@ -269,6 +290,7 @@ export class BoardUI {
           el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`;
           el.style.width = `${sw.toFixed(1)}px`;
           el.style.height = `${sh.toFixed(1)}px`;
+          onPlace?.(node, r, frameId);
         }
       }
       for (const child of node.children) place(child);
@@ -408,8 +430,14 @@ export class BoardUI {
       k.className = 'k';
       ts.appendChild(k);
       const when = document.createElement('span');
-      when.textContent = note.pressTime ?? `Hour ${note.p}`;
+      const { replayStart } = this.opts;
+      when.textContent =
+        note.pressTime ?? (replayStart !== undefined ? formatWhen(note.p, replayStart) : '');
       ts.appendChild(when);
+      const at = document.createElement('span');
+      at.className = 'at';
+      at.textContent = this._findTreeNode(note.nodeId)?.name ?? note.nodeId;
+      ts.appendChild(at);
       btn.appendChild(ts);
 
       const p = document.createElement('p');
@@ -483,7 +511,7 @@ export class BoardUI {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset['rowId'] = row.id;
-      if (row.kind === 'section') btn.className = 'sect';
+      btn.className = row.kind === 'section' ? 'sect' : 'sub';
       const lbl = document.createElement('span');
       lbl.className = 'lbl';
       lbl.textContent = row.name;
@@ -529,10 +557,11 @@ export class BoardUI {
   private _bindKeys(): void {
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const inInput = (e.target as Element).closest('input, textarea') !== null;
+      const target = e.target instanceof Element ? e.target : null;
+      const inInput = target?.closest('input, textarea') !== null && target !== null;
       if (inInput) return;
 
-      if (e.key === ' ' && (e.target as Element).closest('button, [role=button]') === null) {
+      if (e.key === ' ' && target?.closest('button, [role=button]') == null) {
         e.preventDefault();
         this.play();
       } else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowRight') {

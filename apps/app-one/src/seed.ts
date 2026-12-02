@@ -21,7 +21,8 @@ function source(
 }
 
 /** Topic tree for the Geopolitics board. Interest values only size the cells. */
-export function buildAppOneTree(): BoardNode {
+/** `leadQuestion` is the lead market's full text (from board-data.json). */
+export function buildAppOneTree(leadQuestion?: string): BoardNode {
   const iranLeaf = nodeInterest({
     questionGraded: true,
     sourceGraded: false,
@@ -50,6 +51,7 @@ export function buildAppOneTree(): BoardNode {
             id: 'iran',
             kind: 'question',
             name: 'US strikes Iran',
+            ...(leadQuestion !== undefined ? { headline: leadQuestion } : {}),
             v: 0,
             children: [
               source('iran', 'wallets', 'Fresh wallets', 'poly', 'Polymarket', iranLeaf),

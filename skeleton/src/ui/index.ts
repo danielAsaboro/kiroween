@@ -1,6 +1,8 @@
 // Public API for the board UI kit
 export { layoutTree, nodeInterest, WORLD_W, WORLD_H } from './layout.js';
-export { frameOf, interpolateCamera, animDuration, buildZoomInterp } from './camera.js';
+export { frameOf, interpolateCamera, animDuration, buildZoomInterp, screenRect } from './camera.js';
+export type { ScreenRect } from './camera.js';
+export { formatWhen, formatInstant } from './when.js';
 export { indexRows, indexState } from './index-state.js';
 export { islandState } from './island.js';
 export { filterNotes } from './notes.js';
@@ -23,3 +25,4 @@ export type {
 export type { ReplaySpeed } from './replay.js';
 export type { BoardOptions } from './board.js';
 export type { MountOptions, ValOf } from './mount.js';
+export type { StripSeries } from '../board/strip.js';

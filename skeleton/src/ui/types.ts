@@ -7,6 +7,8 @@ export interface BoardNode {
   id: string;
   kind: NodeKind;
   name: string;
+  /** Longer title for full and card cells (a question's full text). Defaults to `name`. */
+  headline?: string;
   /** Interest value computed by the caller before layout. */
   v: number;
   children?: BoardNode[];

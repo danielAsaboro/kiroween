@@ -11,3 +11,9 @@ if (typeof window !== 'undefined') {
   g.CSS ??= {};
   g.CSS.escape ??= (s: string) => s.replace(/[^\w-]/g, (c) => `\\${c}`);
 }
+
+// jsdom has no canvas: make getContext quiet instead of logging "not implemented".
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = (() =>
+    null) as unknown as HTMLCanvasElement['getContext'];
+}

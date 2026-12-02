@@ -63,3 +63,16 @@ Re-export public API.
 ## Task 12 — Green CI
 
 `pnpm test`, `pnpm lint`, `pnpm typecheck` all pass. Report counts.
+
+## Fidelity pass (against hackathon/omens-board.html)
+
+- [x] F1 — Cell tier comes from the cell's on-screen size after the camera. `board/fit.ts` (`chooseTier`, `chipMode`, `wrapLines`) runs the text-fit check with an injected measurer; `BoardUI` reports every visible cell through `onPlace` using the pure `screenRect`. A tier that would clip text drops to a smaller one (full → card → chip → name only → dot). The dot needs a 14 px header, so a section with no header strip stays a tile.
+- [x] F2 — Full and card cells draw the strip chart (`board/strip.ts`): market line off-white, tells amber, gap band, strip window shaded, playhead. Only hours up to the playhead are drawn. Large leaves (full tier, at least 560 × 420 px) get the `lg` treatment.
+- [x] F3 — The front page has no header and no padding frame. `layoutTree` gives the front page and sections no outer padding, `frameOf` frames the front page at exactly 1× (other frames keep 1.02×), and the camera's vertical scale no longer adds a second 1.02. Deviation from the original design note "paddingOuter = 0.025 × min(w, h)": that now applies from depth 2 down.
+- [x] F4 — Replay bar: amber play/pause, step, scrubber with a tick per note, 1× 5× 20× control, time as "Feb 27, 06:00 UTC" and "Settled" at the end (`ui/when.ts`).
+- [x] F5 — Top bar: breadcrumb, Island in the centre, strip window control (12 h, 33 h, 3 d, Week), Out with Esc (hidden at the front page).
+- [x] F6 — Notes margin: All / Press / Your AI filter on top; each note shows its time and the node it belongs to.
+- [x] F7 — Index: the framed row has the amber rule; section rows are bold.
+- [x] F8 — Tests: `when.test.ts`, `fit.test.ts`, `strip.test.ts`, `fidelity.test.ts` (screen projection, no padding frame, tiers after camera, chrome).
+
+Cell content stays on the existing `renderCell` class names; the card tier now shows one value and the state (as the board-cell spec says) inside `.cell-slots--card`.

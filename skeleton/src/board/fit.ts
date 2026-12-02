@@ -1,0 +1,139 @@
+/**
+ * Text-fit check for the cell tier system.
+ *
+ * A tier is used only when all its text fits whole. `chooseTier` runs the
+ * check against the cell's on-screen size (after the camera) and drops to a
+ * smaller tier when text would be clipped. Pure: the text measurer is passed
+ * in, so tests can supply a fixed-width one.
+ */
+import { tierOf } from './tier.js';
+import type { Tier } from './types.js';
+
+/** Width in px of `text` set in CSS font shorthand `font`. */
+export type Measure = (text: string, font: string) => number;
+
+export type ChipMode = 'row' | 'stack' | 'name';
+
+/** What a cell would print. Strings only; the numbers come from the caller. */
+export interface FitContent {
+  /** Question-style headline (heavier, tighter) rather than a source name. */
+  serif: boolean;
+  /** Full/card title. */
+  headline: string;
+  /** Chip label. */
+  name: string;
+  /** Card primary value (Market for questions, Reading otherwise). */
+  primary: string;
+  /** The three full-tier slot values. */
+  a: string;
+  b: string;
+  c: string;
+  /** Record line (full tier). */
+  rec: string;
+}
+
+const SYS = ' system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+
+/** Fonts and line heights. Must match the CSS in shell-css.ts. */
+export const FONTS = {
+  fullQ: { font: `600 22px${SYS}`, line: 26.4 },
+  fullNm: { font: `600 19px${SYS}`, line: 23.8 },
+  cardQ: { font: `600 14px${SYS}`, line: 18.2 },
+  cardNm: { font: `600 13.5px${SYS}`, line: 17.6 },
+  small: `500 12px${SYS}`,
+  rec: `12px${SYS}`,
+  num: `600 20px${SYS}`,
+  chip: `600 12.5px${SYS}`,
+} as const;
+
+/** Greedy word wrap. Returns 99 when a single word is wider than `width`. */
+export function wrapLines(text: string, font: string, width: number, measure: Measure): number {
+  let lines = 1;
+  let x = 0;
+  const space = measure(' ', font);
+  for (const word of text.split(' ')) {
+    const w = measure(word, font);
+    if (w > width) return 99;
+    if (x > 0 && x + space + w > width) {
+      lines++;
+      x = w;
+    } else {
+      x += (x > 0 ? space : 0) + w;
+    }
+  }
+  return lines;
+}
+
+/** How a chip lays out its name and state, or null when even the name is clipped. */
+export function chipMode(c: FitContent, sw: number, hh: number, measure: Measure): ChipMode | null {
+  const n = 24 + measure(c.name, FONTS.chip);
+  const v = 24 + measure(c.c, FONTS.small);
+  if (n + v - 16 <= sw) return 'row';
+  if (hh >= 44 && n <= sw && v <= sw) return 'stack';
+  if (n <= sw) return 'name';
+  return null;
+}
+
+/** True when `tier`'s text fits whole in a header of sw × hh px. */
+export function fitsTier(
+  tier: Tier,
+  c: FitContent,
+  sw: number,
+  hh: number,
+  measure: Measure,
+): boolean {
+  if (tier === 'chip') return chipMode(c, sw, hh, measure) !== null;
+  if (tier !== 'full' && tier !== 'card') return true;
+  const f =
+    tier === 'full' ? (c.serif ? FONTS.fullQ : FONTS.fullNm) : c.serif ? FONTS.cardQ : FONTS.cardNm;
+  if (tier === 'card') {
+    const iw = sw - 24;
+    const n = wrapLines(c.headline, f.font, iw, measure);
+    return (
+      n <= 2 &&
+      hh >= 70 + n * f.line &&
+      measure(c.primary, FONTS.small) + 8 + measure(c.c, FONTS.small) <= iw
+    );
+  }
+  const iw = sw - 48;
+  const n = wrapLines(c.headline, f.font, iw, measure);
+  const rl = c.rec === '' ? 0 : wrapLines(c.rec, FONTS.rec, iw, measure);
+  return (
+    n <= 2 &&
+    rl < 99 &&
+    hh >= 146 + n * f.line + rl * 18 &&
+    measure(c.a, FONTS.num) + measure(c.b, FONTS.num) + measure(c.c, FONTS.num) + 56 <= iw
+  );
+}
+
+export interface TierChoice {
+  tier: Tier;
+  chipMode?: ChipMode;
+  /** Large-leaf treatment. */
+  lg: boolean;
+}
+
+/**
+ * Pick the tier for a cell from its screen size after the camera.
+ *
+ * @param sw  Screen width of the cell.
+ * @param hh  Screen height of the header (the whole cell for a leaf).
+ * @param leaf  The cell has no children.
+ */
+export function chooseTier(
+  sw: number,
+  hh: number,
+  content: FitContent,
+  measure: Measure,
+  leaf: boolean,
+): TierChoice {
+  const tier = tierOf(sw, hh, (t) => fitsTier(t, content, sw, hh, measure));
+  if (tier === 'tile') {
+    return sw >= 14 && hh >= 14 ? { tier: 'dot', lg: false } : { tier, lg: false };
+  }
+  if (tier === 'chip') {
+    const mode = chipMode(content, sw, hh, measure);
+    return mode === null ? { tier: 'dot', lg: false } : { tier, chipMode: mode, lg: false };
+  }
+  return { tier, lg: tier === 'full' && leaf && sw >= 560 && hh >= 420 };
+}

@@ -62,11 +62,13 @@ export function layoutTree(root: BoardNode): LayoutRect {
     })
     .paddingOuter((d) => {
       const dn = d as D3Node;
+      // The front page and its sections have no frame: cells run edge to edge.
+      if (dn.depth <= 1) return 0;
       return Math.min(dn.x1 - dn.x0, dn.y1 - dn.y0) * 0.025;
     })
     .paddingTop((d) => {
       const dn = d as D3Node;
-      if (dn.depth === 0) return Math.min(dn.x1 - dn.x0, dn.y1 - dn.y0) * 0.025;
+      if (dn.depth === 0) return 0;
       return (dn.y1 - dn.y0) * paddingTopFactor(dn.data.kind);
     });
 
