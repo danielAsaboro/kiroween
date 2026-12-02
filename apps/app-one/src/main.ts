@@ -22,6 +22,7 @@ const cardFiles = import.meta.glob<unknown>('../../../fixtures/omens/cards/*.jso
 export function mountAppOne(
   root: HTMLElement,
   forward: ForwardSource = new ForwardFeed(),
+  now?: () => number,
 ): BoardUI {
   const data = parseBoardData(boardData);
   return mountBoard({
@@ -31,6 +32,7 @@ export function mountAppOne(
     notes: notesAppOne(data),
     leadId: 'iran',
     forward,
+    ...(now !== undefined ? { now } : {}),
     valOf: hydrateAppOne(data),
     ...(data.replay?.hours[0] !== undefined ? { replayStart: data.replay.hours[0].hour } : {}),
     seriesOf: seriesAppOne(data),

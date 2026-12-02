@@ -33,6 +33,12 @@ No class market settles before Dec 4, so the settled count is 0 until then. Afte
 
 A head on Nostr shows only when a chain head was **published**, not when readings were **logged**. The logger kept logging until 2026-11-28 16:49 UTC while the publisher stopped at 2026-11-27 04:11 UTC (deviation 18, not back-filled), and a relay refusing a post can skip an hour. The panel shows the stops and does not hide them. Wherever two consecutive heads are more than 3 hours apart, a row `Gap · <from> → <to> · no head published` sits between them. A single missed hourly post (2 hours between heads) is not a gap. The times come from the heads themselves; nothing is typed in.
 
+If the newest head is more than 3 hours older than now, the same row sits at the top as `Gap · <newest head> → now · no head published`, so a stalled publisher is never hidden, whichever relays answered.
+
+## R2b A relay that drops comes back
+
+Browsers sometimes fail a relay connection (error, close 1006, no open). One failed attempt must not cost the page that relay: the feed reconnects a dropped relay with a growing wait (1, 2, 4, 8, 15, then 30 s), starts the wait over once the relay talks again, ignores events from a socket it has replaced, and stops retrying when the feed is stopped.
+
 ## R3 Unreachable relays
 
 If no relay has answered (an event or an end-of-stored-events message) within 8 s, the panel shows **Relays unreachable**. The replay, the board and every other panel keep working. If a relay answers later, the message clears.

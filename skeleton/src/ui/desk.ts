@@ -55,6 +55,8 @@ export interface DeskContext {
   cards?: TellCard[];
   /** One plain line on the scorecard of a board with no scored markets (for example "12 settled · floor 30"). */
   ungradedNote?: string;
+  /** Clock in ms, for the Forward tab. Defaults to Date.now. */
+  now?: () => number;
   /** The forward test feed. It starts when the Forward tab is first opened. */
   forward?: ForwardSource;
   getPlayhead: () => number;
@@ -791,6 +793,7 @@ export function createDesk(ctx: DeskContext): Desk {
   }
 
   // Forward test
+  const now = ctx.now ?? ((): number => Date.now());
   let forwardStarted = false;
   function startForward(): void {
     if (forwardStarted || ctx.forward === undefined) return;
@@ -802,7 +805,7 @@ export function createDesk(ctx: DeskContext): Desk {
     if (tab !== 'forward') return;
     chq.textContent = 'Forward test';
     clear(pForward);
-    pForward.appendChild(h('p', 'fwd-status', forwardStatusLine({ now: Date.now() })));
+    pForward.appendChild(h('p', 'fwd-status', forwardStatusLine({ now: now() })));
     const feed = ctx.forward;
     if (feed === undefined) {
       pForward.appendChild(h('p', 'quiet', 'Not available on this board.'));
@@ -837,7 +840,7 @@ export function createDesk(ctx: DeskContext): Desk {
     const thead = h('thead');
     thead.appendChild(hd);
     const tbody = h('tbody');
-    for (const row of rowsWithGaps(st.heads)) {
+    for (const row of rowsWithGaps(st.heads, { now: now() / 1000 })) {
       const tr = h('tr');
       if (row.kind === 'gap') {
         // The logger was not running: say so, from the head times themselves.

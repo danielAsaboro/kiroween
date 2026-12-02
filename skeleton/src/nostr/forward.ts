@@ -178,25 +178,36 @@ export type ForwardRow =
   | { kind: 'head'; head: ForwardHead }
   | {
       kind: 'gap';
-      /** Time of the older head, epoch seconds. */ from: number;
-      /** Time of the newer head. */ to: number;
+      /** Time of the older head, epoch seconds. */
+      from: number;
+      /** Time of the newer head, epoch seconds, or `'now'` for a publisher that has stalled. */
+      to: number | 'now';
     };
 
 /**
  * The heads, newest first, with a gap row wherever two consecutive heads are
- * more than three hours apart (a single missed hourly post is not a gap). Gaps are computed from the head times alone:
- * nothing is assumed about when the logger ran.
+ * more than three hours apart (a single missed hourly post is not a gap).
+ *
+ * With `now` (epoch seconds), a gap row also sits at the top when the newest
+ * head is more than three hours old: a stalled publisher is never hidden,
+ * whichever relays answered. Everything is computed from the head times and
+ * the clock; nothing is assumed about when the logger ran.
  */
 export function rowsWithGaps(
   heads: readonly ForwardHead[],
-  afterSeconds: number = GAP_AFTER_SECONDS,
+  opts: { now?: number; afterSeconds?: number } = {},
 ): ForwardRow[] {
+  const after = opts.afterSeconds ?? GAP_AFTER_SECONDS;
   const sorted = [...heads].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
   const out: ForwardRow[] = [];
+  const newest = sorted[0];
+  if (opts.now !== undefined && newest !== undefined && opts.now - newest.createdAt > after) {
+    out.push({ kind: 'gap', from: newest.createdAt, to: 'now' });
+  }
   sorted.forEach((head, i) => {
     out.push({ kind: 'head', head });
     const older = sorted[i + 1];
-    if (older !== undefined && head.createdAt - older.createdAt > afterSeconds) {
+    if (older !== undefined && head.createdAt - older.createdAt > after) {
       out.push({ kind: 'gap', from: older.createdAt, to: head.createdAt });
     }
   });
@@ -204,12 +215,12 @@ export function rowsWithGaps(
 }
 
 /**
- * "Gap · Nov 27, 04:11 UTC → Dec 2, 06:08 UTC · no head published".
+ * "Gap · Nov 27, 04:11 UTC → Dec 2, 06:08 UTC · no head published", or "→ now".
  * A head shows when a chain head was published, not when readings were logged.
  */
-export function gapLabel(from: number, to: number): string {
+export function gapLabel(from: number, to: number | 'now'): string {
   const at = (t: number): string => formatInstant(new Date(t * 1000).toISOString());
-  return `Gap · ${at(from)} → ${at(to)} · no head published`;
+  return `Gap · ${at(from)} → ${to === 'now' ? 'now' : at(to)} · no head published`;
 }
 
 // ── live feed ──────────────────────────────────────────────────────────────
@@ -247,6 +258,9 @@ export interface ForwardSource {
   subscribe(fn: (s: ForwardState) => void): () => void;
 }
 
+/** Wait before reconnecting a relay that dropped, by attempt. The last value repeats. */
+export const RECONNECT_MS: readonly number[] = [1000, 2000, 4000, 8000, 15000, 30000];
+
 export interface ForwardFeedOptions {
   pubkey?: string;
   relays?: readonly string[];
@@ -266,7 +280,10 @@ export class ForwardFeed implements ForwardSource {
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
   private readonly clearTimer: (t: unknown) => void;
   private readonly subs = new Set<(s: ForwardState) => void>();
-  private sockets: SocketLike[] = [];
+  /** The live socket for each relay. A stale socket's events are ignored. */
+  private sockets = new Map<string, SocketLike>();
+  private retry = new Map<string, unknown>();
+  private attempts = new Map<string, number>();
   private timer: unknown = undefined;
   private started = false;
   private current: ForwardState;
@@ -310,14 +327,16 @@ export class ForwardFeed implements ForwardSource {
   stop(): void {
     this.started = false;
     this.clearTimer(this.timer);
-    for (const s of this.sockets) {
+    for (const t of this.retry.values()) this.clearTimer(t);
+    this.retry.clear();
+    for (const s of this.sockets.values()) {
       try {
         s.close();
       } catch {
         // already closed
       }
     }
-    this.sockets = [];
+    this.sockets.clear();
   }
 
   private set(patch: Partial<ForwardState>): void {
@@ -330,30 +349,57 @@ export class ForwardFeed implements ForwardSource {
   }
 
   private connect(url: string): void {
+    this.retry.delete(url);
     let sock: SocketLike;
     try {
       sock = this.socketFor(url);
     } catch {
-      this.setRelay(url, 'closed');
+      this.lost(url);
       return;
     }
-    this.sockets.push(sock);
+    this.sockets.set(url, sock);
     sock.onopen = () => {
+      if (this.sockets.get(url) !== sock) return;
       this.setRelay(url, 'open');
       sock.send(
         JSON.stringify(['REQ', this.subId, { kinds: [1], authors: [this.pubkey], limit: 50 }]),
       );
     };
     sock.onmessage = (m) => {
-      if (typeof m.data !== 'string') return;
+      if (this.sockets.get(url) !== sock || typeof m.data !== 'string') return;
+      // The relay is talking: the next drop starts the back-off again.
+      this.attempts.set(url, 0);
       this.onMessage(url, m.data);
     };
     sock.onerror = () => {
-      this.setRelay(url, 'closed');
+      this.lost(url, sock);
     };
     sock.onclose = () => {
-      this.setRelay(url, 'closed');
+      this.lost(url, sock);
     };
+  }
+
+  /**
+   * A relay dropped or refused the connection (browsers do this now and then).
+   * Mark it closed and try again with a growing wait, so one failed attempt
+   * does not cost the page a relay for its whole life.
+   */
+  private lost(url: string, sock?: SocketLike): void {
+    if (sock !== undefined && this.sockets.get(url) !== sock) return;
+    this.setRelay(url, 'closed');
+    if (!this.started || this.retry.has(url)) return;
+    const n = this.attempts.get(url) ?? 0;
+    this.attempts.set(url, n + 1);
+    const wait = RECONNECT_MS[Math.min(n, RECONNECT_MS.length - 1)] ?? 30000;
+    this.retry.set(
+      url,
+      this.setTimer(() => {
+        this.retry.delete(url);
+        if (!this.started) return;
+        this.setRelay(url, 'connecting');
+        this.connect(url);
+      }, wait),
+    );
   }
 
   private onMessage(url: string, raw: string): void {

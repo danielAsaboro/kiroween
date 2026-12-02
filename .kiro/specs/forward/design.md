@@ -18,7 +18,8 @@ Pure:
 - On open it sends `["REQ", sub, {kinds:[1], authors:[pubkey], limit:50}]`. The subscription stays open, so new heads arrive live.
 - Messages are parsed, verified and merged; subscribers get the new `ForwardState`.
 - An 8 s timer sets `unreachable` if no relay has sent an event or EOSE. A later answer clears it.
-- A relay that errors or closes is marked `closed`; the others carry on. No reconnect loop in this version.
+- A relay that errors or closes is marked `closed`; the others carry on. It is retried after `RECONNECT_MS` (1, 2, 4, 8, 15, 30 s, the last repeating); the wait restarts once the relay sends anything. Each relay has one live socket; events from a replaced socket are ignored; error plus close schedule a single retry.
+- `rowsWithGaps(heads, {now})` adds a top gap row (`to: 'now'`) when the newest head is more than 3 hours old.
 
 State: `{ heads, relays: Record<url, 'connecting'|'open'|'closed'>, answered, unreachable }`.
 

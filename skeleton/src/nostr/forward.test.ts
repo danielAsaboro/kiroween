@@ -4,6 +4,7 @@ import {
   ForwardFeed,
   FORWARD_NPUB,
   FORWARD_RELAYS,
+  RECONNECT_MS,
   acceptEvent,
   decodeNpub,
   forwardStatusLine,
@@ -445,5 +446,188 @@ describe('gaps in the log', () => {
     expect(gapLabel(from, to)).not.toContain('not logged');
     const rows = rowsWithGaps([head('b', to), head('a', from)]);
     expect(rows[1]).toEqual({ kind: 'gap', from, to });
+  });
+});
+
+describe('a stalled publisher', () => {
+  const H = 3600;
+  const head = (id: string, t: number): ForwardHead => ({
+    id,
+    head: id.repeat(64).slice(0, 64),
+    createdAt: t,
+    relays: ['a'],
+  });
+  const NEWEST = Date.parse('2026-11-27T04:11:18Z') / 1000;
+  const NOW = Date.parse('2026-12-02T07:30:00Z') / 1000;
+
+  it('puts a gap row at the top when the newest head is more than three hours old', () => {
+    const rows = rowsWithGaps([head('b', NEWEST), head('a', NEWEST - H)], { now: NOW });
+    expect(rows[0]).toEqual({ kind: 'gap', from: NEWEST, to: 'now' });
+    expect(rows.map((r) => r.kind)).toEqual(['gap', 'head', 'head']);
+  });
+
+  it('labels it "→ now · no head published", from the newest head time', () => {
+    expect(gapLabel(NEWEST, 'now')).toBe('Gap · Nov 27, 04:11 UTC → now · no head published');
+  });
+
+  it('shows no top row while the publisher is current, up to exactly three hours', () => {
+    const rows = (age: number): string[] =>
+      rowsWithGaps([head('a', NOW - age)], { now: NOW }).map((r) => r.kind);
+    expect(rows(0)).toEqual(['head']);
+    expect(rows(H)).toEqual(['head']);
+    expect(rows(2 * H)).toEqual(['head']);
+    expect(rows(3 * H)).toEqual(['head']);
+    expect(rows(3 * H + 1)).toEqual(['gap', 'head']);
+  });
+
+  it('moves with the clock: the same heads are current at one time and stalled at another', () => {
+    const heads = [head('a', NEWEST)];
+    expect(rowsWithGaps(heads, { now: NEWEST + 2 * H })[0]?.kind).toBe('head');
+    expect(rowsWithGaps(heads, { now: NEWEST + 4 * H })[0]?.kind).toBe('gap');
+  });
+
+  it('adds nothing without a clock, and nothing for an empty list', () => {
+    expect(rowsWithGaps([head('a', NEWEST)]).map((r) => r.kind)).toEqual(['head']);
+    expect(rowsWithGaps([], { now: NOW })).toEqual([]);
+  });
+
+  it('keeps the inner gaps too: a stall after an earlier outage shows both', () => {
+    const rows = rowsWithGaps(
+      [head('c', NEWEST), head('b', NEWEST - 20 * H), head('a', NEWEST - 21 * H)],
+      { now: NOW },
+    );
+    expect(rows.map((r) => r.kind)).toEqual(['gap', 'head', 'gap', 'head', 'head']);
+    expect(rows[2]).toEqual({ kind: 'gap', from: NEWEST - 20 * H, to: NEWEST });
+  });
+});
+
+describe('ForwardFeed reconnects a relay that drops (a browser flake must not cost the page a relay)', () => {
+  let sockets: FakeSocket[];
+  const make = (): ForwardFeed =>
+    new ForwardFeed({
+      pubkey: sample.pubkey,
+      socket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+  const forUrl = (url: string): FakeSocket[] => sockets.filter((s) => s.url === url);
+  const DAMUS = 'wss://relay.damus.io';
+
+  beforeEach(() => {
+    sockets = [];
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('a connection that fails at first is retried and then serves its heads', () => {
+    const feed = make();
+    feed.start();
+    // Chrome: error, then close 1006, with no open.
+    const first = forUrl(DAMUS)[0] as FakeSocket;
+    first.onerror?.({});
+    first.onclose?.({});
+    expect(feed.state().relays[DAMUS]).toBe('closed');
+    expect(forUrl(DAMUS)).toHaveLength(1);
+    vi.advanceTimersByTime(RECONNECT_MS[0] ?? 0);
+    expect(forUrl(DAMUS)).toHaveLength(2);
+    expect(feed.state().relays[DAMUS]).toBe('connecting');
+    const second = forUrl(DAMUS)[1] as FakeSocket;
+    second.open();
+    expect(JSON.parse(second.sent[0] ?? '[]')[0]).toBe('REQ');
+    second.say(['EVENT', 'omens-forward', e0]);
+    second.say(['EOSE', 'omens-forward']);
+    expect(feed.state().relays[DAMUS]).toBe('open');
+    expect(feed.state().heads.map((h) => h.id)).toEqual([e0.id]);
+  });
+
+  it('error and close together schedule one retry, not two', () => {
+    const feed = make();
+    feed.start();
+    const s = forUrl(DAMUS)[0] as FakeSocket;
+    s.onerror?.({});
+    s.onclose?.({});
+    s.onclose?.({});
+    vi.advanceTimersByTime(60_000);
+    expect(forUrl(DAMUS).length).toBe(2);
+  });
+
+  it('waits longer after each failure and starts over once a relay talks', () => {
+    const feed = make();
+    feed.start();
+    const fail = (n: number): void => {
+      const s = forUrl(DAMUS)[n] as FakeSocket;
+      s.onclose?.({});
+    };
+    fail(0);
+    vi.advanceTimersByTime((RECONNECT_MS[0] ?? 0) - 1);
+    expect(forUrl(DAMUS)).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(forUrl(DAMUS)).toHaveLength(2);
+    fail(1);
+    vi.advanceTimersByTime((RECONNECT_MS[1] ?? 0) - 1);
+    expect(forUrl(DAMUS)).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(forUrl(DAMUS)).toHaveLength(3);
+    // The third connection answers, so the next drop waits the shortest time again.
+    const third = forUrl(DAMUS)[2] as FakeSocket;
+    third.open();
+    third.say(['EOSE', 'omens-forward']);
+    third.onclose?.({});
+    vi.advanceTimersByTime(RECONNECT_MS[0] ?? 0);
+    expect(forUrl(DAMUS)).toHaveLength(4);
+  });
+
+  it('ignores events from a socket it has replaced', () => {
+    const feed = make();
+    feed.start();
+    const old = forUrl(DAMUS)[0] as FakeSocket;
+    old.onclose?.({});
+    vi.advanceTimersByTime(RECONNECT_MS[0] ?? 0);
+    old.say(['EVENT', 'omens-forward', e0]);
+    old.onclose?.({});
+    expect(feed.state().heads).toEqual([]);
+    expect(forUrl(DAMUS)).toHaveLength(2);
+  });
+
+  it('the other relays keep serving while one retries', () => {
+    const feed = make();
+    feed.start();
+    forUrl(DAMUS)[0]?.onclose?.({});
+    const primal = forUrl('wss://relay.primal.net')[0] as FakeSocket;
+    primal.open();
+    primal.say(['EVENT', 'omens-forward', e1]);
+    expect(feed.state().heads.map((h) => h.relays)).toEqual([['wss://relay.primal.net']]);
+    expect(feed.state().unreachable).toBe(false);
+  });
+
+  it('stop cancels pending retries and closes sockets', () => {
+    const feed = make();
+    feed.start();
+    forUrl(DAMUS)[0]?.onclose?.({});
+    feed.stop();
+    vi.advanceTimersByTime(120_000);
+    expect(forUrl(DAMUS)).toHaveLength(1);
+  });
+
+  it('a socket that cannot be built is retried too', () => {
+    let calls = 0;
+    const feed = new ForwardFeed({
+      pubkey: sample.pubkey,
+      socket: (url) => {
+        calls++;
+        if (calls === 1) throw new Error('blocked');
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+    feed.start();
+    expect(sockets).toHaveLength(2);
+    vi.advanceTimersByTime(RECONNECT_MS[0] ?? 0);
+    expect(sockets).toHaveLength(3);
   });
 });

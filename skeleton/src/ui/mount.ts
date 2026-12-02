@@ -68,6 +68,8 @@ export interface MountOptions {
   cards?: TellCard[];
   /** The forward test feed for the Forward tab. */
   forward?: ForwardSource;
+  /** Clock in ms for the Forward tab. Defaults to Date.now. */
+  now?: () => number;
 }
 
 const WINDOWS: Array<[string, number]> = [
@@ -416,6 +418,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     ...(o.ungradedNote !== undefined ? { ungradedNote: o.ungradedNote } : {}),
     ...(o.cards !== undefined ? { cards: o.cards } : {}),
     ...(o.forward !== undefined ? { forward: o.forward } : {}),
+    ...(o.now !== undefined ? { now: o.now } : {}),
     getPlayhead: () => playhead,
     getFrame: () => curFrame,
     getWindow: () => win,

@@ -6,6 +6,9 @@ import { mountAppOne } from './main.js';
 
 const island = (): string => document.querySelector('.island')?.textContent ?? '';
 
+/** A fixed clock for the Forward tab. */
+const NOW = (): number => Date.parse('2026-12-02T06:00:00Z');
+
 describe('app-one smoke', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="app"></div>';
@@ -215,7 +218,7 @@ describe('app-one smoke', () => {
         answered: false,
         unreachable: false,
       });
-      mountAppOne(document.getElementById('app') as HTMLElement, feed);
+      mountAppOne(document.getElementById('app') as HTMLElement, feed, NOW);
       expect(feed.started).toBe(0);
       forwardTab().click();
       forwardTab().click();
@@ -255,6 +258,26 @@ describe('app-one smoke', () => {
       expect(document.querySelector('.pane.fwd td.n')?.getAttribute('title')).toBe(head);
     });
 
+    it('Forward tab: a stalled publisher shows a top gap row up to now, whichever relays answered', () => {
+      const newest = Date.parse('2026-11-27T04:11:18Z') / 1000;
+      const feed = fakeFeed({
+        heads: [
+          { id: 'e1', head: 'ab'.repeat(32), createdAt: newest, relays: ['a'] },
+          { id: 'e0', head: 'cd'.repeat(32), createdAt: newest - 3600, relays: ['a'] },
+        ],
+        relays: { ...relays },
+        answered: true,
+        unreachable: false,
+      });
+      mountAppOne(document.getElementById('app') as HTMLElement, feed, NOW);
+      forwardTab().click();
+      const rows = [...document.querySelectorAll('.pane.fwd tbody tr')];
+      expect(rows[0]?.className).toBe('fwd-gap');
+      expect(rows[0]?.textContent).toBe('Gap · Nov 27, 04:11 UTC → now · no head published');
+      expect(rows[1]?.textContent).toContain('Nov 27, 04:11 UTC');
+      expect(rows.filter((r) => r.className === 'fwd-gap')).toHaveLength(1);
+    });
+
     it('Forward tab: Relays unreachable, and the replay keeps working', async () => {
       const feed = fakeFeed({
         heads: [],
@@ -262,7 +285,7 @@ describe('app-one smoke', () => {
         answered: false,
         unreachable: false,
       });
-      const ui = mountAppOne(document.getElementById('app') as HTMLElement, feed);
+      const ui = mountAppOne(document.getElementById('app') as HTMLElement, feed, NOW);
       forwardTab().click();
       feed.push({ heads: [], relays: { ...relays }, answered: false, unreachable: true });
       expect(text('.fwd-unreachable')).toBe('Relays unreachable');
