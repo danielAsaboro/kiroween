@@ -1,15 +1,51 @@
 # Omens
 
-An open tells board. Nodes post one odd public signal each — fresh-wallet money on Polymarket, tanker counts, pizza busyness, WARN filings — as signed Nostr readings. Every signal earns its weight only from markets that later settled. The board shows the fused reading next to the market price and the gap between them. It never gives trading advice.
+Every war has its omens. Omens grades each one against prediction markets that already settled.
+
+- Landing page: https://danielasaboro.github.io/kiroween/
+- Geopolitics board (US strikes Iran): https://danielasaboro.github.io/kiroween/app-one/
+- Layoffs board: https://danielasaboro.github.io/kiroween/app-two/
+
+![Omens: every war has its omens, with the verdict figures](docs/omens.png)
+
+## What it does
+
+Each odd public signal (a "tell") is a lane on the board, drawn under the market line for one question. The Geopolitics board replays "US strikes Iran by February 28, 2026?" hour by hour from Feb 20 to the settle, with the fused line next to the market line and the gap between them. A score card for each tell shows its hits, misses and false alarms and its n, the number of settled markets scored. Tells that failed the preregistered kill rule read **Killed**, and tells with no settled history read **Ungraded**. The Forward tab reads live readings from Nostr relays.
+
+The verdict in the data: 96 settled markets and 318 forecasts graded. Fresh wallets are Killed and tankers are Killed. The fused line (market plus both tells) scores Brier 0.2258 against 0.1975 for the market alone, a Brier skill of −0.143 [−0.233, −0.068]. The pizza index is still collecting and is not graded. The Layoffs board is ungraded. Every number on the boards comes from `fixtures/omens/board-data.json`.
+
+## Why this is a Frankenstein entry
+
+Parts that normally never meet, stitched into one static page:
+
+- **ADS-B flight archives** (adsb.lol), turned into daily KC-135 and KC-46 tanker counts in a Europe and Middle East box.
+- **Polymarket** price tapes and trades, for the market line and the fresh-wallet signal.
+- **GDELT** first-seen press timing, for the notes in the margin.
+- **Nostr relays as the database.** Readings are signed notes with a hash-chained head, and the board's Forward tab reads them back from public relays. There is no server and no account.
+- **An MCP server** that lets an AI agent ask the board what is lining up, read from the same grader output.
+
+## How Kiro was used
+
+Everything under [`.kiro/`](.kiro/).
+
+- **Specs** ([`.kiro/specs/`](.kiro/specs/)): `requirements.md`, `design.md` and `tasks.md` for the grader, the board, the board cell, the desk, the forward feed, the two apps, and one per tell (`tell-fresh-wallets`, `tell-tankers`, `tell-pizza`). The code follows them.
+- **Steering** ([`.kiro/steering/`](.kiro/steering/)): `product.md`, `tell-contract.md` and `honesty.md` are always on. `nostr.md` loads when a file under `skeleton/src/nostr/` is open. `add-a-tell.md` is a manual guide that turns one sentence into a tell.
+- **Hooks** ([`.kiro/hooks/`](.kiro/hooks/)):
+  - `grade-new-tell`: on saving `skeleton/src/tells/<name>.ts`, runs `pnpm grade --from-hook`, which writes `fixtures/omens/cards/<name>.json` and prints the score card.
+  - `grader-tests-on-save`: on saving anything under `skeleton/src/grader/` or a `tell-*` spec, runs `pnpm test`.
+  - `no-advice`: before any file write, blocks text that uses the four advice words from the honesty rules as advice.
+- **MCP server** ([`skeleton/mcp/`](skeleton/mcp/), registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): one tool, `what_is_lining_up`, returns for each question the gap between the fused tells and the market, the lead source, and every tell's verdict and n.
+- **Tests:** 353 tests in 21 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
 
 ## Layout
 
 ```
-skeleton/        tell contract, grader, fusion engine, board UI kit
+skeleton/        tell contract, grader, fusion, Nostr publisher, board UI kit, MCP server
 apps/app-one/    Geopolitics: US strikes Iran
 apps/app-two/    Layoffs: Microsoft, Meta
-.kiro/           Kiro specs, steering and hooks
-fixtures/omens/  static board data (grader output — read-only)
+site/            landing page and the share image
+fixtures/omens/  board data and score cards written by the grader (never edited by hand)
+.kiro/           specs, steering, hooks, MCP settings
 ```
 
 ## Run
@@ -25,17 +61,16 @@ pnpm typecheck
 pnpm build
 ```
 
-## Hard requirements
+`pnpm grade <tell>` rewrites a score card. `pnpm og` redraws the share image (needs Chrome).
 
-- [ ] Public GitHub repo, licence shown in the About panel
-- [ ] `/.kiro` at the root, not in `.gitignore`
-- [ ] `/skeleton`, `/apps/app-one`, `/apps/app-two`
-- [ ] Built in Kiro; new work since Oct 30 2026
-- [ ] Working URL, free and live until Jan 29 2027
-- [ ] Public YouTube video under 3:00
-- [ ] Write-up of Kiro usage by feature
-- [ ] Submitted before Dec 4 2026 22:00 UTC
+## Honesty rules
 
-## Licence
+Omens never gives trading advice. It shows signals and the gap to the market, and the reader interprets them. Every score card shows its n, and a card with n below 5 carries a "low n" badge. Grading uses settled markets only, walk-forward, with no lookahead. A killed tell stays on the board with weight 0. The full rules are in [`.kiro/steering/honesty.md`](.kiro/steering/honesty.md).
 
-MIT
+## Data and licences
+
+The code is MIT (see [LICENSE](LICENSE)). The data has its own terms, set out in [DATA-LICENSE.md](DATA-LICENSE.md):
+
+- Tanker counts come from [adsb.lol](https://adsb.lol), made available under the ODbL 1.0. The fixture values derived from them are also under the ODbL: `fixtures/omens/board-data.json` and `fixtures/omens/cards/tankers.json`.
+- Market prices and wallet figures come from Polymarket's public APIs. Press timing comes from the GDELT Project.
+- No wallet addresses, ENS names or other personal identifiers are stored. Wallet readings carry only age, size and timing.
