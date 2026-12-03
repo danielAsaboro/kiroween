@@ -53,6 +53,39 @@ describe('landing figures', () => {
   });
 });
 
+describe('scenery', () => {
+  const page = (): Document =>
+    new DOMParser().parseFromString(
+      readFileSync(join(ROOT, 'site/index.html'), 'utf8'),
+      'text/html',
+    );
+
+  it('has a moon, five ravens and a ground, all hidden from assistive tech', () => {
+    const doc = page();
+    for (const id of ['moon', 'ravens', 'ground']) {
+      const svg = doc.getElementById(id);
+      expect(svg?.tagName.toLowerCase(), id).toBe('svg');
+      expect(svg?.getAttribute('aria-hidden'), id).toBe('true');
+    }
+    expect(doc.querySelectorAll('#ravens use')).toHaveLength(5);
+    const disc = doc.querySelector('#moon circle[fill="#efe7da"]');
+    expect(disc?.getAttribute('fill-opacity')).toBe('0.9');
+    expect(doc.querySelector('.scene')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps the ground at most 12vh tall and draws it in near-black', () => {
+    const css = readFileSync(join(ROOT, 'site/landing.css'), 'utf8');
+    expect(css).toMatch(/\.ground\s*{[^}]*height:\s*12vh/);
+    expect(page().getElementById('ground')?.innerHTML).toContain('#07050a');
+  });
+
+  it('puts the same moon and ravens behind the headline of the og image', () => {
+    const html = ogHtml(landingFigures(raw), false);
+    expect(html).toContain('id="moon"');
+    expect(html).toContain('id="ravens"');
+  });
+});
+
 describe('og image', () => {
   it('is a checked-in 1200x630 PNG made from the same figures', () => {
     expect(pngSize(OG_PATH)).toEqual({ width: 1200, height: 630 });

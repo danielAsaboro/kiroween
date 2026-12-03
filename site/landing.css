@@ -32,29 +32,48 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-/* Atmosphere, behind the content: a pale full moon top right, a low violet mist along the bottom. */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
+/*
+ * The scene sits behind the content: a crisp full moon top right, five ravens
+ * crossing its lower half, a low violet mist and a black ground of bare trees.
+ */
+body {
+  position: relative;
+  overflow-x: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
   z-index: 0;
 }
-body::before {
-  top: 7vh;
-  right: 6vw;
-  width: min(22vw, 320px);
+.moon,
+.ravens {
+  position: absolute;
+  top: -20px;
+  /* The moon's centre sits 60px in from the right edge, so it never reaches the headline. */
+  right: calc(60px - min(150px, 12vw));
+  width: min(300px, 24vw);
+  height: auto;
   aspect-ratio: 1;
-  border-radius: 50%;
-  /* bone at 6%, soft edge */
-  background: radial-gradient(circle, rgba(239, 231, 218, 0.06) 62%, rgba(239, 231, 218, 0) 71%);
+  overflow: visible;
 }
-body::after {
+.mist {
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: min(32vh, 260px);
   background: linear-gradient(to bottom, rgba(42, 24, 64, 0), rgba(42, 24, 64, 0.35));
+}
+.ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 12vh;
+  display: block;
 }
 a:focus-visible {
   outline: 2px solid var(--pumpkin);
@@ -66,7 +85,7 @@ a:focus-visible {
   min-height: 100vh;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 32px 24px;
+  padding: 28px 32px calc(12vh + 16px);
   display: flex;
   flex-direction: column;
 }
@@ -189,8 +208,12 @@ footer code {
   color: var(--fg2);
 }
 @media (max-width: 760px) {
+  .moon,
+  .ravens {
+    top: -8vw;
+  }
   .page {
-    padding: 20px 20px;
+    padding: 20px 20px calc(12vh + 16px);
   }
   .verdict {
     grid-template-columns: 1fr;

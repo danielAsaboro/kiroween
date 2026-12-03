@@ -28,6 +28,17 @@ function fontUrl(pkg: string, file: string): string {
   return pathToFileURL(join(dir, 'files', file)).href;
 }
 
+/** The moon and the ravens, taken from the landing page so the two always match. */
+export function scenery(): string {
+  const html = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
+  const pick = (id: string): string => {
+    const m = new RegExp(`<svg id="${id}"[\\s\\S]*?</svg>`).exec(html);
+    if (m === null) throw new Error(`site/index.html has no <svg id="${id}">`);
+    return m[0];
+  };
+  return `${pick('moon')}${pick('ravens')}`;
+}
+
 /** The page that gets screenshotted. Pure: the same figures give the same markup. */
 export function ogHtml(f: LandingFigures, fonts = true): string {
   const face = (family: string, pkg: string, file: string, style = 'normal'): string =>
@@ -52,10 +63,10 @@ font:500 22px/1.25 GM,ui-monospace,monospace;letter-spacing:-0.02em}
 .row small{display:block;font:400 18px/1.3 G,sans-serif;color:${COLORS.fg3};letter-spacing:0;margin-bottom:6px}
 .k{color:${COLORS.pumpkin}}
 body>*{position:relative;z-index:1}
-.moon{position:absolute!important;z-index:0!important;top:44px;right:64px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,${rgba(COLORS.fg, 0.06)} 62%,${rgba(COLORS.fg, 0)} 71%)}
+.moon,.ravens{position:absolute!important;z-index:0!important;top:-24px;right:-48px;width:300px;height:300px;overflow:visible}
 .mist{position:absolute!important;z-index:0!important;left:0;right:0;bottom:0;height:200px;background:linear-gradient(to bottom,${rgba(COLORS.mist, 0)},${rgba(COLORS.mist, 0.35)})}
 </style></head><body>
-<div class="moon"></div><div class="mist"></div>
+${scenery()}<div class="mist"></div>
 <div class="brand"><svg width="34" height="34" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="${COLORS.pumpkin}" stroke-width="1.5"/><circle cx="10" cy="10" r="3.5" fill="${COLORS.pumpkin}"/></svg>omens</div>
 <h1>Every war has its omens.</h1>
 <div class="ghost">Most omens are ghost stories. The board says which.</div>
