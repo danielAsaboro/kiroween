@@ -8,6 +8,13 @@ function span(className: string, text: string): HTMLSpanElement {
   return e;
 }
 
+function epitaphEl(text: string): HTMLElement {
+  const p = document.createElement('p');
+  p.className = 'cell-epitaph';
+  p.textContent = text;
+  return p;
+}
+
 /**
  * Build a single board cell for `node` at `tier` and append it to `container`.
  *
@@ -120,6 +127,8 @@ export function renderCell(
     strip.className = 'cell-strip';
     strip.appendChild(document.createElement('canvas'));
     hd.append(strip, slotsEl);
+    if (node.epitaph !== undefined && opts?.epitaph === true)
+      hd.appendChild(epitaphEl(node.epitaph));
     cell.appendChild(hd);
     container.appendChild(cell);
     return cell;
@@ -156,6 +165,7 @@ export function renderCell(
   strip.appendChild(document.createElement('canvas'));
   hd.appendChild(strip);
 
+  if (node.epitaph !== undefined && opts?.epitaph === true) hd.appendChild(epitaphEl(node.epitaph));
   if (node.recordLine !== '' && opts?.record !== false) {
     const rec = document.createElement('p');
     rec.className = 'cell-record';

@@ -347,7 +347,18 @@ describe('app-one smoke', () => {
       const ui = mountAppOne(document.getElementById('app') as HTMLElement, feed, NOW);
       forwardTab().click();
       feed.push({ heads: [], relays: { ...relays }, answered: false, unreachable: true });
-      expect(text('.fwd-unreachable')).toBe('Relays unreachable');
+      expect(text('.fwd-unreachable')).toBe('The relays are quiet. Even ghosts sleep.');
+      // With a reconnect scheduled, the message counts down to it.
+      feed.push({
+        heads: [],
+        relays: { ...relays },
+        answered: false,
+        unreachable: true,
+        nextRetryAt: NOW() + 4000,
+      });
+      expect(text('.fwd-unreachable')).toBe(
+        'The relays are quiet. Even ghosts sleep. Trying again in 4 s.',
+      );
       expect(text('.fwd-status')).toContain('Forward test: logging since Nov 24 · gaps shown');
       ui.setPlayhead(80);
       await vi.waitFor(() => {

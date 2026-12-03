@@ -12,6 +12,8 @@
  * The rest (jack-o'-lantern, bat, cauldron, crescent moon, cobweb) are wallpaper.
  */
 
+import { killDetail, labelOf } from '../landing/verdict.js';
+
 export type HauntName =
   | 'ghost'
   | 'jack'
@@ -247,3 +249,34 @@ export const LANDING_PUMPKIN_OPACITY = 0.07;
 export const COBWEB_OPACITY = 0.1;
 /** Meaning shapes behind a card. */
 export const MEANING_OPACITY = 0.09;
+
+// ── Epitaphs ─────────────────────────────────────────────────────────────
+
+/** What an epitaph needs of a tell: a score card or a board-data tell record, plus its id. */
+export interface EpitaphTell {
+  /** Tell id, e.g. "tankers". */
+  tell: string;
+  verdict: string;
+  hits?: number | null;
+  misses?: number | null;
+  falseAlarms?: number | null;
+  deltaBrier?: readonly number[] | null;
+}
+
+/**
+ * The line cut into a Killed tell's tombstone, built from that tell's own
+ * numbers: "Here lies Tankers. 14 hits, 47 false alarms, 84 misses." or, when
+ * the tell made forecasts worse, "Here lies Fresh wallets. Made the market
+ * 0.007 worse." Null for any tell that is not Killed.
+ */
+export function epitaph(t: EpitaphTell): string | null {
+  if (t.verdict !== 'killed') return null;
+  const detail = killDetail(t);
+  if (detail === null) return null;
+  const d = t.deltaBrier?.[0];
+  const body =
+    detail.kind === 'delta' && d !== undefined
+      ? `Made the market ${Math.abs(d).toFixed(3)} worse.`
+      : `${detail.text}.`;
+  return `Here lies ${labelOf(t.tell)}. ${body}`;
+}

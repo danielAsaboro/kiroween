@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { parseBoardData } from '../src/grader/parse.js';
+import { landingFigures } from '../src/landing/figures.js';
+import { epitaph } from '../src/ui/haunt.js';
+import { keeperLine } from '../src/ui/keeper.js';
+import { SETTLED } from '../src/ui/replay.js';
+import { quietRelays } from '../src/nostr/forward.js';
+import { findAdvice } from './no-advice.js';
+
+const raw: unknown = JSON.parse(
+  readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/omens/board-data.json'),
+    'utf8',
+  ),
+);
+const data = parseBoardData(raw);
+
+describe('the words the board writes about itself', () => {
+  it('hold no advice: epitaphs, the verdict, the Keeper and the relay message', () => {
+    const texts: string[] = [];
+    for (const [tell, t] of Object.entries(data.tells)) {
+      const e = epitaph({ tell, ...t });
+      if (e !== null) texts.push(e);
+    }
+    const v = landingFigures(raw).verdict;
+    texts.push(v.sentence, v.brier, ...v.rows.map((r) => `${r.label} ${r.state} ${r.detail}`));
+    for (let p = 0; p <= SETTLED; p += 1) {
+      const line = keeperLine({ data, playhead: p });
+      if (line !== null) texts.push(line);
+    }
+    texts.push(quietRelays(undefined, 0), quietRelays(10_000, 0));
+    expect(texts.length).toBeGreaterThan(200);
+    for (const t of texts) expect(findAdvice(t), t).toBeUndefined();
+  });
+});

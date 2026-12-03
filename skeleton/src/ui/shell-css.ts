@@ -315,6 +315,21 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .spider { position: absolute; left: 122px; top: 0; width: 30px; height: 30px; color: var(--fg); opacity: .3; pointer-events: none; }
 .spider[hidden] { display: none; }
 
+/* an epitaph: small italic bone text under a tombstone */
+.cell-epitaph, .epitaph { margin: 0; font: italic 400 11px/14px var(--sans); color: var(--fg2); flex: none; }
+.epitaph { font-size: 12px; line-height: 1.4; }
+
+/* the Keeper: a small ghost with a caption, in the empty part of the left rail */
+.keeper { flex: none; display: flex; gap: 10px; align-items: flex-start; padding: 8px 16px 12px; }
+.keeper[hidden] { display: none; }
+.keeper-ghost { flex: none; width: 26px; height: 26px; color: var(--ghost); opacity: .85; }
+.keeper-ghost svg { display: block; width: 100%; height: 100%; }
+.keeper-line { margin: 0; font: italic 400 12px/1.4 var(--sans); color: var(--fg2); }
+@media (prefers-reduced-motion: no-preference) {
+  .keeper--live .keeper-ghost { animation: bob 5s ease-in-out infinite; }
+}
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
 /* the play button carves a jack-o'-lantern face when you hover it */
 .play { position: relative; }
 .play svg { position: relative; z-index: 1; }

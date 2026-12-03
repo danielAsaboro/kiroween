@@ -12,6 +12,7 @@ import {
   isChainHead,
   mergeHead,
   parseRelayMessage,
+  quietRelays,
   rowsWithGaps,
   shortHead,
 } from './forward.js';
@@ -553,6 +554,32 @@ describe('ForwardFeed reconnects a relay that drops (a browser flake must not co
     s.onclose?.({});
     vi.advanceTimersByTime(60_000);
     expect(forUrl(DAMUS).length).toBe(2);
+  });
+
+  it('says when the next try is, from the back-off, and the message counts down to it', () => {
+    let clock = 1_000_000;
+    const feed = new ForwardFeed({
+      pubkey: sample.pubkey,
+      now: () => clock,
+      socket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s;
+      },
+    });
+    feed.start();
+    expect(feed.state().nextRetryAt).toBeUndefined();
+    (forUrl(DAMUS)[0] as FakeSocket).onclose?.({});
+    const at = feed.state().nextRetryAt as number;
+    expect(at).toBe(clock + (RECONNECT_MS[0] ?? 0));
+    expect(quietRelays(at, clock)).toBe(
+      'The relays are quiet. Even ghosts sleep. Trying again in 1 s.',
+    );
+    clock += 400;
+    expect(quietRelays(at, clock)).toContain('Trying again in 1 s.');
+    clock += 600;
+    expect(quietRelays(at, clock)).toContain('Trying again in 0 s.');
+    expect(quietRelays(undefined, clock)).toBe('The relays are quiet. Even ghosts sleep.');
   });
 
   it('waits longer after each failure and starts over once a relay talks', () => {

@@ -15,6 +15,10 @@ import {
   svgUrl,
   wallpaperSvg,
 } from './haunt.js';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { epitaph } from './haunt.js';
 import { LOOK } from './look.js';
 import { SHELL_CSS } from './shell-css.js';
 
@@ -166,5 +170,68 @@ describe('wallpaper', () => {
     expect(jacks).toContain('opacity="0.07"');
     expect(jacks).not.toContain('opacity="0.04"');
     expect(svgUrl(jacks).startsWith('url("data:image/svg+xml,')).toBe(true);
+  });
+});
+
+describe('epitaph', () => {
+  const board = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/board-data.json'),
+      'utf8',
+    ),
+  ) as {
+    tells: Record<
+      string,
+      {
+        verdict: string;
+        hits?: number;
+        misses?: number;
+        falseAlarms?: number;
+        deltaBrier?: number[];
+      }
+    >;
+  };
+  const of = (tell: string): string | null => {
+    const t = board.tells[tell];
+    return t === undefined ? null : epitaph({ tell, ...t });
+  };
+
+  it("uses the tell's own numbers from board-data.json", () => {
+    const wallets = board.tells['fresh-wallets'];
+    const tankers = board.tells['tankers'];
+    expect(of('tankers')).toBe(
+      `Here lies Tankers. ${tankers?.hits?.toString()} hits, ${tankers?.falseAlarms?.toString()} false alarms, ${tankers?.misses?.toString()} misses.`,
+    );
+    expect(of('fresh-wallets')).toBe(
+      `Here lies Fresh wallets. Made the market ${Math.abs(wallets?.deltaBrier?.[0] ?? 0).toFixed(3)} worse.`,
+    );
+    expect(of('fresh-wallets')).toBe('Here lies Fresh wallets. Made the market 0.007 worse.');
+    expect(of('tankers')).toBe('Here lies Tankers. 14 hits, 47 false alarms, 84 misses.');
+  });
+
+  it('follows the data: other numbers, other epitaph', () => {
+    expect(
+      epitaph({
+        tell: 'tankers',
+        verdict: 'killed',
+        hits: 1,
+        falseAlarms: 1,
+        misses: 2,
+        deltaBrier: [0],
+      }),
+    ).toBe('Here lies Tankers. 1 hit, 1 false alarm, 2 misses.');
+    expect(epitaph({ tell: 'tankers', verdict: 'killed', deltaBrier: [-0.012] })).toBe(
+      'Here lies Tankers. Made the market 0.012 worse.',
+    );
+  });
+
+  it('is null for a tell that is not Killed', () => {
+    for (const verdict of ['collecting', 'ungraded', 'pending', 'graded']) {
+      expect(
+        epitaph({ tell: 'pizza', verdict, hits: 1, misses: 1, falseAlarms: 1 }),
+        verdict,
+      ).toBeNull();
+    }
+    expect(of('pizza')).toBeNull();
   });
 });

@@ -46,6 +46,8 @@ export interface CellNode {
   weight: number;
   slots: SlotValues;
   recordLine: string;
+  /** A Killed tell's epitaph, shown when the cell is big enough for it. */
+  epitaph?: string;
   /** The lead question: it carries a small raven on its corner. */
   omen?: boolean;
   /** True when this cell is the focused (framed) cell */
@@ -64,4 +66,6 @@ export interface RenderOptions {
   lg?: boolean;
   /** Full tier: draw the record line. Default true. */
   record?: boolean;
+  /** Draw the epitaph (the fit check found room for it). Default false. */
+  epitaph?: boolean;
 }

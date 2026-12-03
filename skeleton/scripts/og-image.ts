@@ -64,11 +64,14 @@ body{margin:0;width:${OG_WIDTH}px;height:${OG_HEIGHT}px;background-color:${COLOR
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'%3E%3Crect width='4' height='1' fill='white' fill-opacity='0.025'/%3E%3C/svg%3E");
 color:${COLORS.fg};font:16px/1.4 G,system-ui,sans-serif;padding:56px 72px;display:flex;flex-direction:column}
 .brand{display:flex;align-items:center;gap:12px;font:italic 500 34px/1 N,Georgia,serif;color:${COLORS.pumpkin}}
-h1{margin:auto 0 0;font:500 92px/1 N,Georgia,serif;letter-spacing:-0.03em}
-.ghost{margin:22px 0 0;font:italic 400 34px/1.2 N,Georgia,serif;color:${COLORS.fg2}}
-.row{margin-top:40px;padding-top:26px;border-top:1px solid rgba(255,255,255,.12);display:flex;gap:36px;white-space:nowrap;
-font:500 22px/1.25 GM,ui-monospace,monospace;letter-spacing:-0.02em}
-.row small{display:block;font:400 18px/1.3 G,sans-serif;color:${COLORS.fg3};letter-spacing:0;margin-bottom:6px}
+h1{margin:auto 0 0;font:500 84px/1 N,Georgia,serif;letter-spacing:-0.03em}
+.say{margin:22px 0 0;font:500 32px/1.2 N,Georgia,serif;color:${COLORS.fg}}
+.tl{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:8px;font:400 22px/1.3 GM,ui-monospace,monospace;color:${COLORS.fg2}}
+.tl li{display:flex;gap:16px;align-items:baseline;white-space:nowrap}
+.tl .c{min-width:150px;text-align:center;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.13);font-size:18px;color:${COLORS.fg2}}
+.tl .c.killed{color:${COLORS.ghost};border-color:${rgba(COLORS.ghost, 0.4)};background:${rgba(COLORS.ghost, 0.06)}}
+.tl b{font:600 22px/1.3 G,sans-serif;color:${COLORS.fg}}
+.br{margin-top:20px;font:500 18px/1.3 GM,ui-monospace,monospace;color:${COLORS.fg}}
 .k{color:${COLORS.pumpkin}}
 body>*{position:relative;z-index:1}
 .wall{position:absolute!important;z-index:0!important;left:0;right:0;top:0;bottom:0;background-size:480px 480px}
@@ -82,12 +85,9 @@ body>*{position:relative;z-index:1}
 <div class="wall wall--bone"></div><div class="wall wall--jack"></div>${scenery()}<div class="mist"></div><span class="web">${HAUNT.cobweb}</span>
 <div class="brand"><svg width="34" height="34" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="${COLORS.pumpkin}" stroke-width="1.5"/><circle cx="10" cy="10" r="3.5" fill="${COLORS.pumpkin}"/></svg>omens</div>
 <h1>Every war has its omens.</h1>
-<div class="ghost">Most omens are ghost stories. The board says which.</div>
-<div class="row">
-<div><small>settled markets / forecasts graded</small>${f.markets} / ${f.forecasts}</div>
-<div><small>fresh wallets / tankers</small><span class="k">${f.freshWallets}</span> / <span class="k">${f.tankers}</span></div>
-<div><small>Market + both tells vs market</small>Brier skill ${f.skill} ${f.interval}</div>
-</div>
+<div class="say">${f.verdict.sentence}</div>
+<ul class="tl">${f.verdict.rows.map((r) => `<li><span class="c ${r.verdict}">${r.state}</span><b>${r.label}</b>${r.detail}</li>`).join('')}</ul>
+<div class="br">${f.verdict.brier}</div>
 </body></html>`;
 }
 

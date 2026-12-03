@@ -30,3 +30,7 @@ export { buildCommands, filterCommands } from './commands.js';
 export type { Command, CommandCode, CommandContext, DeskTab } from './commands.js';
 export { frameQuestion, findNode, pathTo, leaves, isUnder } from './desk-model.js';
 export type { Delta } from '../board/types.js';
+export { epitaph, hauntNode, HAUNT, meaningOf } from './haunt.js';
+export type { EpitaphTell, HauntName } from './haunt.js';
+export { keeperLine, MARKET_MOVE, START_HOLD_HOURS } from './keeper.js';
+export type { KeeperState } from './keeper.js';

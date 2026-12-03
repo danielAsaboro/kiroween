@@ -16,18 +16,31 @@ import {
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
 
 const f = landingFigures(boardData);
-const text: Record<string, string> = {
-  'f-markets': f.markets.toString(),
-  'f-forecasts': f.forecasts.toString(),
-  'f-wallets': f.freshWallets,
-  'f-tankers': f.tankers,
-  'f-skill': f.skill,
-  'f-ci': f.interval,
-  'f-prereg': f.prereg,
-};
-for (const [id, value] of Object.entries(text)) {
+
+const set = (id: string, value: string): void => {
   const el = document.getElementById(id);
   if (el !== null) el.textContent = value;
+};
+set('v-sentence', f.verdict.sentence);
+set('v-brier', f.verdict.brier);
+set('f-prereg', f.prereg);
+
+// One row per tell: its state chip, its name and its own numbers.
+const rows = document.getElementById('v-rows');
+if (rows !== null) {
+  for (const r of f.verdict.rows) {
+    const li = document.createElement('li');
+    const chip = document.createElement('span');
+    chip.className = `chip chip--${r.verdict}`;
+    chip.textContent = r.state;
+    const name = document.createElement('b');
+    name.textContent = r.label;
+    const detail = document.createElement('span');
+    detail.className = 'detail';
+    detail.textContent = r.detail;
+    li.append(chip, name, detail);
+    rows.appendChild(li);
+  }
 }
 
 // The haunted wallpaper: bone lines everywhere, pumpkin jack-o'-lanterns in the lower part.

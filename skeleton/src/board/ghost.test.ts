@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { chooseTier, epitaphFits } from './fit.js';
 import { renderCell } from './render.js';
 import type { CellNode, Tier } from './types.js';
 
@@ -57,5 +58,72 @@ describe('ghost cards', () => {
     const cell = render('Collecting', 'full');
     expect(cell.querySelector('.ghost-ico')).toBeNull();
     expect(cell.className).not.toMatch(/killed|ungraded/);
+  });
+});
+
+describe('epitaph on a cell', () => {
+  const killed = (): CellNode => ({
+    id: 'n',
+    kind: 'source',
+    name: 'Tankers',
+    ancestorNames: [],
+    weight: 0,
+    slots: {
+      labelA: 'Reading',
+      valueA: 'T 2.9',
+      labelB: 'Fire line',
+      valueB: 'T ≥ 2',
+      labelC: 'State',
+      valueC: 'Killed',
+      lit: false,
+      sig: '',
+    },
+    recordLine: '',
+    epitaph: 'Here lies Tankers. 14 hits, 47 false alarms, 84 misses.',
+    focused: false,
+  });
+  const measure = (text: string): number => text.length * 6;
+  const content = {
+    serif: false,
+    headline: 'Tankers',
+    name: 'Tankers',
+    primary: 'T 2.9',
+    a: 'T 2.9',
+    b: 'T ≥ 2',
+    c: 'Killed',
+    rec: '',
+    epitaph: 'Here lies Tankers. 14 hits, 47 false alarms, 84 misses.',
+  };
+
+  it('is drawn when the fit check found room, and not otherwise', () => {
+    const box = document.createElement('div');
+    const withIt = renderCell(killed(), 'full', box, {
+      screenW: 500,
+      screenH: 300,
+      headerH: 300,
+      epitaph: true,
+    });
+    expect(withIt.querySelector('.cell-epitaph')?.textContent).toBe(
+      'Here lies Tankers. 14 hits, 47 false alarms, 84 misses.',
+    );
+    const without = renderCell(killed(), 'full', box, { screenW: 500, screenH: 300, headerH: 300 });
+    expect(without.querySelector('.cell-epitaph')).toBeNull();
+  });
+
+  it('fits only a large cell, and never changes which tier a cell gets', () => {
+    expect(epitaphFits('full', content, 600, 400, measure)).toBe(true);
+    expect(epitaphFits('card', content, 213, 110, measure)).toBe(false);
+    expect(epitaphFits('chip', content, 600, 400, measure)).toBe(false);
+    const plain = { ...content };
+    delete (plain as { epitaph?: string }).epitaph;
+    for (const [w, h] of [
+      [213, 110],
+      [500, 300],
+      [600, 460],
+    ] as const) {
+      const a = chooseTier(w, h, content, measure, true);
+      const b = chooseTier(w, h, plain, measure, true);
+      expect(a.tier).toBe(b.tier);
+    }
   });
 });

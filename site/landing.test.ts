@@ -44,13 +44,11 @@ describe('landing figures', () => {
     await import('./main.ts');
     const f = landingFigures(raw);
     const at = (id: string): string => document.getElementById(id)?.textContent ?? '';
-    expect(at('f-markets')).toBe(String(f.markets));
-    expect(at('f-forecasts')).toBe(String(f.forecasts));
-    expect(at('f-wallets')).toBe('Killed');
-    expect(at('f-tankers')).toBe('Killed');
-    expect(at('f-skill')).toBe(f.skill);
-    expect(at('f-ci')).toBe(f.interval);
+    expect(at('v-sentence')).toBe(f.verdict.sentence);
+    expect(at('v-brier')).toBe(f.verdict.brier);
     expect(at('f-prereg')).toBe(f.prereg);
+    const rows = [...document.querySelectorAll('#v-rows li')].map((li) => li.textContent);
+    expect(rows).toHaveLength(3);
     // The haunted wallpaper and the cobweb come with the same script.
     const style = document.documentElement.style;
     expect(style.getPropertyValue('--wall-bone')).toContain('data:image/svg+xml');
@@ -63,6 +61,62 @@ describe('landing figures', () => {
     expect(css).toMatch(/\.wall--jack\s*{[^}]*top:\s*45%/);
     expect(LANDING_BONE_OPACITY).toBeLessThanOrEqual(0.04);
   });
+});
+
+describe('verdict', () => {
+  it('reads the verdict from the data, in order', () => {
+    const v = landingFigures(raw).verdict;
+    expect(v.sentence).toBe(
+      'Two viral omens, graded against 96 settled markets. Both were ghost stories.',
+    );
+    expect(v.rows.map((r) => [r.label, r.state, r.detail])).toEqual([
+      ['Fresh wallets', 'Killed', 'ΔBrier −0.007'],
+      ['Tankers', 'Killed', '14 hits, 47 false alarms, 84 misses'],
+      ['Pentagon pizza index', 'Collecting', 'not graded yet'],
+    ]);
+    expect(v.brier).toBe(
+      'Adding both to the market made forecasts worse: Brier skill −0.143 [−0.233, −0.068].',
+    );
+  });
+
+  it('changes with the data, and never over-claims', () => {
+    const edited = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    edited['scoreTable'].n_markets_scored = 7;
+    edited['tells'].tankers.hits = 3;
+    edited['tells']['fresh-wallets'].deltaBrier = [0.004, 0, 0.01];
+    edited['scoreTable'].headline_bss_M2_vs_M0 = { value: -0.01, ci95: [-0.05, 0.03] };
+    const v = landingFigures(edited).verdict;
+    expect(v.sentence).toContain('against 7 settled markets');
+    expect(v.rows[0]?.detail).toContain('hits');
+    expect(v.rows[1]?.detail.startsWith('3 hits')).toBe(true);
+    expect(v.brier).toContain('did not clearly change forecasts');
+  });
+
+  it('puts the sentence in the title and the meta descriptions at build time, with no figure typed into the page', async () => {
+    const html = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
+    expect(html).not.toMatch(/\b96\b|−0\.143/);
+    const out = mkdtempSync(join(tmpdir(), 'omens-meta-'));
+    try {
+      await build({
+        configFile: join(ROOT, 'vite.config.ts'),
+        logLevel: 'silent',
+        build: { outDir: out, emptyOutDir: true },
+      });
+      const built = readFileSync(join(out, 'index.html'), 'utf8');
+      const sentence = landingFigures(raw).verdict.sentence;
+      expect(built).toContain(`<title>Omens: ${sentence}</title>`);
+      for (const key of [
+        'name="description"',
+        'property="og:description"',
+        'name="twitter:description"',
+      ]) {
+        expect(built.replace(/\s+/g, ' ')).toContain(`${key} content="${sentence}"`);
+      }
+      expect(built).not.toContain('{{verdict}}');
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }, 60_000);
 });
 
 describe('scenery', () => {
@@ -103,7 +157,7 @@ describe('og image', () => {
     expect(pngSize(OG_PATH)).toEqual({ width: 1200, height: 630 });
     const f = landingFigures(raw);
     const html = ogHtml(f, false);
-    for (const s of [String(f.markets), String(f.forecasts), f.skill, f.interval]) {
+    for (const s of [f.verdict.sentence, f.verdict.brier, ...f.verdict.rows.map((r) => r.detail)]) {
       expect(html).toContain(s);
     }
   });

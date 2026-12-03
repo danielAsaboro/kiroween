@@ -4,6 +4,7 @@ import type { BoardUI, ForwardSource } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
 import {
   deltasAppOne,
+  epitaphsAppOne,
   hydrateAppOne,
   notesAppOne,
   recordsAppOne,
@@ -42,6 +43,7 @@ export function mountAppOne(
     data,
     cards: Object.values(cardFiles).map(parseTellCard),
     deltaOf: deltasAppOne(data),
+    epitaphOf: epitaphsAppOne(data),
     sigOf: signaturesAppOne(data),
     walletsId: 'iran.wallets.poly',
   });

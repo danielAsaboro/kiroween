@@ -28,13 +28,19 @@ import { tellCard } from '../grader/card.js';
 import type { BoardData, ReplayHour, TellCard } from '../grader/types.js';
 import { TELLS } from '../tells/index.js';
 import { yMaxOf } from '../board/strip.js';
-import { forwardStatusLine, gapLabel, rowsWithGaps, shortHead } from '../nostr/forward.js';
+import {
+  forwardStatusLine,
+  gapLabel,
+  quietRelays,
+  rowsWithGaps,
+  shortHead,
+} from '../nostr/forward.js';
 import type { ForwardSource, ForwardState } from '../nostr/forward.js';
 import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
 import { frameQuestion, hourAtX, isUnder, leaves } from './desk-model.js';
 import { addGhost } from '../board/ghost.js';
-import { hauntNode, meaningOf } from './haunt.js';
+import { epitaph, hauntNode, meaningOf } from './haunt.js';
 import { COLORS, TINTS } from './look.js';
 import { LASTH, SETTLED } from './replay.js';
 import { segmented } from './seg.js';
@@ -805,7 +811,9 @@ export function createDesk(ctx: DeskContext): Desk {
     ctx.forward.subscribe(() => paintForward());
     ctx.forward.start();
   }
+  let fwdTick = 0;
   function paintForward(): void {
+    window.clearTimeout(fwdTick);
     if (tab !== 'forward') return;
     chq.textContent = 'Forward test';
     clear(pForward);
@@ -821,7 +829,10 @@ export function createDesk(ctx: DeskContext): Desk {
     clear(chread);
     chread.append(span(`${st.heads.length.toString()} heads`));
     if (st.unreachable) {
-      pForward.appendChild(h('p', 'fwd-unreachable', 'Relays unreachable'));
+      pForward.appendChild(h('p', 'fwd-unreachable', quietRelays(st.nextRetryAt, now())));
+      // The countdown ticks once a second until a relay answers or the tab changes.
+      window.clearTimeout(fwdTick);
+      fwdTick = window.setTimeout(paintForward, 1000);
       return;
     }
     if (!st.answered) {
@@ -937,6 +948,8 @@ export function createDesk(ctx: DeskContext): Desk {
     if (c.verdict === 'killed' || c.verdict === 'ungraded') addGhost(pill, c.verdict);
     ch.append(h('b', undefined, label(c.tell)), pill);
     card.appendChild(ch);
+    const rip = epitaph(c);
+    if (rip !== null) card.appendChild(h('p', 'epitaph', rip));
     const meta = h('div', 'hl');
     // Every graded tell is scored on the same rows over the same settled markets.
     meta.appendChild(

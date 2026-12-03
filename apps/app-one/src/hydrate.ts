@@ -14,6 +14,7 @@ import {
   walletSignature,
 } from '@kiroween/skeleton';
 import type { Change, Delta } from '@kiroween/skeleton';
+import { epitaph } from '@kiroween/skeleton';
 import { TELLS } from '@kiroween/skeleton';
 import type {
   BoardData,
@@ -98,6 +99,15 @@ export function hydrateAppOne(data: BoardData): ValOf {
       };
     }
     return { gap: VERDICT_LABEL[tell.verdict], tells: '—', market: '—', lit: false };
+  };
+}
+
+/** The epitaph on a Killed tell's cells, built from that tell's own record in board-data.json. */
+export function epitaphsAppOne(data: BoardData): (id: string) => string | null {
+  return (id) => {
+    const tell = TELL_OF[id.split('.').slice(0, 2).join('.')];
+    const record = tell === undefined ? undefined : data.tells[tell];
+    return tell === undefined || record === undefined ? null : epitaph({ tell, ...record });
   };
 }
 

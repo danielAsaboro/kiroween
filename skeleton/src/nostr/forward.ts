@@ -235,6 +235,16 @@ export interface ForwardState {
   answered: boolean;
   /** No relay answered within the timeout. Clears when one does. */
   unreachable: boolean;
+  /** When the soonest scheduled reconnect fires (ms since epoch). Absent when none is waiting. */
+  nextRetryAt?: number;
+}
+
+/** What the Forward tab says when no relay answers. `n` counts down to the next try, when one is scheduled. */
+export function quietRelays(nextRetryAt: number | undefined, now: number): string {
+  const quiet = 'The relays are quiet. Even ghosts sleep.';
+  if (nextRetryAt === undefined) return quiet;
+  const n = Math.max(0, Math.ceil((nextRetryAt - now) / 1000));
+  return `${quiet} Trying again in ${n.toString()} s.`;
 }
 
 /** The slice of the browser WebSocket the feed uses (so tests can fake it). */
@@ -267,6 +277,8 @@ export interface ForwardFeedOptions {
   /** Defaults to the browser WebSocket. */
   socket?: SocketFactory;
   timeoutMs?: number;
+  /** Clock in ms, to count down to the next reconnect. Defaults to Date.now. */
+  now?: () => number;
   /** Defaults to setTimeout / clearTimeout. */
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (t: unknown) => void;
@@ -283,6 +295,8 @@ export class ForwardFeed implements ForwardSource {
   /** The live socket for each relay. A stale socket's events are ignored. */
   private sockets = new Map<string, SocketLike>();
   private retry = new Map<string, unknown>();
+  private retryAt = new Map<string, number>();
+  private readonly clock: () => number;
   private attempts = new Map<string, number>();
   private timer: unknown = undefined;
   private started = false;
@@ -294,6 +308,7 @@ export class ForwardFeed implements ForwardSource {
     this.relays = opts.relays ?? FORWARD_RELAYS;
     this.socketFor = opts.socket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
     this.timeoutMs = opts.timeoutMs ?? ANSWER_TIMEOUT_MS;
+    this.clock = opts.now ?? (() => Date.now());
     this.setTimer = opts.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = opts.clearTimer ?? ((t) => clearTimeout(t as ReturnType<typeof setTimeout>));
     this.current = {
@@ -329,6 +344,7 @@ export class ForwardFeed implements ForwardSource {
     this.clearTimer(this.timer);
     for (const t of this.retry.values()) this.clearTimer(t);
     this.retry.clear();
+    this.retryAt.clear();
     for (const s of this.sockets.values()) {
       try {
         s.close();
@@ -350,6 +366,7 @@ export class ForwardFeed implements ForwardSource {
 
   private connect(url: string): void {
     this.retry.delete(url);
+    this.retryAt.delete(url);
     let sock: SocketLike;
     try {
       sock = this.socketFor(url);
@@ -391,10 +408,13 @@ export class ForwardFeed implements ForwardSource {
     const n = this.attempts.get(url) ?? 0;
     this.attempts.set(url, n + 1);
     const wait = RECONNECT_MS[Math.min(n, RECONNECT_MS.length - 1)] ?? 30000;
+    this.retryAt.set(url, this.clock() + wait);
+    this.set({ nextRetryAt: Math.min(...this.retryAt.values()) });
     this.retry.set(
       url,
       this.setTimer(() => {
         this.retry.delete(url);
+        this.retryAt.delete(url);
         if (!this.started) return;
         this.setRelay(url, 'connecting');
         this.connect(url);

@@ -31,6 +31,8 @@ export interface FitContent {
   c: string;
   /** Record line (full tier). */
   rec: string;
+  /** A Killed tell's epitaph. Shown only when it fits in one or two lines without costing the cell its tier. */
+  epitaph?: string;
   /** Six-hour change shown beside the card's primary value, and beside slots A and B. */
   primaryDelta?: string;
   deltaA?: string;
@@ -49,7 +51,12 @@ export const FONTS = {
   rec: `12px${SYS}`,
   num: `600 20px${SYS}`,
   chip: `600 12.5px${SYS}`,
+  epi: `italic 11px${SYS}`,
 } as const;
+
+/** Line height of the epitaph, and the most lines it may take. */
+export const EPITAPH_LINE = 14;
+export const EPITAPH_MAX_LINES = 2;
 
 /** Greedy word wrap. Returns 99 when a single word is wider than `width`. */
 export function wrapLines(text: string, font: string, width: number, measure: Measure): number {
@@ -127,6 +134,30 @@ export function fitsTier(
   );
 }
 
+/**
+ * Room for the epitaph: on top of what the tier already needs, one to two
+ * lines of it must fit in the cell's width and height. The tier is chosen
+ * without it, so an epitaph never costs a cell its chart.
+ */
+export function epitaphFits(
+  tier: Tier,
+  c: FitContent,
+  sw: number,
+  hh: number,
+  measure: Measure,
+): boolean {
+  if (c.epitaph === undefined || (tier !== 'card' && tier !== 'full')) return false;
+  const iw = sw - (tier === 'card' ? 24 : 48);
+  const lines = wrapLines(c.epitaph, FONTS.epi, iw, measure);
+  if (lines > EPITAPH_MAX_LINES) return false;
+  const f =
+    tier === 'full' ? (c.serif ? FONTS.fullQ : FONTS.fullNm) : c.serif ? FONTS.cardQ : FONTS.cardNm;
+  const n = wrapLines(c.headline, f.font, iw, measure);
+  const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, FONTS.rec, iw, measure) : 0;
+  const need = (tier === 'full' ? 146 : 70) + n * f.line + rl * 18;
+  return hh >= need + lines * EPITAPH_LINE + 8;
+}
+
 export interface TierChoice {
   tier: Tier;
   chipMode?: ChipMode;
@@ -134,6 +165,8 @@ export interface TierChoice {
   lg: boolean;
   /** Full tier only: the record line fits too. Without it the trio and strip still show. */
   rec?: boolean;
+  /** The epitaph fits under the strip, in at most two lines. */
+  epi?: boolean;
 }
 
 /**
@@ -165,12 +198,14 @@ export function chooseTier(
     const mode = chipMode(content, sw, hh, measure);
     return mode === null ? { tier: 'dot', lg: false } : { tier, chipMode: mode, lg: false };
   }
+  const epi = epitaphFits(tier, content, sw, hh, measure);
   if (tier === 'full') {
     return {
       tier,
       lg: leaf && sw >= 560 && hh >= 420,
       rec: fitsTier('full', content, sw, hh, measure),
+      epi,
     };
   }
-  return { tier, lg: false };
+  return { tier, lg: false, epi };
 }
