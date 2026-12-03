@@ -24,6 +24,7 @@ import { segmented } from './seg.js';
 import type { Segmented } from './seg.js';
 import type { ScreenRect } from './camera.js';
 import { layoutTree } from './layout.js';
+import { hauntNode } from './haunt.js';
 import { COLORS, LOOK } from './look.js';
 import { DEFAULT_PLAYHEAD, LASTH, SETTLED } from './replay.js';
 import type { ReplaySpeed } from './replay.js';
@@ -292,6 +293,7 @@ export function mountBoard(o: MountOptions): BoardUI {
         sig,
       },
       recordLine: rec,
+      ...(n.id === o.leadId ? { omen: true } : {}),
       focused: false,
     };
     return {
@@ -451,7 +453,10 @@ export function mountBoard(o: MountOptions): BoardUI {
 
   const tickEl = el('header', 'tick');
   tickEl.append(brand, islandEl, desk.ticker);
-  index.append(indexEl, desk.moving, desk.asserts);
+  const web = el('div', 'cobweb');
+  web.setAttribute('aria-hidden', 'true');
+  web.appendChild(hauntNode('cobweb'));
+  index.append(web, indexEl, desk.moving, desk.asserts);
   margin.append(mbar, notesEl, desk.score);
   root.append(tickEl, index, top);
   if (o.banner !== undefined) {

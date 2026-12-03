@@ -69,6 +69,25 @@ describe('app-one smoke', () => {
     expect(area('hormuz')).toBeCloseTo(area('taiwan'), 0);
   });
 
+  it('draws the haunt: tombstones, a candle, the raven, the spider and a cobweb', () => {
+    mountAppOne(document.getElementById('app') as HTMLElement);
+    const arts = (): string[] =>
+      [...document.querySelectorAll<HTMLElement>('.cell-art, .card-art')].map(
+        (a) => a.dataset['art'] ?? '',
+      );
+    expect(arts()).toContain('tombstone');
+    expect(arts()).toContain('candle');
+    expect(document.querySelector('.index .cobweb svg')).not.toBeNull();
+    // All seven asserts pass, so the spider hangs from the Asserts panel.
+    expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+    expect(document.querySelector<HTMLElement>('.asserts .spider')?.hidden).toBe(false);
+    expect(document.querySelector('.asserts .spider')?.getAttribute('aria-hidden')).toBe('true');
+    // The killed score card carries the tombstone.
+    expect(document.querySelector('.card--killed .card-art')?.getAttribute('data-art')).toBe(
+      'tombstone',
+    );
+  });
+
   it('shows Settled YES in the Island at SETTLED', async () => {
     const ui = mountAppOne(document.getElementById('app') as HTMLElement);
     ui.setPlayhead(SETTLED);

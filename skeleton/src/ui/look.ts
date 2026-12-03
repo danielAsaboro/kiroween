@@ -8,6 +8,7 @@
  * - Ghost lilac for the quiet series: the tanker lane, press notes, killed and
  *   ungraded cards
  * - Ghost-white market line, pumpkin Omens line: the two stay easy to tell apart
+ * - A faint haunted wallpaper (haunt.ts) on the rail and page backgrounds only, at 2.5 %
  * - Hairlines are white at 7 % and 13 %
  * - Spacing scale 4 / 8 / 12 / 16 / 24 / 32
  * - Easing cubic-bezier(.22, 1, .36, 1)
@@ -16,6 +17,8 @@
  * The type faces are system-ui on the boards (the fit check measures them) and
  * Newsreader / Geist / Geist Mono on the landing page.
  */
+
+import { BOARD_WALLPAPER_OPACITY, svgUrl, wallpaperSvg } from './haunt.js';
 
 /** The palette. Hex only; derive translucent tints with rgba(). */
 export const COLORS = {
@@ -78,6 +81,7 @@ export const LOOK = `
   --on-pumpkin: ${COLORS.onPumpkin};
   --ghost: ${COLORS.ghost};
   --ghost-wash: ${rgba(COLORS.ghost, 0.04)};
+  --wall-board: ${svgUrl(wallpaperSvg({ bone: COLORS.fg, boneOpacity: BOARD_WALLPAPER_OPACITY }))};
   --hair: ${HAIR};
   --hair2: ${HAIR2};
   --market-line: ${COLORS.marketLine};

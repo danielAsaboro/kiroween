@@ -11,6 +11,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { landingFigures } from '../src/landing/figures.js';
+import {
+  COBWEB_OPACITY,
+  HAUNT,
+  LANDING_BONE_OPACITY,
+  LANDING_PUMPKIN_OPACITY,
+  svgUrl,
+  wallpaperSvg,
+} from '../src/ui/haunt.js';
 import { COLORS, rgba } from '../src/ui/look.js';
 import type { LandingFigures } from '../src/landing/figures.js';
 
@@ -63,10 +71,15 @@ font:500 22px/1.25 GM,ui-monospace,monospace;letter-spacing:-0.02em}
 .row small{display:block;font:400 18px/1.3 G,sans-serif;color:${COLORS.fg3};letter-spacing:0;margin-bottom:6px}
 .k{color:${COLORS.pumpkin}}
 body>*{position:relative;z-index:1}
+.wall{position:absolute!important;z-index:0!important;left:0;right:0;top:0;bottom:0;background-size:480px 480px}
+.wall--bone{background-image:${svgUrl(wallpaperSvg({ bone: COLORS.fg, boneOpacity: LANDING_BONE_OPACITY, layer: 'rest' }))}}
+.wall--jack{top:45%;background-image:${svgUrl(wallpaperSvg({ bone: COLORS.fg, boneOpacity: LANDING_BONE_OPACITY, pumpkin: COLORS.pumpkin, pumpkinOpacity: LANDING_PUMPKIN_OPACITY, layer: 'jacks' }))}}
+.web{position:absolute!important;z-index:0!important;right:0;bottom:0;width:130px;height:130px;color:${COLORS.fg};opacity:${COBWEB_OPACITY.toString()};transform:rotate(180deg)}
+.web svg{display:block;width:100%;height:100%}
 .moon,.ravens{position:absolute!important;z-index:0!important;top:-24px;right:-48px;width:300px;height:300px;overflow:visible}
 .mist{position:absolute!important;z-index:0!important;left:0;right:0;bottom:0;height:200px;background:linear-gradient(to bottom,${rgba(COLORS.mist, 0)},${rgba(COLORS.mist, 0.35)})}
 </style></head><body>
-${scenery()}<div class="mist"></div>
+<div class="wall wall--bone"></div><div class="wall wall--jack"></div>${scenery()}<div class="mist"></div><span class="web">${HAUNT.cobweb}</span>
 <div class="brand"><svg width="34" height="34" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="${COLORS.pumpkin}" stroke-width="1.5"/><circle cx="10" cy="10" r="3.5" fill="${COLORS.pumpkin}"/></svg>omens</div>
 <h1>Every war has its omens.</h1>
 <div class="ghost">Most omens are ghost stories. The board says which.</div>

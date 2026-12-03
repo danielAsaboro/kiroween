@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
+import { LANDING_BONE_OPACITY } from '../skeleton/src/ui/haunt.ts';
 import { ogHtml, OG_PATH, pngSize } from '../skeleton/scripts/og-image.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -50,6 +51,17 @@ describe('landing figures', () => {
     expect(at('f-skill')).toBe(f.skill);
     expect(at('f-ci')).toBe(f.interval);
     expect(at('f-prereg')).toBe(f.prereg);
+    // The haunted wallpaper and the cobweb come with the same script.
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue('--wall-bone')).toContain('data:image/svg+xml');
+    expect(style.getPropertyValue('--wall-jack')).toContain('data:image/svg+xml');
+    expect(document.querySelector('.scene .web svg')).not.toBeNull();
+  });
+
+  it('keeps the pumpkins below the headline and the bone lines at 4 %', () => {
+    const css = readFileSync(join(ROOT, 'site/landing.css'), 'utf8');
+    expect(css).toMatch(/\.wall--jack\s*{[^}]*top:\s*45%/);
+    expect(LANDING_BONE_OPACITY).toBeLessThanOrEqual(0.04);
   });
 });
 

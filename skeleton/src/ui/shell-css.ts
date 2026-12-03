@@ -2,6 +2,14 @@
  * Layout and cell styles for the board shell (tokens live in look.ts).
  * Font sizes here must match the fonts the fit check measures (board/fit.ts).
  */
+import { HAUNT_BODY, MEANING_OPACITY, COBWEB_OPACITY, svgUrl } from './haunt.js';
+import { COLORS } from './look.js';
+
+/** The carved jack-o'-lantern face on the play button, drawn in the button's dark ink. */
+const JACK_FACE = svgUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="${COLORS.onPumpkin}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${HAUNT_BODY.jack.replaceAll('currentColor', COLORS.onPumpkin)}</svg>`,
+);
+
 export const SHELL_CSS = `
 .omens-app {
   height: 100%; min-height: 560px;
@@ -283,6 +291,35 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .palbox li small { color: var(--fg3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .palbox li code { margin-left: auto; font: 600 11px var(--sans); color: var(--pumpkin); padding: 2px 6px; border-radius: 4px; background: var(--pumpkin-wash); flex: none; }
 .cell-slot-primary { display: inline-flex; align-items: baseline; gap: 6px; }
+
+/* the haunt: a faint wallpaper on the rail and page backgrounds only, never behind a card, chart or number */
+.omens-app > .board, .tree, .notes { background-image: var(--wall-board); background-size: 480px 480px; }
+.tree button { background-color: var(--rail); }
+.note { background-color: var(--rail); }
+.omens-app > .index { position: relative; }
+.omens-app > .index > :not(.cobweb) { position: relative; z-index: 1; }
+.cobweb { position: absolute; left: 0; top: 0; width: 76px; height: 76px; color: var(--fg); opacity: ${COBWEB_OPACITY}; pointer-events: none; z-index: 0; }
+.cobweb svg, .cell-art svg, .card-art svg, .cell-omen svg, .spider svg { display: block; width: 100%; height: 100%; }
+
+/* a shape that carries meaning sits behind the state word: tombstone, ghost, candle */
+.cell { isolation: isolate; }
+.cell-art { position: absolute; inset: 0; display: grid; place-items: center; z-index: -1; pointer-events: none; color: var(--fg); opacity: ${MEANING_OPACITY}; }
+.cell-art svg { width: auto; height: min(62%, 150px); aspect-ratio: 1; }
+.cell-art--chip { inset: 0 0 auto 0; height: 46%; }
+.cell--killed .cell-art { color: var(--ghost); }
+.cell-omen { position: absolute; top: 3px; right: 4px; width: 20px; height: 20px; color: var(--fg); opacity: .35; pointer-events: none; z-index: 1; }
+.card { position: relative; isolation: isolate; }
+.card-art { position: absolute; right: 14px; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); z-index: -1; pointer-events: none; color: var(--fg); opacity: ${MEANING_OPACITY}; }
+.card--killed .card-art { color: var(--ghost); }
+.asserts { position: relative; }
+.spider { position: absolute; left: 122px; top: 0; width: 30px; height: 30px; color: var(--fg); opacity: .3; pointer-events: none; }
+.spider[hidden] { display: none; }
+
+/* the play button carves a jack-o'-lantern face when you hover it */
+.play { position: relative; }
+.play svg { position: relative; z-index: 1; }
+.play::before { content: ""; position: absolute; inset: 3px; background: ${JACK_FACE} center / contain no-repeat; opacity: 0; transition: opacity .25s var(--ease); }
+.play:hover::before, .play:focus-visible::before { opacity: .4; }
 
 @media (max-width: 900px) {
   .omens-app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 480px 200px auto auto auto auto; grid-template-areas: "tick" "top" "banner" "board" "chart" "scrub" "right" "left" "foot"; }

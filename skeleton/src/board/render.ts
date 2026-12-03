@@ -1,4 +1,4 @@
-import { addGhost, ghostOf } from './ghost.js';
+import { addArt, addGhost, addOmen, ghostOf } from './ghost.js';
 import type { CellNode, RenderOptions, Tier } from './types.js';
 
 function span(className: string, text: string): HTMLSpanElement {
@@ -39,6 +39,14 @@ export function renderCell(
     return el;
   };
 
+  // The shape behind the state word, and the lead question's raven.
+  const artIn = (tier2: string): void => {
+    if (node.kind === 'page' || node.kind === 'section') return;
+    // A chip too short to hold a shape above its text has none.
+    if (tier2 === 'chip' && (opts?.screenH ?? 0) < 90) return;
+    addArt(cell, node.slots.valueC, tier2);
+  };
+
   // Modifier classes — always set regardless of tier
   if (node.slots.lit) cell.classList.add('cell--lit');
   if (node.weight === 0 && !node.focused) cell.classList.add('cell--dim');
@@ -63,6 +71,9 @@ export function renderCell(
   hd.className = `cell-hd cell-hd--${tier}`;
   if (opts !== undefined && opts.headerH > 0) hd.style.height = `${opts.headerH.toFixed(1)}px`;
   const serif = node.kind === 'question' || node.kind === 'section' || node.kind === 'page';
+
+  artIn(tier);
+  if (node.omen === true) addOmen(cell);
 
   if (tier === 'chip') {
     const mode = opts?.chipMode ?? 'row';

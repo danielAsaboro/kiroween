@@ -34,6 +34,7 @@ import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
 import { frameQuestion, hourAtX, isUnder, leaves } from './desk-model.js';
 import { addGhost } from '../board/ghost.js';
+import { hauntNode, meaningOf } from './haunt.js';
 import { COLORS, TINTS } from './look.js';
 import { LASTH, SETTLED } from './replay.js';
 import { segmented } from './seg.js';
@@ -280,7 +281,12 @@ export function createDesk(ctx: DeskContext): Desk {
   const aok = h('span', 'rd');
   asHead.append(h('h2', undefined, 'Asserts'), aok);
   const al = h('ul', 'al');
-  asserts.append(asHead, al);
+  // A spider hangs from the panel's top edge when all of the asserts pass.
+  const spider = h('span', 'spider');
+  spider.setAttribute('aria-hidden', 'true');
+  spider.hidden = true;
+  spider.appendChild(hauntNode('spider'));
+  asserts.append(asHead, al, spider);
   function allNodes(): BoardNode[] {
     const out: BoardNode[] = [];
     (function walk(n: BoardNode): void {
@@ -327,6 +333,7 @@ export function createDesk(ctx: DeskContext): Desk {
       al.appendChild(li);
     }
     aok.textContent = `${results.filter((r) => r.pass).length.toString()} / ${results.length.toString()}`;
+    spider.hidden = !results.every((r) => r.pass);
   }
 
   // ── Chart: tabs, event, wire, record ─────────────────────────────────────
@@ -906,6 +913,8 @@ export function createDesk(ctx: DeskContext): Desk {
     return t.charAt(0).toUpperCase() + t.slice(1);
   };
 
+  const verdictWord = (v: string): string => v.charAt(0).toUpperCase() + v.slice(1);
+
   /** One tell's score card, straight from the grader's card file. */
   function tellCardEl(c: TellCard): HTMLElement {
     const card = h(
@@ -913,6 +922,15 @@ export function createDesk(ctx: DeskContext): Desk {
       c.verdict === 'killed' || c.verdict === 'ungraded' ? `card card--${c.verdict}` : 'card',
     );
     card.dataset['tell'] = c.tell;
+    // The shape behind the card: a tombstone for a killed tell, a ghost for an
+    // ungraded one, a candle for a tell that is still collecting.
+    const shape = meaningOf(c.state === 'Collecting' ? 'Collecting' : verdictWord(c.verdict));
+    if (shape !== undefined) {
+      const art = h('span', 'card-art');
+      art.dataset['art'] = shape;
+      art.appendChild(hauntNode(shape));
+      card.appendChild(art);
+    }
     const ch = h('div', 'ch');
     const verdict = c.verdict.charAt(0).toUpperCase() + c.verdict.slice(1);
     const pill = h('span', 'pill', verdict);

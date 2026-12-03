@@ -46,6 +46,8 @@ export interface CellNode {
   weight: number;
   slots: SlotValues;
   recordLine: string;
+  /** The lead question: it carries a small raven on its corner. */
+  omen?: boolean;
   /** True when this cell is the focused (framed) cell */
   focused: boolean;
 }

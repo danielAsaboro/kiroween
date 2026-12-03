@@ -3,6 +3,8 @@
  * wash and a small line-drawn ghost before the state word. The word itself is
  * unchanged. Styles live in shell-css.ts.
  */
+import { hauntNode, meaningOf } from '../ui/haunt.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** Width in px the icon adds to a state word (14 px icon + 5 px gap), for the fit check. */
@@ -52,4 +54,27 @@ export function ghostIcon(state: GhostState): SVGSVGElement {
 export function addGhost(el: HTMLElement, state: GhostState): void {
   el.classList.add('ghost-state');
   el.prepend(ghostIcon(state));
+}
+
+/**
+ * The shape behind a cell: a tombstone for Killed, a ghost for Ungraded, a
+ * candle for Collecting. The state words are the existing labels; the shape
+ * only sits behind them. Shapes live in ui/haunt.ts.
+ */
+export function addArt(cell: HTMLElement, state: string, tier: string): void {
+  const name = meaningOf(state);
+  if (name === undefined) return;
+  const art = document.createElement('span');
+  art.className = `cell-art cell-art--${tier}`;
+  art.dataset['art'] = name;
+  art.appendChild(hauntNode(name));
+  cell.appendChild(art);
+}
+
+/** The lead question's omen: a small raven perched on its top-right corner. */
+export function addOmen(cell: HTMLElement): void {
+  const omen = document.createElement('span');
+  omen.className = 'cell-omen';
+  omen.appendChild(hauntNode('raven'));
+  cell.appendChild(omen);
 }

@@ -47,6 +47,36 @@ body {
   pointer-events: none;
   z-index: 0;
 }
+.wall {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 0;
+  background-size: 480px 480px;
+}
+.wall--bone {
+  background-image: var(--wall-bone);
+}
+/* The pumpkins start below the headline, so nothing under it is stronger than the 4% bone lines. */
+.wall--jack {
+  top: 45%;
+  background-image: var(--wall-jack);
+}
+.web {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 150px;
+  height: 150px;
+  color: var(--fg);
+  transform: rotate(180deg);
+}
+.web svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .moon,
 .ravens {
   position: absolute;
