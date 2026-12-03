@@ -24,7 +24,7 @@ import { segmented } from './seg.js';
 import type { Segmented } from './seg.js';
 import type { ScreenRect } from './camera.js';
 import { layoutTree } from './layout.js';
-import { LOOK } from './look.js';
+import { COLORS, LOOK } from './look.js';
 import { DEFAULT_PLAYHEAD, LASTH, SETTLED } from './replay.js';
 import type { ReplaySpeed } from './replay.js';
 import { SHELL_CSS } from './shell-css.js';
@@ -185,9 +185,9 @@ export function mountBoard(o: MountOptions): BoardUI {
     c.setAttribute('cx', '10');
     c.setAttribute('cy', '10');
     c.setAttribute('r', String(r));
-    c.setAttribute('fill', fill ? '#FFB23E' : 'none');
+    c.setAttribute('fill', fill ? COLORS.pumpkin : 'none');
     if (!fill) {
-      c.setAttribute('stroke', '#FFB23E');
+      c.setAttribute('stroke', COLORS.pumpkin);
       c.setAttribute('stroke-width', '1.5');
     }
     logo.appendChild(c);

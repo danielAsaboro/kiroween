@@ -1,3 +1,4 @@
+import { addGhost, ghostOf } from './ghost.js';
 import type { CellNode, RenderOptions, Tier } from './types.js';
 
 function span(className: string, text: string): HTMLSpanElement {
@@ -30,6 +31,14 @@ export function renderCell(
   cell.dataset['kind'] = node.kind;
   cell.setAttribute('aria-label', node.name);
 
+  // Ghost treatment: the state word of a killed or ungraded cell.
+  const ghost = ghostOf(node.slots.valueC);
+  if (ghost !== undefined && node.kind !== 'page') cell.classList.add(`cell--${ghost}`);
+  const withGhost = (el: HTMLElement): HTMLElement => {
+    if (ghost !== undefined && node.kind !== 'page') addGhost(el, ghost);
+    return el;
+  };
+
   // Modifier classes — always set regardless of tier
   if (node.slots.lit) cell.classList.add('cell--lit');
   if (node.weight === 0 && !node.focused) cell.classList.add('cell--dim');
@@ -60,7 +69,7 @@ export function renderCell(
     const row = document.createElement('div');
     row.className = `cell-chip-row cell-chip-row--${mode}`;
     row.appendChild(span('cell-chip-name', node.name));
-    if (mode !== 'name') row.appendChild(span('cell-chip-value', node.slots.valueC));
+    if (mode !== 'name') row.appendChild(withGhost(span('cell-chip-value', node.slots.valueC)));
     hd.appendChild(row);
     cell.appendChild(hd);
     container.appendChild(cell);
@@ -93,6 +102,7 @@ export function renderCell(
     }
     const s = span('cell-slot-value cell-slot-value--state', state);
     if (node.slots.lit) s.classList.add('cell-slot--lit');
+    withGhost(s);
     slotsEl.append(p, s);
 
     const strip = document.createElement('div');
@@ -116,6 +126,7 @@ export function renderCell(
     if (s.lit) slot.classList.add('cell-slot--lit');
     slot.appendChild(span('cell-slot-label', s.label));
     const val = span('cell-slot-value', s.value);
+    if (s.label === node.slots.labelC) withGhost(val);
     slot.appendChild(val);
     if (s.delta !== undefined && s.delta.direction !== 0) {
       slot.appendChild(

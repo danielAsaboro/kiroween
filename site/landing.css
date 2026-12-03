@@ -1,10 +1,15 @@
 :root {
   color-scheme: dark;
-  --rail: #0b0b0c;
-  --fg: #f2f2f4;
-  --fg2: #a8a8b0;
-  --fg3: #7c7c85;
-  --amber: #ffb23e;
+  /* Same values as COLORS in skeleton/src/ui/look.ts; landing.test.ts checks they agree. */
+  --rail: #0c0912;
+  --fg: #efe7da;
+  --fg2: #b3a9b8;
+  --fg3: #857b8c;
+  --pumpkin: #ff7518;
+  --pumpkin2: #e8590c;
+  --on-pumpkin: #1a0d04;
+  --ghost: #b9a6d9;
+  --mist: #2a1840;
   --hair: rgba(255, 255, 255, 0.07);
   --serif: 'Newsreader Variable', Newsreader, Georgia, serif;
   --sans: 'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -27,11 +32,37 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
+/* Atmosphere, behind the content: a pale full moon top right, a low violet mist along the bottom. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+}
+body::before {
+  top: 7vh;
+  right: 6vw;
+  width: min(22vw, 320px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* bone at 6%, soft edge */
+  background: radial-gradient(circle, rgba(239, 231, 218, 0.06) 62%, rgba(239, 231, 218, 0) 71%);
+}
+body::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(32vh, 260px);
+  background: linear-gradient(to bottom, rgba(42, 24, 64, 0), rgba(42, 24, 64, 0.35));
+}
 a:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--pumpkin);
   outline-offset: 3px;
 }
 .page {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
   max-width: 1040px;
   margin: 0 auto;
@@ -46,7 +77,7 @@ a:focus-visible {
 }
 .word {
   font: italic 500 26px/1 var(--serif);
-  color: var(--amber);
+  color: var(--pumpkin);
   letter-spacing: -0.01em;
 }
 .problem {
@@ -99,7 +130,7 @@ h1 {
   margin-left: 4px;
 }
 .kill {
-  color: var(--amber);
+  color: var(--pumpkin);
 }
 .cap {
   font: 400 13px/1.2 var(--sans);
@@ -121,13 +152,13 @@ h1 {
   display: inline-block;
   padding: 14px 24px;
   border-radius: 10px;
-  background: var(--amber);
-  color: #111113;
+  background: var(--pumpkin);
+  color: var(--on-pumpkin);
   font-weight: 600;
   text-decoration: none;
 }
 .primary:hover {
-  background: #ff9a1f;
+  background: var(--pumpkin2);
 }
 .secondary {
   color: var(--fg2);

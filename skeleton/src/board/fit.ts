@@ -6,6 +6,7 @@
  * smaller tier when text would be clipped. Pure: the text measurer is passed
  * in, so tests can supply a fixed-width one.
  */
+import { ghostWidth } from './ghost.js';
 import { tierOf } from './tier.js';
 import type { Tier } from './types.js';
 
@@ -75,7 +76,7 @@ function deltaW(d: string | undefined, measure: Measure): number {
 /** How a chip lays out its name and state, or null when even the name is clipped. */
 export function chipMode(c: FitContent, sw: number, hh: number, measure: Measure): ChipMode | null {
   const n = 24 + measure(c.name, FONTS.chip);
-  const v = 24 + measure(c.c, FONTS.small);
+  const v = 24 + measure(c.c, FONTS.small) + ghostWidth(c.c);
   if (n + v - 16 <= sw) return 'row';
   if (hh >= 44 && n <= sw && v <= sw) return 'stack';
   if (n <= sw) return 'name';
@@ -103,7 +104,8 @@ export function fitsTier(
       hh >= 70 + n * f.line &&
       measure(c.primary + (c.primaryDelta ? `  ${c.primaryDelta}` : ''), FONTS.small) +
         8 +
-        measure(c.c, FONTS.small) <=
+        measure(c.c, FONTS.small) +
+        ghostWidth(c.c) <=
         iw
     );
   }
@@ -117,6 +119,7 @@ export function fitsTier(
     measure(c.a, FONTS.num) +
       measure(c.b, FONTS.num) +
       measure(c.c, FONTS.num) +
+      ghostWidth(c.c) +
       deltaW(c.deltaA, measure) +
       deltaW(c.deltaB, measure) +
       56 <=

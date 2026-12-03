@@ -33,6 +33,8 @@ import type { ForwardSource, ForwardState } from '../nostr/forward.js';
 import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
 import { frameQuestion, hourAtX, isUnder, leaves } from './desk-model.js';
+import { addGhost } from '../board/ghost.js';
+import { COLORS, TINTS } from './look.js';
 import { LASTH, SETTLED } from './replay.js';
 import { segmented } from './seg.js';
 import type { BoardNode, NoteEntry, NoteKind } from './types.js';
@@ -416,7 +418,7 @@ export function createDesk(ctx: DeskContext): Desk {
 
     if (!gradedQ) {
       // Ungraded: the state, no axis.
-      g.fillStyle = '#7c7c85';
+      g.fillStyle = COLORS.fg3;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = `600 13px${SYS}`;
@@ -433,21 +435,21 @@ export function createDesk(ctx: DeskContext): Desk {
     g.textBaseline = 'middle';
     const step = ym > 50 ? 25 : 10;
     for (let v = step; v <= ym; v += step) {
-      g.fillStyle = 'rgba(255,255,255,.06)';
+      g.fillStyle = TINTS.veil(0.06);
       g.fillRect(L, Math.round(Y(v)), pw, 1);
-      g.fillStyle = '#7c7c85';
+      g.fillStyle = COLORS.fg3;
       g.fillText(`${v.toString()}%`, L + pw + 10, Y(v));
     }
     g.textBaseline = 'top';
     for (let hr2 = 0; hr2 <= LASTH; hr2 += 24) {
       const x = X(hr2);
-      g.fillStyle = 'rgba(255,255,255,.06)';
+      g.fillStyle = TINTS.veil(0.06);
       g.fillRect(Math.round(x), T, 1, ph);
-      g.fillStyle = '#7c7c85';
+      g.fillStyle = COLORS.fg3;
       g.fillText(when(hr2).slice(0, 6), x + 4, Hd - 15);
     }
     const w0 = Math.max(0, end - ctx.getWindow() + 1);
-    g.fillStyle = 'rgba(255,255,255,.035)';
+    g.fillStyle = TINTS.veil(0.035);
     g.fillRect(X(w0), T, Math.max(1, X(end) - X(w0)), ph);
 
     for (let i = 0; i < end; i++) {
@@ -455,7 +457,7 @@ export function createDesk(ctx: DeskContext): Desk {
       const t1 = tells[i + 1] ?? 0;
       const m0 = market[i] ?? 0;
       const m1 = market[i + 1] ?? 0;
-      g.fillStyle = t0 >= m0 ? 'rgba(255,178,62,.22)' : 'rgba(255,255,255,.07)';
+      g.fillStyle = t0 >= m0 ? TINTS.pumpkin(0.22) : TINTS.veil(0.07);
       g.beginPath();
       g.moveTo(X(i), Y(t0));
       g.lineTo(X(i + 1), Y(t1));
@@ -476,8 +478,8 @@ export function createDesk(ctx: DeskContext): Desk {
       }
       g.stroke();
     };
-    line(market, '#ededed');
-    line(tells, '#FFB23E');
+    line(market, COLORS.marketLine);
+    line(tells, COLORS.pumpkin);
 
     // Fire lanes: fresh-wallet money over each line, and tankers over theirs.
     const lane = (
@@ -492,31 +494,26 @@ export function createDesk(ctx: DeskContext): Desk {
         if (row !== undefined && fired(row))
           g.fillRect(X(i), y, Math.max(1, pw / SETTLED + 0.5), 4);
       }
-      g.fillStyle = '#7c7c85';
+      g.fillStyle = COLORS.fg3;
       g.textBaseline = 'middle';
       g.font = `500 10px${SYS}`;
       g.fillText(label, L + pw + 10, y + 2);
     };
     const usdOver = (thr: number) => (r: ReplayHour) => r.fresh_wallet_usd_72h >= thr;
     if (lines.wallets !== undefined) {
-      lane(
-        T + ph + 6,
-        usdOver(lines.wallets),
-        'rgba(255,178,62,.45)',
-        `≥ ${fmtUsd(lines.wallets)}`,
-      );
+      lane(T + ph + 6, usdOver(lines.wallets), TINTS.pumpkin(0.45), `≥ ${fmtUsd(lines.wallets)}`);
     }
-    lane(T + ph + 17, usdOver(CONNECTION_LINE), '#FFB23E', `≥ ${fmtUsd(CONNECTION_LINE)}`);
+    lane(T + ph + 17, usdOver(CONNECTION_LINE), COLORS.pumpkin, `≥ ${fmtUsd(CONNECTION_LINE)}`);
     if (lines.tankers !== undefined) {
       const tl = lines.tankers;
-      lane(T + ph + 28, (r) => tankersFired(r, tl), '#c9c9cf', fmtTLine(tl));
+      lane(T + ph + 28, (r) => tankersFired(r, tl), COLORS.ghost, fmtTLine(tl));
     }
 
     // Note markers.
     for (const n of ctx.notes) {
       if (n.p > p || !isUnder(ctx.tree, q.id, n.nodeId)) continue;
       const x = X(Math.min(n.p, SETTLED));
-      g.fillStyle = n.pressTime !== undefined ? '#c9c9cf' : '#FFB23E';
+      g.fillStyle = n.pressTime !== undefined ? COLORS.ghost : COLORS.pumpkin;
       g.beginPath();
       g.moveTo(x, T - 16);
       g.lineTo(x + 4, T - 12);
@@ -526,10 +523,10 @@ export function createDesk(ctx: DeskContext): Desk {
       g.fill();
     }
     const px = X(Math.min(p, SETTLED));
-    g.fillStyle = '#fff';
+    g.fillStyle = COLORS.marketLine;
     g.fillRect(Math.round(px) - 0.5, T - 4, 1, ph + 4);
     if (p >= SETTLED) {
-      g.fillStyle = '#FFB23E';
+      g.fillStyle = COLORS.pumpkin;
       g.font = `600 11px${SYS}`;
       g.textBaseline = 'middle';
       g.textAlign = 'right';
@@ -539,7 +536,7 @@ export function createDesk(ctx: DeskContext): Desk {
     const hh = hov !== null && hov <= end ? hov : null;
     if (hh !== null) {
       const x = X(hh);
-      g.strokeStyle = 'rgba(255,255,255,.4)';
+      g.strokeStyle = TINTS.veil(0.4);
       g.setLineDash([3, 3]);
       g.beginPath();
       g.moveTo(x + 0.5, T);
@@ -547,8 +544,8 @@ export function createDesk(ctx: DeskContext): Desk {
       g.stroke();
       g.setLineDash([]);
       for (const [a, c] of [
-        [market, '#ededed'],
-        [tells, '#FFB23E'],
+        [market, COLORS.marketLine],
+        [tells, COLORS.pumpkin],
       ] as const) {
         g.fillStyle = c;
         g.beginPath();
@@ -666,9 +663,9 @@ export function createDesk(ctx: DeskContext): Desk {
       if (o.yes) b.className = 'y';
       b.dataset['i'] = String(i);
       b.style.background = better
-        ? `rgba(255,178,62,${a.toFixed(2)})`
+        ? TINTS.pumpkin(a)
         : worse
-          ? `rgba(255,255,255,${(a * 0.3).toFixed(2)})`
+          ? TINTS.veil(a * 0.3)
           : 'var(--raised)';
       b.setAttribute('aria-label', o.question);
       tape.appendChild(b);
@@ -724,17 +721,17 @@ export function createDesk(ctx: DeskContext): Desk {
     const S = Math.min(Wd - Lm - 8, Hd - Tm - 22);
     const X = (v: number): number => Lm + v * S;
     const Y = (v: number): number => Tm + S - v * S;
-    g.strokeStyle = 'rgba(255,255,255,.08)';
+    g.strokeStyle = TINTS.veil(0.08);
     g.strokeRect(Lm + 0.5, Tm + 0.5, S, S);
     g.setLineDash([3, 3]);
-    g.strokeStyle = 'rgba(255,255,255,.25)';
+    g.strokeStyle = TINTS.veil(0.25);
     g.beginPath();
     g.moveTo(X(0), Y(0));
     g.lineTo(X(1), Y(1));
     g.stroke();
     g.setLineDash([]);
     g.font = `500 10px${SYS}`;
-    g.fillStyle = '#7c7c85';
+    g.fillStyle = COLORS.fg3;
     g.textBaseline = 'top';
     g.fillText('Forecast', Lm, Tm + S + 6);
     g.textBaseline = 'middle';
@@ -747,8 +744,8 @@ export function createDesk(ctx: DeskContext): Desk {
     g.fillText('Observed', 0, 0);
     g.restore();
     for (const [bins, c] of [
-      [summary.reliability.market, '#ededed'],
-      [summary.reliability.ours, '#FFB23E'],
+      [summary.reliability.market, COLORS.marketLine],
+      [summary.reliability.ours, COLORS.pumpkin],
     ] as const) {
       g.strokeStyle = c;
       g.lineWidth = 1.5;
@@ -911,11 +908,16 @@ export function createDesk(ctx: DeskContext): Desk {
 
   /** One tell's score card, straight from the grader's card file. */
   function tellCardEl(c: TellCard): HTMLElement {
-    const card = h('div', 'card');
+    const card = h(
+      'div',
+      c.verdict === 'killed' || c.verdict === 'ungraded' ? `card card--${c.verdict}` : 'card',
+    );
     card.dataset['tell'] = c.tell;
     const ch = h('div', 'ch');
     const verdict = c.verdict.charAt(0).toUpperCase() + c.verdict.slice(1);
-    ch.append(h('b', undefined, label(c.tell)), h('span', 'pill', verdict));
+    const pill = h('span', 'pill', verdict);
+    if (c.verdict === 'killed' || c.verdict === 'ungraded') addGhost(pill, c.verdict);
+    ch.append(h('b', undefined, label(c.tell)), pill);
     card.appendChild(ch);
     const meta = h('div', 'hl');
     // Every graded tell is scored on the same rows over the same settled markets.

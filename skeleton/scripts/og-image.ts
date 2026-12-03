@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { landingFigures } from '../src/landing/figures.js';
+import { COLORS, rgba } from '../src/ui/look.js';
 import type { LandingFigures } from '../src/landing/figures.js';
 
 export const OG_WIDTH = 1200;
@@ -40,18 +41,22 @@ ${face('N', 'newsreader', 'newsreader-latin-wght-italic.woff2', 'italic')}
 ${face('G', 'geist', 'geist-latin-wght-normal.woff2')}
 ${face('GM', 'geist-mono', 'geist-mono-latin-wght-normal.woff2')}
 *{box-sizing:border-box}
-body{margin:0;width:${OG_WIDTH}px;height:${OG_HEIGHT}px;background-color:#0b0b0c;
+body{margin:0;width:${OG_WIDTH}px;height:${OG_HEIGHT}px;background-color:${COLORS.rail};
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'%3E%3Crect width='4' height='1' fill='white' fill-opacity='0.025'/%3E%3C/svg%3E");
-color:#f2f2f4;font:16px/1.4 G,system-ui,sans-serif;padding:56px 72px;display:flex;flex-direction:column}
-.brand{display:flex;align-items:center;gap:12px;font:italic 500 34px/1 N,Georgia,serif;color:#ffb23e}
+color:${COLORS.fg};font:16px/1.4 G,system-ui,sans-serif;padding:56px 72px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;font:italic 500 34px/1 N,Georgia,serif;color:${COLORS.pumpkin}}
 h1{margin:auto 0 0;font:500 92px/1 N,Georgia,serif;letter-spacing:-0.03em}
-.ghost{margin:22px 0 0;font:italic 400 34px/1.2 N,Georgia,serif;color:#a8a8b0}
+.ghost{margin:22px 0 0;font:italic 400 34px/1.2 N,Georgia,serif;color:${COLORS.fg2}}
 .row{margin-top:40px;padding-top:26px;border-top:1px solid rgba(255,255,255,.12);display:flex;gap:36px;white-space:nowrap;
 font:500 22px/1.25 GM,ui-monospace,monospace;letter-spacing:-0.02em}
-.row small{display:block;font:400 18px/1.3 G,sans-serif;color:#7c7c85;letter-spacing:0;margin-bottom:6px}
-.k{color:#ffb23e}
+.row small{display:block;font:400 18px/1.3 G,sans-serif;color:${COLORS.fg3};letter-spacing:0;margin-bottom:6px}
+.k{color:${COLORS.pumpkin}}
+body>*{position:relative;z-index:1}
+.moon{position:absolute!important;z-index:0!important;top:44px;right:64px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,${rgba(COLORS.fg, 0.06)} 62%,${rgba(COLORS.fg, 0)} 71%)}
+.mist{position:absolute!important;z-index:0!important;left:0;right:0;bottom:0;height:200px;background:linear-gradient(to bottom,${rgba(COLORS.mist, 0)},${rgba(COLORS.mist, 0.35)})}
 </style></head><body>
-<div class="brand"><svg width="34" height="34" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="#FFB23E" stroke-width="1.5"/><circle cx="10" cy="10" r="3.5" fill="#FFB23E"/></svg>omens</div>
+<div class="moon"></div><div class="mist"></div>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.25" fill="none" stroke="${COLORS.pumpkin}" stroke-width="1.5"/><circle cx="10" cy="10" r="3.5" fill="${COLORS.pumpkin}"/></svg>omens</div>
 <h1>Every war has its omens.</h1>
 <div class="ghost">Most omens are ghost stories. The board says which.</div>
 <div class="row">

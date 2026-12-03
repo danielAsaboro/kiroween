@@ -1,35 +1,86 @@
 /**
- * Design-system CSS tokens for the Omens board.
- *
- * These are exported as a string so they can be injected into a <style> tag
- * by the app assembler without a CSS bundler.
+ * Design-system tokens for the Omens board. The palette is defined once, in
+ * COLORS. LOOK turns it into CSS custom properties; canvas code and the
+ * landing page read the same values. Nothing else may hard-code a colour.
  *
  * Rules:
- * - system-ui (Apple system face), tabular figures
- * - Graphite surfaces: rail, page, card, raised
- * - One amber accent #FFB23E
- * - Off-white market line #ededed
+ * - Kiroween palette: midnight aubergine surfaces, bone text, one pumpkin accent
+ * - Ghost lilac for the quiet series: the tanker lane, press notes, killed and
+ *   ungraded cards
+ * - Ghost-white market line, pumpkin Omens line: the two stay easy to tell apart
+ * - Hairlines are white at 7 % and 13 %
  * - Spacing scale 4 / 8 / 12 / 16 / 24 / 32
  * - Easing cubic-bezier(.22, 1, .36, 1)
  * - No glows
+ *
+ * The type faces are system-ui on the boards (the fit check measures them) and
+ * Newsreader / Geist / Geist Mono on the landing page.
  */
+
+/** The palette. Hex only; derive translucent tints with rgba(). */
+export const COLORS = {
+  // Surfaces: midnight aubergine
+  rail: '#0c0912',
+  page: '#120e19',
+  card: '#1a1422',
+  raised: '#231b2d',
+  hover: '#2d2338',
+  // Text: bone
+  fg: '#efe7da',
+  fg2: '#b3a9b8',
+  fg3: '#857b8c',
+  // Accent: pumpkin
+  pumpkin: '#FF7518',
+  pumpkin2: '#E8590C',
+  pumpkinLight: '#FF9A4D',
+  /** Text on a pumpkin surface (the play button). */
+  onPumpkin: '#1a0d04',
+  // Series
+  marketLine: '#e9e3f0',
+  ghost: '#b9a6d9',
+  /** Violet of the landing page's low mist. */
+  mist: '#2a1840',
+} as const;
+
+/** "#rrggbb" and an alpha 0–1 as an rgba() string. */
+export function rgba(hex: string, alpha: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha.toString()})`;
+}
+
+/** Hairlines: white at 7 % and 13 %. */
+export const HAIR = 'rgba(255, 255, 255, 0.07)';
+export const HAIR2 = 'rgba(255, 255, 255, 0.13)';
+
+/** Translucent tints used by the canvases. */
+export const TINTS = {
+  /** A thin bone veil for plot backgrounds and grid lines. */
+  veil: (a: number): string => rgba(COLORS.fg, a),
+  pumpkin: (a: number): string => rgba(COLORS.pumpkin, a),
+  ghost: (a: number): string => rgba(COLORS.ghost, a),
+} as const;
+
 export const LOOK = `
 :root {
-  --rail: #0b0b0c;
-  --page: #111113;
-  --card: #18181b;
-  --raised: #212125;
-  --hover: #2a2a2f;
-  --fg: #f2f2f4;
-  --fg2: #a8a8b0;
-  --fg3: #7c7c85;
-  --amber: #FFB23E;
-  --amber2: #FF9A1F;
-  --amber-dim: rgba(255, 178, 62, 0.24);
-  --amber-wash: rgba(255, 178, 62, 0.08);
-  --hair: rgba(255, 255, 255, 0.07);
-  --hair2: rgba(255, 255, 255, 0.13);
-  --market-line: #ededed;
+  --rail: ${COLORS.rail};
+  --page: ${COLORS.page};
+  --card: ${COLORS.card};
+  --raised: ${COLORS.raised};
+  --hover: ${COLORS.hover};
+  --fg: ${COLORS.fg};
+  --fg2: ${COLORS.fg2};
+  --fg3: ${COLORS.fg3};
+  --pumpkin: ${COLORS.pumpkin};
+  --pumpkin2: ${COLORS.pumpkin2};
+  --pumpkin-light: ${COLORS.pumpkinLight};
+  --pumpkin-dim: ${rgba(COLORS.pumpkin, 0.24)};
+  --pumpkin-wash: ${rgba(COLORS.pumpkin, 0.08)};
+  --on-pumpkin: ${COLORS.onPumpkin};
+  --ghost: ${COLORS.ghost};
+  --ghost-wash: ${rgba(COLORS.ghost, 0.04)};
+  --hair: ${HAIR};
+  --hair2: ${HAIR2};
+  --market-line: ${COLORS.marketLine};
   --sheen: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 96px);
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
           "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -52,24 +103,6 @@ body {
   -webkit-font-smoothing: antialiased;
   letter-spacing: -.005em;
 }
-:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px }
+:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: 2px }
 button { font: inherit; color: inherit }
 `.trim();
-
-/** Colour tokens as a plain object for use in JS (canvas drawing, etc.). */
-export const COLORS = {
-  amber: '#FFB23E',
-  amber2: '#FF9A1F',
-  amberDim: 'rgba(255,178,62,.14)',
-  amberFill: 'rgba(255,178,62,.22)',
-  empty: 'rgba(255,255,255,.055)',
-  neutral: '#6e6e74',
-  marketLine: '#ededed',
-  fg: '#f2f2f4',
-  fg2: '#a8a8b0',
-  fg3: '#7c7c85',
-  page: '#111113',
-  card: '#18181b',
-  raised: '#212125',
-  hair: 'rgba(255,255,255,.07)',
-} as const;

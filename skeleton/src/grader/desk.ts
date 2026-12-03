@@ -254,7 +254,7 @@ export interface MovingItem {
   direction: 1 | 0 | -1;
   /** Node id to fly to, or "press" to switch the feed. */
   go: string;
-  /** A reading crossed its fire line in the window. Drawn amber. */
+  /** A reading crossed its fire line in the window. Drawn pumpkin. */
   fire: boolean;
 }
 
