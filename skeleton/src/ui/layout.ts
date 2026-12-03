@@ -10,7 +10,7 @@ const SQUARIFY_RATIO = 1.25;
 
 /** paddingTop factor by kind. */
 function paddingTopFactor(kind: NodeKind): number {
-  if (kind === 'question') return 0.44;
+  if (kind === 'question') return 0.54;
   if (kind === 'source') return 0.42;
   if (kind === 'node') return 0.36;
   return 0; // page gets no top strip

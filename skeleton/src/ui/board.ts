@@ -60,6 +60,8 @@ export interface BoardOptions {
    * Island can never claim a settlement.
    */
   maxPlayhead?: number;
+  /** Where the playhead starts. Defaults to 0; a replay board opens at the settle. */
+  initialPlayhead?: number;
   /** Called before every repaint so the assembler can mark cells for a redraw. */
   onUpdate?: (playhead: number) => void;
   /**
@@ -130,6 +132,7 @@ export class BoardUI {
 
   constructor(opts: BoardOptions) {
     this.opts = opts;
+    this.playhead = Math.max(0, Math.min(this._max(), opts.initialPlayhead ?? 0));
     this.frameId = opts.layout.id; // start at root
     this.currentView = frameOf(opts.layout);
     this.reducedMotion =

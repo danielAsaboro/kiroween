@@ -103,6 +103,7 @@ describe('mountBoard picks tiers from on-screen size', () => {
       leadId: 'q',
       valOf: () => ({ gap: 'Collecting', tells: '—', market: '—', lit: false }),
       replayStart: '2026-02-20T00:00:00+00:00',
+      initialPlayhead: 0,
     });
   };
 

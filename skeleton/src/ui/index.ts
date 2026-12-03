@@ -6,7 +6,7 @@ export { formatWhen, formatInstant } from './when.js';
 export { indexRows, indexState } from './index-state.js';
 export { islandState } from './island.js';
 export { filterNotes } from './notes.js';
-export { LASTH, SETTLED, STEP_MS, tickInterval, clampP } from './replay.js';
+export { DEFAULT_PLAYHEAD, LASTH, SETTLED, STEP_MS, tickInterval, clampP } from './replay.js';
 export { LOOK, COLORS } from './look.js';
 export { easeCubicOut } from './ease.js';
 export { BoardUI } from './board.js';
@@ -25,7 +25,7 @@ export type {
 export type { ReplaySpeed } from './replay.js';
 export type { BoardOptions } from './board.js';
 export type { MountOptions, ValOf } from './mount.js';
-export type { StripSeries } from '../board/strip.js';
+export type { StripSeries, StripMark } from '../board/strip.js';
 export { buildCommands, filterCommands } from './commands.js';
 export type { Command, CommandCode, CommandContext, DeskTab } from './commands.js';
 export { frameQuestion, findNode, pathTo, leaves, isUnder } from './desk-model.js';

@@ -27,3 +27,5 @@ export type {
 } from './grader/types.js';
 export * from './grader/desk.js';
 export * from './nostr/forward.js';
+export { landingFigures } from './landing/figures.js';
+export type { LandingFigures } from './landing/figures.js';

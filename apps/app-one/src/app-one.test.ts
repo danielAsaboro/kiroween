@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADVICE, SETTLED } from '@kiroween/skeleton';
+import { ADVICE, DEFAULT_PLAYHEAD, LASTH, SETTLED } from '@kiroween/skeleton';
 import type { ForwardSource, ForwardState } from '@kiroween/skeleton';
+import { layoutTree } from '@kiroween/skeleton';
+import { buildAppOneTree } from './seed.js';
 import { mountAppOne } from './main.js';
 
 const island = (): string => document.querySelector('.island')?.textContent ?? '';
@@ -23,11 +25,48 @@ describe('app-one smoke', () => {
     expect(labels).toContain('China × Taiwan');
   });
 
-  it('shows the lead reading in the Island before settlement', () => {
-    mountAppOne(document.getElementById('app') as HTMLElement);
-    expect(island()).toContain('Tells');
-    expect(island()).toContain('Market');
-    expect(island()).not.toContain('Settled YES');
+  it('opens with the playhead at the last replay position, drawn in full', () => {
+    const ui = mountAppOne(document.getElementById('app') as HTMLElement);
+    expect(DEFAULT_PLAYHEAD).toBe(SETTLED);
+    expect(ui.getPlayhead()).toBe(SETTLED);
+    expect(SETTLED).toBeGreaterThan(LASTH);
+    expect((document.querySelector('.scrub input') as HTMLInputElement).value).toBe(
+      String(SETTLED),
+    );
+    expect(document.querySelector('.scrub .when')?.textContent).toBe('Settled');
+    expect(island()).toContain('Settled YES');
+  });
+
+  it('Play from the settle rewinds to Feb 20 and plays forward', () => {
+    vi.useFakeTimers();
+    try {
+      const ui = mountAppOne(document.getElementById('app') as HTMLElement);
+      ui.play();
+      expect(ui.getPlayhead()).toBe(0);
+      vi.advanceTimersByTime(1000);
+      expect(ui.getPlayhead()).toBeGreaterThan(0);
+      ui.pause();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gives the lead most of the Front page and the ungraded questions a small share', () => {
+    const rect = layoutTree(buildAppOneTree());
+    const area = (id: string): number => {
+      const r = (function find(x: typeof rect): typeof rect | undefined {
+        if (x.id === id) return x;
+        for (const c of x.children) {
+          const hit = find(c);
+          if (hit !== undefined) return hit;
+        }
+        return undefined;
+      })(rect);
+      return r === undefined ? 0 : (r.x1 - r.x0) * (r.y1 - r.y0);
+    };
+    const total = area('iran') + area('hormuz') + area('taiwan');
+    expect(area('iran') / total).toBeGreaterThan(0.7);
+    expect(area('hormuz')).toBeCloseTo(area('taiwan'), 0);
   });
 
   it('shows Settled YES in the Island at SETTLED', async () => {
@@ -40,8 +79,9 @@ describe('app-one smoke', () => {
 
   describe('desk', () => {
     const text = (sel: string): string => document.querySelector(sel)?.textContent ?? '';
+    // These read the replay from the first hour; the board itself opens at the settle.
     const mount = (): ReturnType<typeof mountAppOne> =>
-      mountAppOne(document.getElementById('app') as HTMLElement);
+      mountAppOne(document.getElementById('app') as HTMLElement, undefined, undefined, 0);
 
     it('ticker shows the wallet reading, fires, max gap, notes and both Brier scores', () => {
       mount();
@@ -359,7 +399,7 @@ describe('app-one smoke', () => {
 
   describe('honesty (.kiro/steering/honesty.md)', () => {
     const mount = (): ReturnType<typeof mountAppOne> =>
-      mountAppOne(document.getElementById('app') as HTMLElement);
+      mountAppOne(document.getElementById('app') as HTMLElement, undefined, undefined, 0);
     const textsOf = (): string[] => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const out: string[] = [];

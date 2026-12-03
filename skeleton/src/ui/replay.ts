@@ -5,6 +5,12 @@ export const LASTH = 199;
 export const SETTLED = LASTH + 1; // 200
 
 /**
+ * Where a replay board opens: the settle, so the market line, fused line and
+ * lanes are fully drawn on first load. Play rewinds to hour 0 and plays forward.
+ */
+export const DEFAULT_PLAYHEAD = SETTLED;
+
+/**
  * Base interval in ms per hour at 1× speed.
  * Chosen so the whole range (0–SETTLED) plays in about 24 s.
  *   24000 ms / 200 steps ≈ 120 ms per step

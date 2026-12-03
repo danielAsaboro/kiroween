@@ -1,0 +1,18 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "dist",
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "emitDeclarationOnly": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "./*.ts",
+    "../fixtures/omens/board-data.json",
+    "../skeleton/src/**/*.ts",
+    "../skeleton/scripts/og-image.ts"
+  ],
+  "exclude": ["../skeleton/src/**/*.test.ts"]
+}

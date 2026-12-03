@@ -25,7 +25,7 @@ import type { Segmented } from './seg.js';
 import type { ScreenRect } from './camera.js';
 import { layoutTree } from './layout.js';
 import { LOOK } from './look.js';
-import { LASTH, SETTLED } from './replay.js';
+import { DEFAULT_PLAYHEAD, LASTH, SETTLED } from './replay.js';
 import type { ReplaySpeed } from './replay.js';
 import { SHELL_CSS } from './shell-css.js';
 import type { BoardNode, LayoutRect, NoteEntry, NoteKind } from './types.js';
@@ -46,6 +46,8 @@ export interface MountOptions {
   valOf: ValOf;
   /** ISO time of replay hour 0. Present means the board has a replay bar. */
   replayStart?: string;
+  /** Replay position the board opens at. Defaults to the settle on a board with a replay. */
+  initialPlayhead?: number;
   /** Plain-text status line above the board (e.g. the ungraded notice). */
   banner?: string;
   /** Numeric history for a node's strip chart. Nodes without one get an empty strip. */
@@ -528,6 +530,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     notesEl,
     outBtn,
     maxPlayhead: hasReplay ? SETTLED : 0,
+    initialPlayhead: hasReplay ? (o.initialPlayhead ?? DEFAULT_PLAYHEAD) : 0,
     ...(o.replayStart !== undefined ? { replayStart: o.replayStart } : {}),
     onUpdate: (p) => {
       playhead = p;

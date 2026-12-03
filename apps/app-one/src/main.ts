@@ -23,6 +23,7 @@ export function mountAppOne(
   root: HTMLElement,
   forward: ForwardSource = new ForwardFeed(),
   now?: () => number,
+  initialPlayhead?: number,
 ): BoardUI {
   const data = parseBoardData(boardData);
   return mountBoard({
@@ -33,6 +34,7 @@ export function mountAppOne(
     leadId: 'iran',
     forward,
     ...(now !== undefined ? { now } : {}),
+    ...(initialPlayhead !== undefined ? { initialPlayhead } : {}),
     valOf: hydrateAppOne(data),
     ...(data.replay?.hours[0] !== undefined ? { replayStart: data.replay.hours[0].hour } : {}),
     seriesOf: seriesAppOne(data),

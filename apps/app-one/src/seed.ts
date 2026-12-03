@@ -20,6 +20,9 @@ function source(
   };
 }
 
+/** Share of its normal size an ungraded question gets on the Front page. */
+const UNGRADED_SHARE = 0.45;
+
 /** Topic tree for the Geopolitics board. Interest values only size the cells. */
 /** `leadQuestion` is the lead market's full text (from board-data.json). */
 export function buildAppOneTree(leadQuestion?: string): BoardNode {
@@ -31,12 +34,15 @@ export function buildAppOneTree(leadQuestion?: string): BoardNode {
   });
   // A question with no data and no sources has the least to show: it shares its
   // interest three ways, so the graded question gets most of the board.
-  const bareQuestion = nodeInterest({
-    questionGraded: false,
-    sourceGraded: false,
-    sourceIsAiConnection: false,
-    siblingCount: 3,
-  });
+  // They are also shrunk, so they read as compact cells beside the lead.
+  const bareQuestion =
+    UNGRADED_SHARE *
+    nodeInterest({
+      questionGraded: false,
+      sourceGraded: false,
+      sourceIsAiConnection: false,
+      siblingCount: 3,
+    });
   return {
     id: 'all',
     kind: 'page',

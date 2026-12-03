@@ -11,7 +11,20 @@ export interface StripSeries {
   market: number[];
   /** Fixed top of the y axis (0–1). Defaults to a rounded max of the series. */
   yMax?: number;
+  /** Labelled moments on the replay, drawn as the board's amber note diamonds. */
+  marks?: StripMark[];
 }
+
+export interface StripMark {
+  /** Replay position in hours from hour 0; may be fractional. */
+  p: number;
+  label: string;
+  /** Series the diamond sits on: the market line, or the top of the strip. */
+  on?: 'market';
+}
+
+/** Height of the label band above the plot when a strip carries marks. */
+export const MARK_BAND = 13;
 
 export interface Pt {
   x: number;
@@ -115,7 +128,11 @@ export function drawStrip(
   g.fillRect(0, h - 1, w, 1);
   if (series === undefined) return;
 
-  const L = stripLayout(series, w, h, playhead, win, lasth);
+  const marks = (series.marks ?? []).filter((m) => m.p <= playhead);
+  const band = series.marks !== undefined && series.marks.length > 0 ? MARK_BAND : 0;
+  g.save();
+  g.translate(0, band);
+  const L = stripLayout(series, w, h - band, playhead, win, lasth);
   g.fillStyle = COLORS.window;
   g.fillRect(L.window.x0, 0, Math.max(1, L.window.x1 - L.window.x0), h);
   if (L.band.length > 2) {
@@ -133,4 +150,41 @@ export function drawStrip(
   g.stroke();
   g.fillStyle = COLORS.tells;
   g.fillRect(Math.round(L.playheadX) - 0.5, 0, 1, h);
+  g.restore();
+  drawMarks(g, marks, L, band, w, lasth);
+}
+
+/** Amber diamonds with a short label each, right-aligned and kept from overlapping. */
+function drawMarks(
+  g: CanvasRenderingContext2D,
+  marks: StripMark[],
+  L: StripLayout,
+  band: number,
+  w: number,
+  lasth: number,
+): void {
+  if (marks.length === 0) return;
+  g.font = '500 10px system-ui, -apple-system, sans-serif';
+  g.textBaseline = 'middle';
+  g.textAlign = 'right';
+  let limit = w;
+  for (const m of [...marks].sort((a, b) => b.p - a.p)) {
+    const x = Math.min(w - 5, Math.max(5, (m.p / lasth) * w));
+    const at =
+      m.on === 'market' ? L.market[Math.min(L.market.length - 1, Math.round(m.p))] : undefined;
+    const y = at !== undefined ? at.y + band : band / 2;
+    g.fillStyle = COLORS.tells;
+    g.beginPath();
+    g.moveTo(x, y - 4);
+    g.lineTo(x + 4, y);
+    g.lineTo(x, y + 4);
+    g.lineTo(x - 4, y);
+    g.closePath();
+    g.fill();
+    const end = Math.min(x - 8, limit - 8);
+    g.fillStyle = '#c9c9cf';
+    g.fillText(m.label, end, band / 2);
+    limit = end - g.measureText(m.label).width;
+  }
+  g.textAlign = 'start';
 }

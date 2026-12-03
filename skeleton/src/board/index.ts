@@ -7,4 +7,4 @@ export type { Tier, NodeKind, CellNode, SlotValues, Delta, RenderOptions } from 
 export { chooseTier, fitsTier, chipMode, wrapLines, FONTS } from './fit.js';
 export type { Measure, ChipMode, FitContent, TierChoice } from './fit.js';
 export { drawStrip, stripLayout, windowSpan, yMaxOf } from './strip.js';
-export type { StripSeries, StripLayout, Pt } from './strip.js';
+export type { StripSeries, StripMark, StripLayout, Pt } from './strip.js';

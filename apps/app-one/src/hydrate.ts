@@ -19,6 +19,7 @@ import type {
   BoardData,
   NoteEntry,
   ReplayHour,
+  StripMark,
   StripSeries,
   TellRecord,
   ValOf,
@@ -118,12 +119,42 @@ function fireLineUsd(rule: string | undefined): number | undefined {
   return Number(m[1].replace(/,/g, '')) * (m[2] === '' ? 1 : 1000);
 }
 
+/**
+ * The two moments marked on the lead market line: the pre-strike low and the strike.
+ * Both come from the replay in board-data.json: the low is the first hour at the
+ * lowest market price before the settle, the strike is the settle timestamp.
+ */
+export function leadMarks(data: BoardData): StripMark[] {
+  const hours = data.replay?.hours ?? [];
+  const settled = data.replay?.settled;
+  const first = hours[0];
+  if (settled === undefined || first === undefined) return [];
+  const t0 = Date.parse(first.hour);
+  const strikeAt = Date.parse(settled.at);
+  let low: ReplayHour | undefined;
+  for (const h of hours) {
+    if (Date.parse(h.hour) >= strikeAt) break;
+    if (low === undefined || h.market < low.market) low = h;
+  }
+  const marks: StripMark[] = [];
+  if (low !== undefined) {
+    marks.push({
+      p: (Date.parse(low.hour) - t0) / 3_600_000,
+      label: `${(low.market * 100).toFixed(1)}¢ ${formatInstant(low.hour)}`,
+      on: 'market',
+    });
+  }
+  marks.push({ p: (strikeAt - t0) / 3_600_000, label: `Strike ${formatInstant(settled.at)}` });
+  return marks;
+}
+
 /** Strip-chart history for a node, straight from the replay in board-data.json. */
 export function seriesAppOne(data: BoardData): (id: string) => StripSeries | undefined {
   const hours = data.replay?.hours ?? [];
   const lead: StripSeries = {
     tells: hours.map((h) => h.fused),
     market: hours.map((h) => h.market),
+    marks: leadMarks(data),
   };
   const line = fireLineUsd(data.tells['fresh-wallets']?.rule);
   const log = (usd: number): number => Math.log10(1 + usd) / 6;
