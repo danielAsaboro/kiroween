@@ -203,9 +203,9 @@ describe('epitaph', () => {
       `Here lies Tankers. ${tankers?.hits?.toString()} hits, ${tankers?.falseAlarms?.toString()} false alarms, ${tankers?.misses?.toString()} misses.`,
     );
     expect(of('fresh-wallets')).toBe(
-      `Here lies Fresh wallets. Made the market ${Math.abs(wallets?.deltaBrier?.[0] ?? 0).toFixed(3)} worse.`,
+      `Here lies Fresh wallets. Made forecasts ${Math.abs(wallets?.deltaBrier?.[0] ?? 0).toFixed(3)} worse.`,
     );
-    expect(of('fresh-wallets')).toBe('Here lies Fresh wallets. Made the market 0.007 worse.');
+    expect(of('fresh-wallets')).toBe('Here lies Fresh wallets. Made forecasts 0.007 worse.');
     expect(of('tankers')).toBe('Here lies Tankers. 14 hits, 47 false alarms, 84 misses.');
   });
 
@@ -221,7 +221,7 @@ describe('epitaph', () => {
       }),
     ).toBe('Here lies Tankers. 1 hit, 1 false alarm, 2 misses.');
     expect(epitaph({ tell: 'tankers', verdict: 'killed', deltaBrier: [-0.012] })).toBe(
-      'Here lies Tankers. Made the market 0.012 worse.',
+      'Here lies Tankers. Made forecasts 0.012 worse.',
     );
   });
 

@@ -11,6 +11,16 @@ export interface WalkForwardRow {
   /** Market + tankers. */
   m2t: number;
   y: 0 | 1;
+  /** Tanker z-score that week; null when the count was missing. */
+  T?: number | null;
+  /** Fresh-wallet YES dollars in the trailing 72 h. */
+  wUsd?: number;
+}
+
+/** Where a tell fires: a walk-forward field and the value it must reach. */
+export interface FireLine {
+  field: 'T' | 'wUsd';
+  atLeast: number;
 }
 
 export interface MarketEntry {
@@ -84,6 +94,8 @@ export interface BoardData {
   walkForward: {
     markets: MarketEntry[];
     rows: WalkForwardRow[];
+    /** Per tell id ("fresh-wallets", "tankers"). Absent in older files. */
+    fireLines?: Record<string, FireLine>;
   };
   scoreTable: {
     scores: {

@@ -12,7 +12,8 @@
     "./*.ts",
     "../fixtures/omens/board-data.json",
     "../skeleton/src/**/*.ts",
-    "../skeleton/scripts/og-image.ts"
+    "../skeleton/scripts/og-image.ts",
+    "../apps/app-two/src/status.ts"
   ],
   "exclude": ["../skeleton/src/**/*.test.ts"]
 }

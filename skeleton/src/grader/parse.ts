@@ -1,5 +1,6 @@
 import type {
   BoardData,
+  FireLine,
   BoardNote,
   MarketEntry,
   ModelEntry,
@@ -28,6 +29,12 @@ function validateRow(r: unknown, i: number): WalkForwardRow {
   if (typeof row['m2'] !== 'number') invalid(`rows[${i.toString()}].m2 must be number`);
   if (typeof row['m2t'] !== 'number') invalid(`rows[${i.toString()}].m2t must be number`);
   if (row['y'] !== 0 && row['y'] !== 1) invalid(`rows[${i.toString()}].y must be 0 or 1`);
+  const tv = row['T'];
+  if (tv !== undefined && tv !== null && typeof tv !== 'number')
+    invalid(`rows[${i.toString()}].T must be number or null`);
+  const wv = row['wUsd'];
+  if (wv !== undefined && typeof wv !== 'number')
+    invalid(`rows[${i.toString()}].wUsd must be number`);
   return row as unknown as WalkForwardRow;
 }
 
@@ -61,6 +68,19 @@ function optionalScore<K extends 'M2' | 'M2T'>(
     return { [key]: { brier: v['brier'] } } as Record<K, { brier: number }>;
   }
   return {};
+}
+
+function fireLinesOf(v: unknown): { fireLines?: Record<string, FireLine> } {
+  if (!isRecord(v)) return {};
+  const out: Record<string, FireLine> = {};
+  for (const [tell, line] of Object.entries(v)) {
+    if (!isRecord(line)) invalid(`fireLines.${tell} is not an object`);
+    const l = line as Record<string, unknown>;
+    if ((l['field'] !== 'T' && l['field'] !== 'wUsd') || typeof l['atLeast'] !== 'number')
+      invalid(`fireLines.${tell} needs a field (T or wUsd) and a number atLeast`);
+    out[tell] = { field: l['field'] as 'T' | 'wUsd', atLeast: l['atLeast'] as number };
+  }
+  return { fireLines: out };
 }
 
 /**
@@ -98,7 +118,7 @@ export function parseBoardData(raw: unknown): BoardData {
   }
 
   const out: BoardData = {
-    walkForward: { rows, markets },
+    walkForward: { rows, markets, ...fireLinesOf(wf['fireLines']) },
     scoreTable: {
       scores: {
         M0: { brier: (sc['M0'] as Record<string, unknown>)['brier'] as number },

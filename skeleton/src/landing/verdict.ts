@@ -27,6 +27,9 @@ export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? n.toString()
 const signed = (v: number, digits: number): string =>
   `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(digits)}`;
 
+/** What every ΔBrier is measured against: the market with a base-rate shift (M1), not the raw market. */
+export const DELTA_VS = 'vs the market with a base-rate shift';
+
 /** ΔBrier is how much a tell added to the forecast: negative means it made forecasts worse. */
 export const WORSE_BY = 0.001;
 
@@ -58,7 +61,8 @@ export function killDetail(t: {
   misses?: number | null;
 }): { kind: 'delta' | 'counts'; text: string } | null {
   const d = t.deltaBrier?.[0];
-  if (d !== undefined && d <= -WORSE_BY) return { kind: 'delta', text: `ΔBrier ${signed(d, 3)}` };
+  if (d !== undefined && d <= -WORSE_BY)
+    return { kind: 'delta', text: `ΔBrier ${signed(d, 3)} ${DELTA_VS}` };
   const counts = countsPhrase(t);
   return counts === null ? null : { kind: 'counts', text: counts };
 }
@@ -76,7 +80,7 @@ export interface VerdictRow {
   /** "Killed", "Collecting"... */
   state: string;
   verdict: TellRecord['verdict'];
-  /** "ΔBrier −0.007", "14 hits, 47 false alarms, 84 misses", "not graded yet". */
+  /** "ΔBrier −0.007 vs the market with a base-rate shift", "14 hits, 47 false alarms, 84 misses", "not graded yet". */
   detail: string;
 }
 

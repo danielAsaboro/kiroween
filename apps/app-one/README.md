@@ -4,11 +4,11 @@ The Geopolitics board for Omens. It tracks the Polymarket question **"US strikes
 
 ## Tells
 
-| Tell               | Status     | Notes                                                                                                                                                                             |
-| ------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fresh-wallet money | **killed** | Adds no skill over the market at a week horizon; delta Brier −0.007 (gap tell, preregistered kill rule)                                                                           |
-| Tankers            | **killed** | KC-135/KC-46 counts in a Europe + Middle East box vs 8-week median; fired on 61 of 318 rows, P(YES given fired) 0.24 vs base 0.31, no lead on the price, delta Brier vs M1 +0.000 |
-| Pizza              | collecting | No point-in-time history yet                                                                                                                                                      |
+| Tell               | Status     | Notes                                                                                                                                                                                                            |
+| ------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fresh-wallet money | **killed** | Adds no skill over the market at a week horizon; delta Brier −0.007 vs the market with a base-rate shift (gap tell, preregistered kill rule)                                                                     |
+| Tankers            | **killed** | KC-135/KC-46 counts in a Europe + Middle East box vs 8-week median; fired on 61 of 318 rows, P(YES given fired) 0.24 vs base 0.31, no lead on the price, delta Brier +0.000 vs the market with a base-rate shift |
+| Pizza              | collecting | No point-in-time history yet                                                                                                                                                                                     |
 
 ## Model in use
 

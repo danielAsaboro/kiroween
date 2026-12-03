@@ -47,6 +47,12 @@ describe('landing figures', () => {
     expect(at('v-sentence')).toBe(f.verdict.sentence);
     expect(at('v-brier')).toBe(f.verdict.brier);
     expect(at('f-prereg')).toBe(f.prereg);
+    expect(at('l-layoffs')).toBe(
+      'Second board: Layoffs, collecting (12 of 30 settled markets needed)',
+    );
+    expect((document.getElementById('l-layoffs') as HTMLAnchorElement).getAttribute('href')).toBe(
+      './app-two/',
+    );
     const rows = [...document.querySelectorAll('#v-rows li')].map((li) => li.textContent);
     expect(rows).toHaveLength(3);
     // The haunted wallpaper and the cobweb come with the same script.
@@ -70,7 +76,7 @@ describe('verdict', () => {
       'Two viral omens, graded against 96 settled markets. Both were ghost stories.',
     );
     expect(v.rows.map((r) => [r.label, r.state, r.detail])).toEqual([
-      ['Fresh wallets', 'Killed', 'ΔBrier −0.007'],
+      ['Fresh wallets', 'Killed', 'ΔBrier −0.007 vs the market with a base-rate shift'],
       ['Tankers', 'Killed', '14 hits, 47 false alarms, 84 misses'],
       ['Pentagon pizza index', 'Collecting', 'not graded yet'],
     ]);

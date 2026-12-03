@@ -24,6 +24,8 @@ import { segmented } from './seg.js';
 import type { Segmented } from './seg.js';
 import type { ScreenRect } from './camera.js';
 import { layoutTree } from './layout.js';
+import { createEvidence } from './evidence-ui.js';
+import type { EvidenceApi } from './evidence-ui.js';
 import { hauntNode } from './haunt.js';
 import { keeperLine } from './keeper.js';
 import { COLORS, LOOK } from './look.js';
@@ -70,6 +72,12 @@ export interface MountOptions {
   ungradedNote?: string;
   /** Tell cards from fixtures/omens/cards (written by `pnpm grade`), shown on the scorecard. */
   cards?: TellCard[];
+  /** A graded tell's counts for a node id, shown as buttons when the cell has room. */
+  countsOf?: (
+    id: string,
+  ) => { tell: string; hits: number; falseAlarms: number; misses: number } | null;
+  /** One centred line for a question that has nothing to show yet: what it is waiting for. */
+  waitingOf?: (id: string) => string | null;
   /** A Killed tell's epitaph for a node id, or null. Shown on the cell when it has room. */
   epitaphOf?: (id: string) => string | null;
   /** The forward test feed for the Forward tab. */
@@ -274,6 +282,8 @@ export function mountBoard(o: MountOptions): BoardUI {
       : ['Reading', 'Fire line', 'State'];
     const rec = o.recordOf?.(n.id) ?? '';
     const epi = o.epitaphOf?.(n.id) ?? null;
+    const cnt = o.countsOf?.(n.id) ?? null;
+    const wait = o.waitingOf?.(n.id) ?? null;
     const lead = leadOf(n).id;
     const d = o.deltaOf?.(lead, playhead) ?? {};
     const sig = o.sigOf !== undefined ? o.sigOf(lead, playhead) : '';
@@ -299,6 +309,8 @@ export function mountBoard(o: MountOptions): BoardUI {
       recordLine: rec,
       ...(n.id === o.leadId ? { omen: true } : {}),
       ...(epi !== null ? { epitaph: epi } : {}),
+      ...(cnt !== null ? { counts: cnt } : {}),
+      ...(wait !== null ? { waiting: wait } : {}),
       focused: false,
     };
     return {
@@ -316,6 +328,11 @@ export function mountBoard(o: MountOptions): BoardUI {
         c: v.gap,
         rec,
         ...(epi !== null ? { epitaph: epi } : {}),
+        ...(cnt !== null
+          ? {
+              counts: `${cnt.hits.toString()} hits · ${cnt.falseAlarms.toString()} false alarms · ${cnt.misses.toString()} misses`,
+            }
+          : {}),
       },
     };
   }
@@ -336,7 +353,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     const { node, fit } = contentOf(n);
     const leaf = rect.children.length === 0;
     const choice = chooseTier(scr.sw, scr.hh, fit, measure, leaf);
-    const key = `${choice.tier}|${choice.chipMode ?? ''}|${choice.lg ? 'lg' : ''}|${choice.rec === false ? 'norec' : ''}|${choice.epi === true ? 'epi' : ''}`;
+    const key = `${choice.tier}|${choice.chipMode ?? ''}|${choice.lg ? 'lg' : ''}|${choice.rec === false ? 'norec' : ''}|${choice.epi === true ? 'epi' : ''}|${choice.cnt === true ? 'cnt' : ''}`;
     const focused = frameId === rect.id;
     let cur = st.el;
 
@@ -351,6 +368,7 @@ export function mountBoard(o: MountOptions): BoardUI {
         lg: choice.lg,
         record: choice.rec !== false,
         epitaph: choice.epi === true,
+        counts: choice.cnt === true,
       });
       fresh.style.cssText = cur.style.cssText;
       fresh.hidden = cur.hidden;
@@ -358,7 +376,8 @@ export function mountBoard(o: MountOptions): BoardUI {
       fresh.dataset['depth'] = String(rect.depth);
       if (choice.tier !== 'tile' && choice.tier !== 'dot') {
         fresh.tabIndex = 0;
-        fresh.setAttribute('role', 'button');
+        // A cell that holds buttons of its own is a group, not a button.
+        fresh.setAttribute('role', fresh.querySelector('.ev-btn') === null ? 'button' : 'group');
       }
       if (
         node.slots.sig !== '' &&
@@ -414,11 +433,42 @@ export function mountBoard(o: MountOptions): BoardUI {
     }
   });
 
+  // ── Evidence: the drawer of cases and the case file ─────────────────────
+  const evidence: EvidenceApi | undefined =
+    o.data === undefined
+      ? undefined
+      : createEvidence({
+          data: o.data,
+          host: root,
+          focusTell: (tell) => {
+            const card = root.querySelector<HTMLElement>(`.card[data-tell="${CSS.escape(tell)}"]`);
+            if (card === null) return null;
+            card.tabIndex = -1;
+            card.classList.add('card--focus');
+            card.scrollIntoView?.({ block: 'nearest' });
+            return card;
+          },
+        });
+  // A count button on a cell opens its cases and does not zoom the cell.
+  viewport.addEventListener(
+    'click',
+    (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('.ev-btn');
+      const tell = b?.dataset['tell'];
+      const kind = b?.dataset['kind'];
+      if (b === null || tell === undefined || kind === undefined) return;
+      e.stopPropagation();
+      evidence?.openDrawer(tell, kind as 'hit' | 'falseAlarm' | 'miss', b);
+    },
+    true,
+  );
+
   // ── Desk ─────────────────────────────────────────────────────────────────
   let speedSeg: Segmented<ReplaySpeed> | undefined;
   let ready = false;
   const desk = createDesk({
     data: o.data,
+    ...(evidence !== undefined ? { evidence } : {}),
     tree: o.tree,
     leadId: o.leadId,
     notes: o.notes,
@@ -586,6 +636,7 @@ export function mountBoard(o: MountOptions): BoardUI {
   });
   ready = true;
   desk.update();
+  evidence?.applyHash();
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => ui.refresh()).observe(viewport);
   }

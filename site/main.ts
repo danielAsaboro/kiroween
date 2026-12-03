@@ -13,6 +13,7 @@ import {
   svgUrl,
   wallpaperSvg,
 } from '../skeleton/src/ui/haunt.ts';
+import { LAYOFFS_LINK } from '../apps/app-two/src/status.ts';
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
 
 const f = landingFigures(boardData);
@@ -24,6 +25,7 @@ const set = (id: string, value: string): void => {
 set('v-sentence', f.verdict.sentence);
 set('v-brier', f.verdict.brier);
 set('f-prereg', f.prereg);
+set('l-layoffs', LAYOFFS_LINK);
 
 // One row per tell: its state chip, its name and its own numbers.
 const rows = document.getElementById('v-rows');

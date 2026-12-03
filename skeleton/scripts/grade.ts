@@ -110,7 +110,7 @@ export function formatCard(c: TellCard): string {
     }
     if (c.deltaBrier !== null) {
       const [d, lo, hi] = c.deltaBrier;
-      lines.push(`ΔBrier vs M1 ${f3(d)} [${f3(lo)}, ${f3(hi)}]`);
+      lines.push(`ΔBrier ${f3(d)} [${f3(lo)}, ${f3(hi)}] vs the market with a base-rate shift`);
     }
     if (c.leadsPrice !== null) lines.push(`leads the price: ${c.leadsPrice}`);
   }

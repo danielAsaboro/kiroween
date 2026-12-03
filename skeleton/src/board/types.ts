@@ -46,6 +46,10 @@ export interface CellNode {
   weight: number;
   slots: SlotValues;
   recordLine: string;
+  /** A graded tell's counts, shown as buttons when the cell is big enough. */
+  counts?: { tell: string; hits: number; falseAlarms: number; misses: number };
+  /** What an empty question cell is waiting for (one centred line). */
+  waiting?: string;
   /** A Killed tell's epitaph, shown when the cell is big enough for it. */
   epitaph?: string;
   /** The lead question: it carries a small raven on its corner. */
@@ -66,6 +70,8 @@ export interface RenderOptions {
   lg?: boolean;
   /** Full tier: draw the record line. Default true. */
   record?: boolean;
+  /** Draw the counts buttons (the fit check found room for them). Default false. */
+  counts?: boolean;
   /** Draw the epitaph (the fit check found room for it). Default false. */
   epitaph?: boolean;
 }

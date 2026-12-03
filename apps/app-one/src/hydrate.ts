@@ -14,7 +14,7 @@ import {
   walletSignature,
 } from '@kiroween/skeleton';
 import type { Change, Delta } from '@kiroween/skeleton';
-import { epitaph } from '@kiroween/skeleton';
+import { DELTA_VS, epitaph } from '@kiroween/skeleton';
 import { TELLS } from '@kiroween/skeleton';
 import type {
   BoardData,
@@ -108,6 +108,20 @@ export function epitaphsAppOne(data: BoardData): (id: string) => string | null {
     const tell = TELL_OF[id.split('.').slice(0, 2).join('.')];
     const record = tell === undefined ? undefined : data.tells[tell];
     return tell === undefined || record === undefined ? null : epitaph({ tell, ...record });
+  };
+}
+
+/** A graded tell's counts on its cells, from its record in board-data.json. */
+export function countsAppOne(
+  data: BoardData,
+): (id: string) => { tell: string; hits: number; falseAlarms: number; misses: number } | null {
+  return (id) => {
+    const tell = TELL_OF[id.split('.').slice(0, 2).join('.')];
+    const t = tell === undefined ? undefined : data.tells[tell];
+    if (tell === undefined || t === undefined || data.walkForward.fireLines?.[tell] === undefined)
+      return null;
+    if (t.hits === undefined || t.falseAlarms === undefined || t.misses === undefined) return null;
+    return { tell, hits: t.hits, falseAlarms: t.falseAlarms, misses: t.misses };
   };
 }
 
@@ -214,7 +228,7 @@ export function recordsAppOne(data: BoardData): (id: string) => string {
       const rows = data.provenance?.nRowsScored ?? data.walkForward.rows.length;
       const markets = data.provenance?.nMarketsScored ?? data.walkForward.markets.length;
       const d = tell.deltaBrier?.[0];
-      return `${verdict} · adds no skill at 1 week${d === undefined ? '' : ` (ΔBrier ${signed3(d)})`} · ${rows.toString()} rows · ${markets.toString()} markets`;
+      return `${verdict} · adds no skill at 1 week${d === undefined ? '' : ` (ΔBrier ${signed3(d)} ${DELTA_VS})`} · ${rows.toString()} rows · ${markets.toString()} markets`;
     }
     return `${verdict} · ${tell.rule ?? tell.why ?? 'no history to grade'}`;
   };

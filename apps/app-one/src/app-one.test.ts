@@ -88,6 +88,98 @@ describe('app-one smoke', () => {
     );
   });
 
+  describe('evidence', () => {
+    beforeEach(() => {
+      history.replaceState(null, '', '/');
+    });
+    const card = (tell: string): HTMLElement =>
+      document.querySelector(`.card[data-tell="${tell}"]`) as HTMLElement;
+
+    it('the counts on a score card are buttons with names, and each opens exactly its rows', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      const btns = [...card('tankers').querySelectorAll<HTMLElement>('.ev-btn')];
+      expect(btns.map((b) => b.textContent)).toEqual(['14 hits', '47 false alarms', '84 misses']);
+      expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Show the 14 hits for Tankers',
+        'Show the 47 false alarms for Tankers',
+        'Show the 84 misses for Tankers',
+      ]);
+      expect(
+        [...card('fresh-wallets').querySelectorAll('.ev-btn')].map((b) => b.textContent),
+      ).toEqual(['16 hits', '18 false alarms', '82 misses']);
+      (btns[1] as HTMLElement).click();
+      expect(document.querySelector('.evx-dlg h2')?.textContent).toBe('Tankers: 47 false alarms');
+      expect(document.querySelectorAll('.evx-dlg tbody tr')).toHaveLength(47);
+      document.querySelector<HTMLElement>('.evx-close')?.click();
+      expect(document.querySelector('.evx-dlg')).toBeNull();
+    });
+
+    it('a Killed card says why it died, from its own numbers', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      expect(card('tankers').querySelector('.why')?.textContent).toBe(
+        'It fired 61 times and 47 were false alarms: when it fired, YES came 0.24 of the time, below the 0.31 base rate.',
+      );
+      expect(card('fresh-wallets').querySelector('.why')?.textContent).toContain(
+        'The wallets move before the price',
+      );
+      expect(card('fresh-wallets').querySelector('.why')?.textContent).toContain(
+        'worse by 0.007 (ΔBrier −0.007 vs the market with a base-rate shift)',
+      );
+    });
+
+    it('a square in the Record grid opens that market’s case file', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      const squares = document.querySelectorAll<HTMLElement>('.tape button');
+      expect(squares.length).toBeGreaterThan(90);
+      (squares[0] as HTMLElement).click();
+      const dlg = document.querySelector('.evx-dlg--case') as HTMLElement;
+      expect(dlg.querySelector('h2')?.textContent).toBe(squares[0]?.getAttribute('aria-label'));
+      expect(location.hash).toMatch(/^#market=/);
+    });
+
+    it('Copy verdict copies the text and briefly says Copied', async () => {
+      const writeText = vi.fn(() => Promise.resolve());
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      const btn = card('tankers').querySelector<HTMLElement>('.copy') as HTMLElement;
+      expect(btn.textContent).toBe('Copy verdict');
+      expect(btn.getAttribute('aria-label')).toBe('Copy the verdict on Tankers');
+      btn.click();
+      await vi.waitFor(() => {
+        expect(card('tankers').querySelector('[role="status"]')?.textContent).toBe('Copied');
+      });
+      const text = (writeText.mock.calls[0] as unknown as [string])[0];
+      expect(text).toMatch(
+        /^Tankers as a strike omen: 14 hits, 47 false alarms, 84 misses on 96 settled Polymarket markets\. Adding it didn't beat the market\. .+#tell=tankers$/,
+      );
+      expect(card('pizza')?.querySelector('.copy') ?? null).toBeNull();
+    });
+
+    it('#tell=tankers opens the board with that card in focus and its drawer open', () => {
+      history.replaceState(null, '', '/#tell=tankers');
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      expect(card('tankers').classList.contains('card--focus')).toBe(true);
+      expect(document.querySelector('.evx-dlg h2')?.textContent).toBe('Tankers: 14 hits');
+      keydownEsc();
+      expect(document.querySelector('.evx-dlg')).toBeNull();
+      expect(document.activeElement).toBe(card('tankers'));
+    });
+
+    function keydownEsc(): void {
+      (document.activeElement as Element).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    }
+
+    it('keeps the replay and the 7 asserts working while a dialog is open', () => {
+      const ui = mountAppOne(document.getElementById('app') as HTMLElement);
+      card('tankers').querySelector<HTMLElement>('.ev-btn')?.click();
+      expect(ui.getPlayhead()).toBeGreaterThan(0);
+      expect(document.querySelectorAll('.asserts .al li')).toHaveLength(7);
+      expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+    });
+  });
+
   it('shows Settled YES in the Island at SETTLED', async () => {
     const ui = mountAppOne(document.getElementById('app') as HTMLElement);
     ui.setPlayhead(SETTLED);
@@ -173,7 +265,8 @@ describe('app-one smoke', () => {
         'Base rate 0.31',
         '−0.07',
         '[−0.15, +0.02]',
-        'ΔBrier vs M1',
+        'ΔBrier',
+        'vs the market with a base-rate shift',
         '+0.000',
         '[−0.005, +0.005]',
         'Leads the price: no (lagged corr -0.06 forward, -0.08 back, n=215)',

@@ -40,6 +40,7 @@ import { buildCommands, filterCommands } from './commands.js';
 import type { Command, DeskTab } from './commands.js';
 import { frameQuestion, hourAtX, isUnder, leaves } from './desk-model.js';
 import { addGhost } from '../board/ghost.js';
+import { DELTA_VS } from '../landing/verdict.js';
 import { epitaph, hauntNode, meaningOf } from './haunt.js';
 import { COLORS, TINTS } from './look.js';
 import { LASTH, SETTLED } from './replay.js';
@@ -47,10 +48,17 @@ import { segmented } from './seg.js';
 import type { BoardNode, NoteEntry, NoteKind } from './types.js';
 import { formatInstant, formatWhen } from './when.js';
 import type { ValOf } from './mount.js';
+import type { EvidenceApi } from './evidence-ui.js';
+import { evidenceTells, KINDS, KIND_WORD } from '../evidence/evidence.js';
+import type { Kind } from '../evidence/evidence.js';
+import { whyItDied } from '../evidence/why.js';
+import { shareText } from '../evidence/share.js';
 
 export interface DeskContext {
   /** Parsed board-data.json. Absent on a board with no graded data. */
   data: BoardData | undefined;
+  /** The evidence drawer and case file. Absent on a board with no graded data. */
+  evidence?: EvidenceApi;
   tree: BoardNode;
   leadId: string;
   notes: NoteEntry[];
@@ -718,6 +726,12 @@ export function createDesk(ctx: DeskContext): Desk {
       paintRecord();
     }
   };
+  // A square in the grid opens that market's case file.
+  tape.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('button');
+    const m = b?.dataset['i'] === undefined ? undefined : summary?.markets[Number(b.dataset['i'])];
+    if (b !== null && m !== undefined) ctx.evidence?.openCase(m.id, b);
+  });
   tape.addEventListener('mouseover', tapeHover);
   tape.addEventListener('focusin', tapeHover);
   tape.addEventListener('mouseleave', () => {
@@ -950,6 +964,8 @@ export function createDesk(ctx: DeskContext): Desk {
     card.appendChild(ch);
     const rip = epitaph(c);
     if (rip !== null) card.appendChild(h('p', 'epitaph', rip));
+    const why = data === undefined ? null : whyItDied(data, c.tell);
+    if (why !== null) card.appendChild(h('p', 'why', why));
     const meta = h('div', 'hl');
     // Every graded tell is scored on the same rows over the same settled markets.
     meta.appendChild(
@@ -961,9 +977,9 @@ export function createDesk(ctx: DeskContext): Desk {
     );
     if (c.lowN) meta.appendChild(h('span', 'pill', 'low n'));
     meta.appendChild(span(c.state));
-    const why =
+    const whyTag =
       c.verdict === 'killed' ? ' (killed)' : c.verdict === 'ungraded' ? ' (ungraded)' : '';
-    meta.appendChild(span(`Weight ${c.weight === 0 ? '0' : f2(c.weight)}${why}`));
+    meta.appendChild(span(`Weight ${c.weight === 0 ? '0' : f2(c.weight)}${whyTag}`));
     card.appendChild(meta);
     if (c.n === 0) return card;
     if (c.rows !== null) {
@@ -984,11 +1000,30 @@ export function createDesk(ctx: DeskContext): Desk {
     }
     card.appendChild(hb);
     const hl = h('div', 'hl');
-    hl.append(
-      span(`${c.hits.toString()} hits`, sw('h')),
-      span(`${c.falseAlarms.toString()} false alarms`, sw('f')),
-      span(`${c.misses.toString()} misses`, sw('x')),
-    );
+    // Where the tell has a fire line, each count is a button that opens its cases.
+    const openable =
+      ctx.evidence !== undefined && evidenceTells(data as BoardData).includes(c.tell);
+    const counts = { hit: c.hits, falseAlarm: c.falseAlarms, miss: c.misses };
+    const swatch = { hit: 'h', falseAlarm: 'f', miss: 'x' } as const;
+    KINDS.forEach((k, i) => {
+      const text = `${counts[k].toString()} ${KIND_WORD[k]}`;
+      if (!openable) {
+        hl.appendChild(span(text, sw(swatch[k])));
+        return;
+      }
+      if (i > 0) {
+        const dot = h('span', 'ev-dot', '·');
+        dot.setAttribute('aria-hidden', 'true');
+        hl.appendChild(dot);
+      }
+      const b = h('button', 'ev-btn');
+      b.type = 'button';
+      b.dataset['tell'] = c.tell;
+      b.dataset['kind'] = k;
+      b.setAttribute('aria-label', `Show the ${text} for ${label(c.tell)}`);
+      b.append(sw(swatch[k]), document.createTextNode(text));
+      hl.appendChild(b);
+    });
     card.appendChild(hl);
     if (c.pYesGivenFired !== null && c.baseRate !== null) {
       card.appendChild(
@@ -1011,9 +1046,9 @@ export function createDesk(ctx: DeskContext): Desk {
     }
     if (c.deltaBrier !== null) {
       const [d, lo, hi] = c.deltaBrier;
-      card.appendChild(kv('ΔBrier vs M1', f3(d), ci(d, lo, hi, -0.02, 0.01)));
+      card.appendChild(kv('ΔBrier', f3(d), ci(d, lo, hi, -0.02, 0.01)));
       const r = h('div', 'hl');
-      r.appendChild(span(`[${f3(lo)}, ${f3(hi)}]`));
+      r.appendChild(span(`[${f3(lo)}, ${f3(hi)}] ${DELTA_VS}`));
       card.appendChild(r);
     }
     if (c.leadsPrice !== null) {
@@ -1021,11 +1056,29 @@ export function createDesk(ctx: DeskContext): Desk {
       lp.appendChild(span(`Leads the price: ${c.leadsPrice}`));
       card.appendChild(lp);
     }
+    // Share the verdict: plain text on the clipboard, and a link that reopens this card.
+    if (ctx.evidence !== undefined && data !== undefined && shareText(data, c.tell, '') !== null) {
+      const row = h('div', 'copyrow');
+      const b = h('button', 'copy', 'Copy verdict');
+      b.type = 'button';
+      b.dataset['tell'] = c.tell;
+      b.setAttribute('aria-label', `Copy the verdict on ${label(c.tell)}`);
+      const status = h('span', 'quiet');
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      row.append(b, status);
+      card.appendChild(row);
+    }
     return card;
   }
 
+  let scoreKey = '';
   function paintScore(): void {
     const q = question();
+    // Rebuild only when what it shows changes, so a button the reader has just pressed stays put.
+    const key = `${q.id}|${ctx.getFrame()}|${(q.children ?? []).map((c) => ctx.valOf(c.id, ctx.getPlayhead()).gap).join(',')}`;
+    if (key === scoreKey && sc.childElementCount > 0) return;
+    scoreKey = key;
     clear(sc);
     clear(scr);
     const gradedQ = isGradedQ(q) && data !== undefined;
@@ -1078,8 +1131,28 @@ export function createDesk(ctx: DeskContext): Desk {
     }
     sc.appendChild(srcs);
   }
+  let copyTimer = 0;
   sc.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('.sr');
+    const target = e.target as Element;
+    const ev = target.closest<HTMLElement>('.ev-btn');
+    if (ev?.dataset['tell'] !== undefined && ev.dataset['kind'] !== undefined) {
+      ctx.evidence?.openDrawer(ev.dataset['tell'], ev.dataset['kind'] as Kind, ev);
+      return;
+    }
+    const copy = target.closest<HTMLButtonElement>('.copy');
+    if (copy?.dataset['tell'] !== undefined) {
+      const status = copy.parentElement?.querySelector<HTMLElement>('[role="status"]');
+      void ctx.evidence?.copyVerdict(copy.dataset['tell']).then((ok) => {
+        if (status === null || status === undefined) return;
+        status.textContent = ok ? 'Copied' : 'Could not copy';
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(() => {
+          status.textContent = '';
+        }, 1800);
+      });
+      return;
+    }
+    const b = target.closest<HTMLElement>('.sr');
     const id = b?.dataset['id'];
     if (id !== undefined && id !== ctx.getFrame()) ctx.flyTo(id);
   });

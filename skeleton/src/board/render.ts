@@ -8,6 +8,44 @@ function span(className: string, text: string): HTMLSpanElement {
   return e;
 }
 
+const COUNT_WORDS: Array<['hit' | 'falseAlarm' | 'miss', string]> = [
+  ['hit', 'hits'],
+  ['falseAlarm', 'false alarms'],
+  ['miss', 'misses'],
+];
+
+/** "16 hits · 18 false alarms · 82 misses", each count a button that opens its cases. */
+function countsEl(c: NonNullable<CellNode['counts']>, name: string): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'cell-counts';
+  const n = { hit: c.hits, falseAlarm: c.falseAlarms, miss: c.misses };
+  COUNT_WORDS.forEach(([kind, word], i) => {
+    if (i > 0) {
+      const dot = document.createElement('span');
+      dot.className = 'ev-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.textContent = '·';
+      row.appendChild(dot);
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ev-btn';
+    b.dataset['tell'] = c.tell;
+    b.dataset['kind'] = kind;
+    b.textContent = `${n[kind].toString()} ${word}`;
+    b.setAttribute('aria-label', `Show the ${n[kind].toString()} ${word} for ${name}`);
+    row.appendChild(b);
+  });
+  return row;
+}
+
+function waitingEl(text: string): HTMLElement {
+  const w = document.createElement('p');
+  w.className = 'cell-waiting';
+  w.textContent = text;
+  return w;
+}
+
 function epitaphEl(text: string): HTMLElement {
   const p = document.createElement('p');
   p.className = 'cell-epitaph';
@@ -164,7 +202,10 @@ export function renderCell(
   strip.className = 'cell-strip';
   strip.appendChild(document.createElement('canvas'));
   hd.appendChild(strip);
+  if (node.waiting !== undefined) hd.appendChild(waitingEl(node.waiting));
 
+  if (node.counts !== undefined && opts?.counts === true)
+    hd.appendChild(countsEl(node.counts, node.name));
   if (node.epitaph !== undefined && opts?.epitaph === true) hd.appendChild(epitaphEl(node.epitaph));
   if (node.recordLine !== '' && opts?.record !== false) {
     const rec = document.createElement('p');

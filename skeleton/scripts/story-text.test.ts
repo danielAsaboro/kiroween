@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parseBoardData } from '../src/grader/parse.js';
 import { landingFigures } from '../src/landing/figures.js';
+import { evidenceRows, evidenceTells, KINDS } from '../src/evidence/evidence.js';
+import { shareText } from '../src/evidence/share.js';
+import { whyItDied } from '../src/evidence/why.js';
 import { epitaph } from '../src/ui/haunt.js';
 import { keeperLine } from '../src/ui/keeper.js';
 import { SETTLED } from '../src/ui/replay.js';
@@ -30,6 +33,15 @@ describe('the words the board writes about itself', () => {
     for (let p = 0; p <= SETTLED; p += 1) {
       const line = keeperLine({ data, playhead: p });
       if (line !== null) texts.push(line);
+    }
+    for (const tell of Object.keys(data.tells)) {
+      const why = whyItDied(data, tell);
+      if (why !== null) texts.push(why);
+      const share = shareText(data, tell, 'https://example.test/');
+      if (share !== null) texts.push(share);
+    }
+    for (const tell of evidenceTells(data)) {
+      for (const k of KINDS) for (const r of evidenceRows(data, tell, k)) texts.push(r.question);
     }
     texts.push(quietRelays(undefined, 0), quietRelays(10_000, 0));
     expect(texts.length).toBeGreaterThan(200);

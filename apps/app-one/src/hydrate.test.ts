@@ -79,7 +79,7 @@ describe('records', () => {
   });
   it('tankers is killed with its n and ΔBrier from the file', () => {
     expect(rec('iran.tankers')).toBe(
-      'Killed · adds no skill at 1 week (ΔBrier +0.000) · 318 rows · 96 markets',
+      'Killed · adds no skill at 1 week (ΔBrier +0.000 vs the market with a base-rate shift) · 318 rows · 96 markets',
     );
   });
 });

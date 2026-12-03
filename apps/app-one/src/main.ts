@@ -3,6 +3,7 @@ import { ForwardFeed } from '@kiroween/skeleton';
 import type { BoardUI, ForwardSource } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
 import {
+  countsAppOne,
   deltasAppOne,
   epitaphsAppOne,
   hydrateAppOne,
@@ -44,6 +45,7 @@ export function mountAppOne(
     cards: Object.values(cardFiles).map(parseTellCard),
     deltaOf: deltasAppOne(data),
     epitaphOf: epitaphsAppOne(data),
+    countsOf: countsAppOne(data),
     sigOf: signaturesAppOne(data),
     walletsId: 'iran.wallets.poly',
   });

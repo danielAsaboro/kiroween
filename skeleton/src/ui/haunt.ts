@@ -266,7 +266,7 @@ export interface EpitaphTell {
 /**
  * The line cut into a Killed tell's tombstone, built from that tell's own
  * numbers: "Here lies Tankers. 14 hits, 47 false alarms, 84 misses." or, when
- * the tell made forecasts worse, "Here lies Fresh wallets. Made the market
+ * the tell made forecasts worse, "Here lies Fresh wallets. Made forecasts
  * 0.007 worse." Null for any tell that is not Killed.
  */
 export function epitaph(t: EpitaphTell): string | null {
@@ -276,7 +276,7 @@ export function epitaph(t: EpitaphTell): string | null {
   const d = t.deltaBrier?.[0];
   const body =
     detail.kind === 'delta' && d !== undefined
-      ? `Made the market ${Math.abs(d).toFixed(3)} worse.`
+      ? `Made forecasts ${Math.abs(d).toFixed(3)} worse.`
       : `${detail.text}.`;
   return `Here lies ${labelOf(t.tell)}. ${body}`;
 }

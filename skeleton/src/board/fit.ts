@@ -33,6 +33,8 @@ export interface FitContent {
   rec: string;
   /** A Killed tell's epitaph. Shown only when it fits in one or two lines without costing the cell its tier. */
   epitaph?: string;
+  /** The counts line ("16 hits · 18 false alarms · 82 misses"), shown as buttons when it fits on one line. */
+  counts?: string;
   /** Six-hour change shown beside the card's primary value, and beside slots A and B. */
   primaryDelta?: string;
   deltaA?: string;
@@ -52,10 +54,13 @@ export const FONTS = {
   num: `600 20px${SYS}`,
   chip: `600 12.5px${SYS}`,
   epi: `italic 11px${SYS}`,
+  cnt: `500 11.5px${SYS}`,
 } as const;
 
 /** Line height of the epitaph, and the most lines it may take. */
 export const EPITAPH_LINE = 14;
+/** Height of the row of counts buttons. */
+export const COUNTS_LINE = 22;
 export const EPITAPH_MAX_LINES = 2;
 
 /** Greedy word wrap. Returns 99 when a single word is wider than `width`. */
@@ -145,6 +150,8 @@ export function epitaphFits(
   sw: number,
   hh: number,
   measure: Measure,
+  /** Height already taken by the counts row. */
+  above = 0,
 ): boolean {
   if (c.epitaph === undefined || (tier !== 'card' && tier !== 'full')) return false;
   const iw = sw - (tier === 'card' ? 24 : 48);
@@ -155,7 +162,33 @@ export function epitaphFits(
   const n = wrapLines(c.headline, f.font, iw, measure);
   const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, FONTS.rec, iw, measure) : 0;
   const need = (tier === 'full' ? 146 : 70) + n * f.line + rl * 18;
-  return hh >= need + lines * EPITAPH_LINE + 8;
+  return hh >= need + above + lines * EPITAPH_LINE + 8;
+}
+
+/** The base height a tier needs for its title, slots, strip and record. */
+function baseNeed(tier: Tier, c: FitContent, iw: number, measure: Measure): number {
+  const f =
+    tier === 'full' ? (c.serif ? FONTS.fullQ : FONTS.fullNm) : c.serif ? FONTS.cardQ : FONTS.cardNm;
+  const n = wrapLines(c.headline, f.font, iw, measure);
+  const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, FONTS.rec, iw, measure) : 0;
+  return (tier === 'full' ? 146 : 70) + n * f.line + rl * 18;
+}
+
+/**
+ * Room for the counts buttons: one line, with its own height on top of the
+ * tier. Like the epitaph, it never costs a cell its tier.
+ */
+export function countsFit(
+  tier: Tier,
+  c: FitContent,
+  sw: number,
+  hh: number,
+  measure: Measure,
+): boolean {
+  if (c.counts === undefined || (tier !== 'card' && tier !== 'full')) return false;
+  const iw = sw - (tier === 'card' ? 24 : 48);
+  if (measure(c.counts, FONTS.cnt) > iw) return false;
+  return hh >= baseNeed(tier, c, iw, measure) + COUNTS_LINE + 8;
 }
 
 export interface TierChoice {
@@ -167,6 +200,8 @@ export interface TierChoice {
   rec?: boolean;
   /** The epitaph fits under the strip, in at most two lines. */
   epi?: boolean;
+  /** The counts buttons fit under the strip, on one line. */
+  cnt?: boolean;
 }
 
 /**
@@ -198,14 +233,16 @@ export function chooseTier(
     const mode = chipMode(content, sw, hh, measure);
     return mode === null ? { tier: 'dot', lg: false } : { tier, chipMode: mode, lg: false };
   }
-  const epi = epitaphFits(tier, content, sw, hh, measure);
+  const cnt = countsFit(tier, content, sw, hh, measure);
+  const epi = epitaphFits(tier, content, sw, hh, measure, cnt ? COUNTS_LINE : 0);
   if (tier === 'full') {
     return {
       tier,
       lg: leaf && sw >= 560 && hh >= 420,
       rec: fitsTier('full', content, sw, hh, measure),
       epi,
+      cnt,
     };
   }
-  return { tier, lg: false, epi };
+  return { tier, lg: false, epi, cnt };
 }

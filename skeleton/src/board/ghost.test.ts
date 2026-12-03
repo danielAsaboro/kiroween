@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { chooseTier, epitaphFits } from './fit.js';
+import { chooseTier, countsFit, epitaphFits } from './fit.js';
 import { renderCell } from './render.js';
 import type { CellNode, Tier } from './types.js';
 
@@ -124,6 +124,76 @@ describe('epitaph on a cell', () => {
       const a = chooseTier(w, h, content, measure, true);
       const b = chooseTier(w, h, plain, measure, true);
       expect(a.tier).toBe(b.tier);
+    }
+  });
+});
+
+describe('counts on a cell', () => {
+  const node = (): CellNode => ({
+    id: 'n',
+    kind: 'source',
+    name: 'Tankers',
+    ancestorNames: [],
+    weight: 0,
+    slots: {
+      labelA: 'Reading',
+      valueA: 'T 2.9',
+      labelB: 'Fire line',
+      valueB: 'T ≥ 2',
+      labelC: 'State',
+      valueC: 'Killed',
+      lit: false,
+      sig: '',
+    },
+    recordLine: '',
+    counts: { tell: 'tankers', hits: 14, falseAlarms: 47, misses: 84 },
+    focused: false,
+  });
+  const measure = (text: string): number => text.length * 6;
+  const content = {
+    serif: false,
+    headline: 'Tankers',
+    name: 'Tankers',
+    primary: 'T 2.9',
+    a: 'T 2.9',
+    b: 'T ≥ 2',
+    c: 'Killed',
+    rec: '',
+    counts: '14 hits · 47 false alarms · 84 misses',
+  };
+
+  it('are three named buttons, drawn when the fit check found a line for them', () => {
+    const box = document.createElement('div');
+    const cell = renderCell(node(), 'full', box, {
+      screenW: 500,
+      screenH: 300,
+      headerH: 300,
+      counts: true,
+    });
+    const btns = [...cell.querySelectorAll<HTMLElement>('.ev-btn')];
+    expect(btns.map((b) => b.textContent)).toEqual(['14 hits', '47 false alarms', '84 misses']);
+    expect(btns.map((b) => b.dataset['kind'])).toEqual(['hit', 'falseAlarm', 'miss']);
+    expect(btns.every((b) => b.dataset['tell'] === 'tankers' && b.getAttribute('aria-label'))).toBe(
+      true,
+    );
+    const none = renderCell(node(), 'full', box, { screenW: 500, screenH: 300, headerH: 300 });
+    expect(none.querySelector('.ev-btn')).toBeNull();
+  });
+
+  it('fit only a cell with room for one more line, and never change its tier', () => {
+    expect(countsFit('full', content, 600, 400, measure)).toBe(true);
+    expect(countsFit('card', content, 120, 110, measure)).toBe(false);
+    expect(countsFit('chip', content, 600, 400, measure)).toBe(false);
+    const plain = { ...content };
+    delete (plain as { counts?: string }).counts;
+    for (const [w, h] of [
+      [213, 110],
+      [500, 300],
+      [600, 460],
+    ] as const) {
+      expect(chooseTier(w, h, content, measure, true).tier).toBe(
+        chooseTier(w, h, plain, measure, true).tier,
+      );
     }
   });
 });
