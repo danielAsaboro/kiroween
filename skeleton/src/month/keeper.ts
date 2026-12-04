@@ -3,7 +3,7 @@
  * from the data only. It never looks past `t`: a news item is spoken of only
  * once it is first seen, an outcome only once the market has settled.
  */
-import { dayLabel, ms, shortTitle, storyRecord, storySpan } from './lines.js';
+import { clock, dayLabel, ms, shortTitle, storyRecord, storySpan } from './lines.js';
 import type { MonthMarket, MonthStory } from './types.js';
 
 interface Event {
@@ -59,13 +59,18 @@ export function monthKeeperLine(story: MonthStory, t: number): string {
     events.push({ at, line: `${dayLabel(at)}. ${labels.join('; ')}: first seen by GDELT.` });
   }
 
-  // A market that moved before the press.
+  // A market that moved before the press. The jump is spoken of when it happens; the press
+  // is spoken of only once GDELT has seen the news, so the caption never gets ahead of it.
   for (const m of story.markets) {
     const a = m.anchor;
-    if (a?.kind === 'price') {
+    if (a?.kind !== 'price') continue;
+    const jump = ms(a.at);
+    events.push({ at: jump, line: `The price jumped at ${clock(jump)}.` });
+    if (a.gdeltAt !== null) {
+      const press = ms(a.gdeltAt);
       events.push({
-        at: ms(a.at),
-        line: `${dayLabel(ms(a.at))}. The price of "${m.question}" jumped ${Math.round(a.moveRule * 100).toString()} points, before the press.`,
+        at: press,
+        line: `The price jumped at ${clock(jump)}. The press caught up at ${clock(press)}.`,
       });
     }
   }

@@ -20,9 +20,11 @@ import {
   coverageLines,
   dayLabel,
   fmtUsd,
+  monthSummary,
   movedFirstLine,
   ms,
   seenAt,
+  settledAfterData,
   settledBy,
   shortTitle,
   storyRecord,
@@ -288,18 +290,43 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   }
 
   // ── Chart ────────────────────────────────────────────────────────────────
-  const W = 900;
-  const H = 400;
-  const L = 46;
-  const R = 880;
-  const PRICE_TOP = 40;
-  const PRICE_BOT = 230;
-  const BAR_MID = 322;
-  const BAR_HALF = 52;
+  // Drawn in CSS pixels at the width it is shown at, so a 12 px label is 12 px on a phone too.
+  const ROW = 13;
+  /** A label's width at 11 px, near enough to keep two from overlapping. */
+  const labelWidth = (label: string): number => label.length * 6.1;
 
-  function chart(t: number): { svg: SVGSVGElement; shown: string[] } {
+  function chart(t: number): { svg: SVGSVGElement; shown: string[]; notes: string[] } {
     const s = span();
+    const W = Math.max(300, Math.round(page.clientWidth || 900));
+    const L = 46;
+    const R = W - 20;
     const x = (tm: number): number => L + ((tm - s.start) / (s.end - s.start)) * (R - L);
+    const inDomain = (tm: number): boolean => tm >= s.start && tm <= s.end;
+
+    // News marks that can be drawn now, and the row each label goes on so none overlaps.
+    const marks = story.news
+      .filter((n) => n.firstSeen !== null && ms(n.firstSeen) <= t && inDomain(ms(n.firstSeen)))
+      .map((n) => ({ n, nx: x(ms(n.firstSeen as string)) }))
+      .sort((a1, b1) => a1.nx - b1.nx);
+    const rowEnds: number[] = [];
+    const placed = marks.map(({ n, nx }) => {
+      const w = labelWidth(n.label);
+      const flip = nx + 5 + w > R;
+      const from = flip ? nx - 5 - w : nx + 5;
+      let row = rowEnds.findIndex((end) => end + 6 < from);
+      if (row < 0) row = rowEnds.length;
+      rowEnds[row] = from + w;
+      return { n, nx, flip, row };
+    });
+    const rows = Math.max(1, rowEnds.length);
+    const compact = W < 600;
+    const PRICE_TOP = 20 + rows * ROW;
+    const PRICE_H = compact ? 130 : 170;
+    const PRICE_BOT = PRICE_TOP + PRICE_H;
+    const BAR_HALF = compact ? 40 : 52;
+    const BAR_MID = PRICE_BOT + 34 + BAR_HALF;
+    const H = BAR_MID + BAR_HALF + 22;
+
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W.toString()} ${H.toString()}`);
     svg.setAttribute('class', 'month-chart');
@@ -331,7 +358,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
           'text',
           {
             x: (L - 6).toString(),
-            y: (y(v) + 3).toFixed(1),
+            y: (y(v) + 4).toFixed(1),
             class: 'month-axis',
             'text-anchor': 'end',
           },
@@ -426,7 +453,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         'text',
         {
           x: (L - 6).toString(),
-          y: (BAR_MID - BAR_HALF + 4).toString(),
+          y: (BAR_MID - BAR_HALF + 8).toString(),
           class: 'month-axis',
           'text-anchor': 'end',
         },
@@ -459,10 +486,26 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         dayLabel(s.end),
       ),
     );
+    // Markets that settle after the data ends, said at the right edge once they have.
+    const notes = t >= s.end && p >= SETTLED ? settledAfterData(story) : [];
+    notes.forEach((note, i) => {
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: R.toString(),
+            y: (PRICE_BOT + 16 + i * ROW).toString(),
+            class: 'month-settled-note',
+            'text-anchor': 'end',
+          },
+          note,
+        ),
+      );
+    });
     // A price that jumped before the press.
     for (const m of story.markets) {
       const a = m.anchor;
-      if (a?.kind !== 'price' || ms(a.at) > t) continue;
+      if (a?.kind !== 'price' || ms(a.at) > t || !inDomain(ms(a.at))) continue;
       const ax = x(ms(a.at));
       const g = svgEl('g', { class: 'month-anchor', 'data-market': m.id });
       g.appendChild(
@@ -473,8 +516,17 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
           y2: (BAR_MID + BAR_HALF).toString(),
         }),
       );
+      const flip = ax + 4 + labelWidth('price jumped') > R;
       g.appendChild(
-        svgEl('text', { x: (ax + 4).toFixed(1), y: (PRICE_BOT - 6).toString() }, 'price jumped'),
+        svgEl(
+          'text',
+          {
+            x: (flip ? ax - 4 : ax + 4).toFixed(1),
+            y: (PRICE_TOP + 12).toString(),
+            'text-anchor': flip ? 'end' : 'start',
+          },
+          'price jumped',
+        ),
       );
       g.appendChild(
         svgEl(
@@ -487,34 +539,28 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     }
     // News, only from the moment it is first seen.
     const shown: string[] = [];
-    const placed: number[] = [];
-    for (const n of story.news) {
-      if (n.firstSeen === null || ms(n.firstSeen) > t) continue;
-      const nx = x(ms(n.firstSeen));
-      const row = placed.filter((px) => Math.abs(px - nx) < 140).length;
-      placed.push(nx);
+    for (const { n, nx, flip, row } of placed) {
       const g = svgEl('g', {
         class: `month-news${openNews === n.id ? ' month-news--open' : ''}`,
         tabindex: '0',
         role: 'button',
-        'aria-label': `News: ${n.label}, first seen ${utc(ms(n.firstSeen))}. Show the source.`,
+        'aria-label': `News: ${n.label}, first seen ${utc(ms(n.firstSeen as string))}. Show the source.`,
         'data-news': n.id,
       });
       g.appendChild(
         svgEl('line', {
           x1: nx.toFixed(1),
           x2: nx.toFixed(1),
-          y1: '22',
+          y1: (12 + row * ROW).toString(),
           y2: (BAR_MID + BAR_HALF).toString(),
         }),
       );
-      const flip = nx > R - 190;
       g.appendChild(
         svgEl(
           'text',
           {
             x: (flip ? nx - 5 : nx + 5).toFixed(1),
-            y: (14 + row * 13).toString(),
+            y: (12 + row * ROW).toString(),
             'text-anchor': flip ? 'end' : 'start',
           },
           n.label,
@@ -522,9 +568,9 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       );
       g.appendChild(
         svgEl('rect', {
-          x: (nx - 6).toFixed(1),
-          y: '4',
-          width: '12',
+          x: (nx - 7).toFixed(1),
+          y: '2',
+          width: '14',
           height: (BAR_MID + BAR_HALF).toString(),
           class: 'month-hit',
         }),
@@ -556,7 +602,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         }),
       );
     }
-    return { svg, shown };
+    return { svg, shown, notes };
   }
 
   // ── The page for one story ───────────────────────────────────────────────
@@ -569,9 +615,11 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       texts.push(text);
       return e;
     };
+    page.appendChild(say(el('p', 'month-summary'), monthSummary(data)));
     page.appendChild(say(el('h2', 'month-title'), story.title));
 
-    const { svg, shown } = chart(t);
+    const { svg, shown, notes } = chart(t);
+    texts.push(...notes);
     const fig = el('figure', 'month-figure');
     // The key: which line is which market, and what the bars are.
     const legend = el('div', 'month-legend');
@@ -740,7 +788,13 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     aok.textContent = `${results.filter((x) => x.pass).length.toString()} / ${results.length.toString()}`;
   }
 
+  /** The width the chart was last drawn at. */
+  let drawnWidth = 0;
   function paint(): void {
+    paintAll();
+    drawnWidth = page.clientWidth || 0;
+  }
+  function paintAll(): void {
     const shown = paintStory();
     paintBar();
     paintKpis();
@@ -768,6 +822,14 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     paint();
   }
 
+  // The chart is drawn at the width it is shown at, so draw it again when that changes.
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      if (Math.abs((page.clientWidth || 0) - drawnWidth) > 8) paint();
+    }, 120);
+  });
   paint();
   return {
     select,

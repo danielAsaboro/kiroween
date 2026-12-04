@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADVICE, SETTLED, parseMonth, storySpan } from '@kiroween/skeleton';
+import {
+  ADVICE,
+  SETTLED,
+  monthSummary,
+  mountMonth,
+  parseMonth,
+  storySpan,
+} from '@kiroween/skeleton';
 import monthData from '../../../fixtures/omens/month.json';
 import { mountAppThree } from './main.js';
 
@@ -106,20 +113,92 @@ describe('app-three, the month board', () => {
     expect(document.querySelector('.month-finding')).toBeNull();
   });
 
-  it('the RSA story: no first-seen time, so no mark, and nothing has settled', () => {
+  it('the RSA story: one news mark, opened 18 h before the report, and nothing has settled', () => {
     const board = mountAppThree(root());
+    board.select('rsa');
+    expect(all('.month-news text')).toEqual([
+      'Report: Anthropic plans post-quantum encryption announcement',
+    ]);
+    expect(document.querySelector('.month-note')).toBeNull();
+    expect(all('.month-before')).toEqual([
+      'This market opened 18 h before the first report. In those hours new wallets put $0 on YES and $0 on NO.',
+      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 2.1% to 2.2%.',
+    ]);
+    expect(all('.month-verdict')).toEqual(['Still open.', 'Still open.']);
+    expect(all('.month-record-line')[0]).toBe('No market in this story has settled.');
+    const mark = document.querySelector('.month-news') as SVGElement;
+    mark.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(text('.month-source')).toContain('bdnews24.com');
+  });
+
+  it('a story whose news has no first-seen time still draws no mark and says only that', () => {
+    const edited = structuredClone(monthData) as typeof monthData;
+    const rsa = edited.stories.find((x) => x.id === 'rsa');
+    for (const n of rsa?.news ?? []) (n as { firstSeen: string | null }).firstSeen = null;
+    for (const m of rsa?.markets ?? []) {
+      (m as { anchor: unknown }).anchor = null;
+      (m as { beforeNews: unknown }).beforeNews = null;
+    }
+    const board = mountMonth(root(), parseMonth(edited));
     board.select('rsa');
     expect(document.querySelectorAll('.month-news')).toHaveLength(0);
     expect(text('.month-note')).toBe(
       "GDELT has no first-seen time for this story's news, so the chart can't mark it.",
     );
-    expect(document.body.textContent).not.toContain('rumour');
-    expect(all('.month-record-line')[0]).toBe('No market in this story has settled.');
+    expect(document.body.textContent).not.toContain('Anthropic');
     expect(all('.month-before')).toEqual(
       Array(2).fill(
         'GDELT has no first-seen time for this news, so there is no before-the-news line.',
       ),
     );
+  });
+
+  it('puts one line above the story title that sums up the month', () => {
+    mountAppThree(root());
+    const summary = text('.month-summary');
+    expect(summary).toBe(monthSummary(data));
+    expect(summary).toContain(
+      'new money leaned the right way on 4 of 4 settled markets, all from one story.',
+    );
+    expect(summary).toContain('1 market moved before the press.');
+    expect(summary).toContain('3 markets had no new money before the news.');
+    const page = document.querySelector('.month-story') as HTMLElement;
+    expect(page.firstElementChild?.classList.contains('month-summary')).toBe(true);
+  });
+
+  it('draws the FAA chart over its data only, and says at the right edge that the markets settled later', () => {
+    const board = mountAppThree(root());
+    board.select('faa');
+    const axis = all('.month-axis');
+    expect(axis).toContain('Nov 13');
+    expect(axis).toContain('Nov 17');
+    expect(axis).not.toContain('Dec 1');
+    expect(all('.month-settled-note')).toEqual(['Settled Dec 1 → (4 markets)']);
+    // Before the end of the replay nobody has settled, so the note is not there.
+    board.setPlayhead(150);
+    expect(document.querySelector('.month-settled-note')).toBeNull();
+    // The data runs across the whole width: the last price points are near the right edge.
+    board.setPlayhead(SETTLED);
+    const xs = [...document.querySelectorAll('polyline.month-line')].flatMap((l) =>
+      (l.getAttribute('points') ?? '').split(' ').map((p) => Number(p.split(',')[0])),
+    );
+    expect(Math.max(...xs)).toBeGreaterThan(850);
+  });
+
+  it('the chart’s text is at least 11 px, and the legend wraps', () => {
+    mountAppThree(root());
+    const css = document.getElementById('omens-styles')?.textContent ?? '';
+    for (const sel of [
+      '\\.month-axis',
+      '\\.month-news text',
+      '\\.month-settled-note',
+      '\\.month-anchor text',
+      '\\.month-legend',
+    ]) {
+      const m = new RegExp(`${sel} \\{[^}]*font: (?:\\d+ )?(\\d+)px`).exec(css);
+      expect(Number(m?.[1]), sel).toBeGreaterThanOrEqual(11);
+    }
+    expect(css).toMatch(/\.month-legend \{[^}]*flex-wrap: wrap/);
   });
 
   it('opens a story named in the hash', () => {

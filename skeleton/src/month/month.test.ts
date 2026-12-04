@@ -14,12 +14,17 @@ import {
   landingLink,
   leanOf,
   marketVerdict,
+  monthSummary,
+  movedBeforePress,
   movedFirstLine,
   ms,
+  recomputeBefore,
+  settledAfterData,
   shortTitle,
   storyRecord,
   storySpan,
   verdictAt,
+  withoutNewMoney,
 } from './lines.js';
 import { parseMonth } from './parse.js';
 import type { MonthData, MonthMarket, MonthStory } from './types.js';
@@ -68,6 +73,89 @@ describe('formats', () => {
   });
 });
 
+describe('the chart domain', () => {
+  const hourly = (x: MonthStory): string[] =>
+    x.markets.flatMap((m) => m.hourly.map((h) => h.t)).sort();
+
+  it('is the range of the hourly rows across the story’s markets, for every story', () => {
+    for (const s of data.stories) {
+      const rows = hourly(s);
+      expect(storySpan(s)).toEqual({
+        start: ms(rows[0] as string),
+        end: ms(rows.at(-1) as string),
+      });
+    }
+    expect(new Date(storySpan(story('faa')).end).toISOString()).toBe('2026-11-17T20:00:00.000Z');
+    expect(new Date(storySpan(story('faa')).start).toISOString()).toBe('2026-11-13T21:00:00.000Z');
+  });
+  it('does not stretch to a settlement or a news time outside the data', () => {
+    const faa = story('faa');
+    const settled = Math.max(...faa.markets.map((m) => ms(m.settledAt as string)));
+    expect(settled).toBeGreaterThan(storySpan(faa).end);
+    const edited = structuredClone(faa);
+    for (const m of edited.markets) m.settledAt = '2026-12-31 00:00:00+00';
+    expect(storySpan(edited)).toEqual(storySpan(faa));
+  });
+  it('says at the right edge when markets settle after the data ends, once per day', () => {
+    expect(settledAfterData(story('faa'))).toEqual(['Settled Dec 1 → (4 markets)']);
+    // Nvidia's market settled inside its data, so there is nothing to say.
+    expect(settledAfterData(story('nvidia'))).toEqual([]);
+    expect(settledAfterData(story('rsa'))).toEqual([]);
+    const split = structuredClone(story('faa'));
+    (split.markets[0] as MonthMarket).settledAt = '2026-12-02 03:00:00+00';
+    expect(settledAfterData(split)).toEqual(['Settled Dec 1 → (3 markets)', 'Settled Dec 2 →']);
+  });
+});
+
+describe('monthSummary', () => {
+  it('counts k of n, the stories they come from, the markets that moved first and the empty ones', () => {
+    expect(monthSummary(data)).toBe(
+      'This month: new money leaned the right way on 4 of 4 settled markets, all from one story. 1 market moved before the press. 3 markets had no new money before the news.',
+    );
+  });
+  it('recomputes each count from the markets', () => {
+    const all = data.stories.flatMap((s) => s.markets);
+    expect(movedBeforePress(data)).toBe(all.filter((m) => m.anchor?.kind === 'price').length);
+    expect(withoutNewMoney(data)).toBe(
+      all.filter(
+        (m) => m.beforeNews !== null && m.beforeNews.freshYes72h + m.beforeNews.freshNo72h === 0,
+      ).length,
+    );
+  });
+  it('changes with the data, in plain words', () => {
+    const d = structuredClone(data);
+    // A second story with a lean that was wrong.
+    const nv = d.stories[0] as MonthStory;
+    const m = nv.markets[0] as MonthMarket;
+    if (m.beforeNews !== null) {
+      // New money leaned NO, and the market settled YES: a lean the wrong way.
+      m.beforeNews.freshYes72h = 1000;
+      m.beforeNews.freshNo72h = 9000;
+    }
+    const text = monthSummary(d);
+    expect(text).toContain('on 4 of 5 settled markets, from 2 stories.');
+    const none = structuredClone(data);
+    for (const s of none.stories) for (const x of s.markets) x.status = 'open';
+    expect(monthSummary(none)).toContain('no settled market has a lean to score yet.');
+    for (const s of none.stories)
+      for (const x of s.markets) if (x.anchor !== null) x.anchor.kind = 'gdelt';
+    expect(monthSummary(none)).toContain('No market moved before the press.');
+  });
+});
+
+describe('recomputing the window from the hourly rows', () => {
+  it('matches the file for every market that has one, prices taken as of the hour', () => {
+    for (const m of data.stories.flatMap((s) => s.markets)) {
+      if (m.anchor === null || m.beforeNews === null) continue;
+      const r = recomputeBefore(m, 72);
+      expect(r?.yes).toBeCloseTo(m.beforeNews.freshYes72h, 1);
+      expect(r?.no).toBeCloseTo(m.beforeNews.freshNo72h, 1);
+      expect(r?.p72).toBe(m.beforeNews.pAt72hBefore);
+      expect(r?.p1).toBe(m.beforeNews.pAt1hBefore);
+    }
+  });
+});
+
 describe('the lean', () => {
   it('is YES or NO at 60 % of the new money, and not below', () => {
     expect(LEAN_SHARE).toBe(0.6);
@@ -108,14 +196,32 @@ describe('beforeNewsLine', () => {
       "This market opened after the first report, so it can't show early bets.",
     );
   });
-  it('says so when there is no news item or no first-seen time', () => {
+  it('says so when there is no news item, or the news has no first-seen time', () => {
     const none = market('jensen-huang-out-as-nvidia-ceo-again');
     expect(beforeNewsLine(none, storyOf(none))).toBe(
       "This market isn't measured against a news item.",
     );
-    const rsa = market('will-rsa-2048');
-    expect(beforeNewsLine(rsa, storyOf(rsa))).toBe(
+    // The RSA news now has a first-seen time, so build the missing case from it.
+    const rsa = storyOf(market('will-rsa-2048'));
+    const bare = structuredClone(rsa);
+    for (const n of bare.news) n.firstSeen = null;
+    for (const m of bare.markets) {
+      m.anchor = null;
+      m.beforeNews = null;
+    }
+    expect(beforeNewsLine(bare.markets[0] as MonthMarket, bare)).toBe(
       'GDELT has no first-seen time for this news, so there is no before-the-news line.',
+    );
+  });
+  it('follows the RSA story as the data has it now: opened 18 h before the report, and 5,668 h', () => {
+    const rsa = market('will-rsa-2048');
+    expect(storyOf(rsa).news[0]?.firstSeen).toBe('2026-11-30T21:30:00+00:00');
+    expect(beforeNewsLine(rsa, storyOf(rsa))).toBe(
+      'This market opened 18 h before the first report. In those hours new wallets put $0 on YES and $0 on NO.',
+    );
+    const quantum = market('quantum-breaks-bitcoin');
+    expect(beforeNewsLine(quantum, storyOf(quantum))).toBe(
+      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 2.1% to 2.2%.',
     );
   });
   it('takes its numbers from the market it is given', () => {
@@ -263,7 +369,7 @@ describe('monthKeeperLine', () => {
   const span = storySpan(faa);
 
   it('closes the FAA story from its outcomes', () => {
-    expect(monthKeeperLine(faa, span.end)).toBe(
+    expect(monthKeeperLine(faa, Infinity)).toBe(
       'Hack? Iran? Foreign actor? AI? Every one of those markets settled NO.',
     );
   });
@@ -282,21 +388,25 @@ describe('monthKeeperLine', () => {
   it('says a price jumped before the press, and settles a single market in words', () => {
     const nv = story('nvidia');
     const jump = ms('2026-11-23T14:00:00+00:00');
-    expect(monthKeeperLine(nv, jump)).toBe(
-      'Nov 23. The price of "Next CEO of Nvidia: Jensen Huang (no change)?" jumped 30 points, before the press.',
-    );
+    // At the jump the caption says only that the price jumped; the press is not mentioned yet.
+    expect(monthKeeperLine(nv, jump)).toBe('The price jumped at 14:00.');
+    expect(monthKeeperLine(nv, ms('2026-11-23T21:19:00+00:00'))).toBe('The price jumped at 14:00.');
     // The market settled at 21:20; GDELT first saw the news at 21:30.
     const settled = ms('2026-11-23T21:21:00+00:00');
     expect(monthKeeperLine(nv, settled)).toBe(
       'Nov 23. "Next CEO of Nvidia: Jensen Huang (no change)?" settled YES.',
     );
-    expect(monthKeeperLine(nv, storySpan(nv).end)).toBe(
-      'Nov 23. Board reinstates Huang: first seen by GDELT.',
+    // Once GDELT has seen the news, the caption says how late the press was.
+    expect(monthKeeperLine(nv, ms('2026-11-23T21:30:00+00:00'))).toBe(
+      'The price jumped at 14:00. The press caught up at 21:30.',
     );
   });
   it('says so when nothing in a story has settled', () => {
     const rsa = story('rsa');
     expect(monthKeeperLine(rsa, storySpan(rsa).end)).toBe('No market in this story has settled.');
+    expect(monthKeeperLine(rsa, ms('2026-11-30T21:30:00+00:00'))).toBe(
+      'Nov 30. Report: Anthropic plans post-quantum encryption announcement: first seen by GDELT.',
+    );
   });
 });
 
@@ -318,7 +428,12 @@ describe('monthAsserts', () => {
     ]);
     expect(results.every((r) => r.pass)).toBe(true);
     // The windows really are recomputed from the hourly rows of every market that has one.
-    expect(results[2]?.count).toBe(6);
+    expect(results[2]?.count).toBe(
+      data.stories
+        .flatMap((x) => x.markets)
+        .filter((m) => m.beforeNews !== null && m.anchor !== null).length,
+    );
+    expect(results[2]?.count).toBe(8);
   });
   it('fail when the page shows a news item or an outcome too early, or advice', () => {
     const early = ms('2026-11-01T00:00:00+00:00');

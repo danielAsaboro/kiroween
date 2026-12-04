@@ -230,7 +230,10 @@ export function storyRecord(story: MonthStory, t: number = Infinity): StoryRecor
   };
 }
 
-/** The story's time span in ms: the first hourly row to the last hourly row or settlement. */
+/**
+ * The chart's x-domain: the range of the hourly rows across the story's
+ * markets. A settlement or a news item outside it is not drawn on the axis.
+ */
 export function storySpan(story: MonthStory): { start: number; end: number } {
   let start = Infinity;
   let end = -Infinity;
@@ -240,10 +243,70 @@ export function storySpan(story: MonthStory): { start: number; end: number } {
       if (t < start) start = t;
       if (t > end) end = t;
     }
-    if (m.settledAt !== null) end = Math.max(end, ms(m.settledAt));
   }
-  for (const n of story.news) if (n.firstSeen !== null) end = Math.max(end, ms(n.firstSeen));
   return { start, end };
+}
+
+/**
+ * Markets that settle after the hourly data ends, as the note for the chart's
+ * right edge: "Settled Dec 1 →" (one per day, with how many when more than one).
+ */
+export function settledAfterData(story: MonthStory): string[] {
+  const { end } = storySpan(story);
+  const days = new Map<number, number>();
+  for (const m of story.markets) {
+    if (m.status !== 'settled' || m.settledAt === null || ms(m.settledAt) <= end) continue;
+    const midnight = Math.floor(ms(m.settledAt) / 86_400_000) * 86_400_000;
+    days.set(midnight, (days.get(midnight) ?? 0) + 1);
+  }
+  return [...days]
+    .sort((a1, b1) => a1[0] - b1[0])
+    .map(([day, n]) => `Settled ${dayLabel(day)} →${n > 1 ? ` (${n.toString()} markets)` : ''}`);
+}
+
+/** How many markets moved before the press (the price set the anchor), over every story. */
+export const movedBeforePress = (data: MonthData): number =>
+  data.stories.flatMap((s) => s.markets).filter((m) => m.anchor?.kind === 'price').length;
+
+/** Markets that had no new money at all in the window before the news. */
+export const withoutNewMoney = (data: MonthData): number =>
+  data.stories
+    .flatMap((s) => s.markets)
+    .filter((m) => m.beforeNews !== null && m.beforeNews.freshYes72h + m.beforeNews.freshNo72h <= 0)
+    .length;
+
+/**
+ * One line for the top of the board, from every story's record:
+ * "This month: new money leaned the right way on 4 of 4 settled markets, all
+ * from one story. 1 market moved before the press. 3 markets had no new money
+ * before the news."
+ */
+export function monthSummary(data: MonthData): string {
+  let k = 0;
+  let n = 0;
+  let stories = 0;
+  for (const s of data.stories) {
+    const r = storyRecord(s);
+    k += r.k;
+    n += r.n;
+    if (r.n > 0) stories++;
+  }
+  const where = stories === 1 ? 'all from one story' : `from ${stories.toString()} stories`;
+  const lean =
+    n === 0
+      ? 'no settled market has a lean to score yet'
+      : `new money leaned the right way on ${k.toString()} of ${plural(n, 'settled market', 'settled markets')}, ${where}`;
+  const moved = movedBeforePress(data);
+  const empty = withoutNewMoney(data);
+  const parts = [
+    `This month: ${lean}.`,
+    moved === 0
+      ? 'No market moved before the press.'
+      : `${plural(moved, 'market', 'markets')} moved before the press.`,
+  ];
+  if (empty > 0)
+    parts.push(`${plural(empty, 'market', 'markets')} had no new money before the news.`);
+  return parts.join(' ');
 }
 
 /**
@@ -269,7 +332,11 @@ export function coverageLines(data: MonthData): { missing: string; why: string }
   return { missing: `Not covered: ${c.missing.join(', ')}.`, why: c.why };
 }
 
-/** The new-wallet dollars and prices over the 72 h before `anchor.at`, recomputed from the hourly rows. */
+/**
+ * The new-wallet dollars over the 72 h before `anchor.at` (rows from the start of
+ * the window up to, not including, the anchor) and the price at each end (the
+ * latest hourly row at or before it), recomputed from the hourly rows.
+ */
 export function recomputeBefore(
   market: MonthMarket,
   windowHours: number,
@@ -280,16 +347,27 @@ export function recomputeBefore(
   const from = at - windowHours * 3_600_000;
   let yes = 0;
   let no = 0;
-  let p72: number | null = null;
-  let p1: number | null = null;
+  // The price "at" a time is the latest hourly row at or before it.
+  const asOf = (time: number): number | null => {
+    let found: number | null = null;
+    let at2 = -Infinity;
+    for (const h of market.hourly) {
+      const t = ms(h.t);
+      if (t <= time && t >= at2) {
+        at2 = t;
+        found = h.p;
+      }
+    }
+    return found;
+  };
   for (const h of market.hourly) {
     const t = ms(h.t);
     if (t >= from && t < at) {
       yes += h.freshYes;
       no += h.freshNo;
     }
-    if (t === from) p72 = h.p;
-    if (t === at - 3_600_000) p1 = h.p;
   }
+  const p72 = asOf(from);
+  const p1 = asOf(at - 3_600_000);
   return { yes, no, p72, p1 };
 }

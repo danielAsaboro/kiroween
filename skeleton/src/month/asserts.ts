@@ -42,8 +42,8 @@ export function monthAsserts(data: MonthData, t: number, shown: MonthShown): Mon
       r !== null &&
       cents(r.yes, b.freshYes72h) &&
       cents(r.no, b.freshNo72h) &&
-      (b.pAt72hBefore === null || r.p72 === b.pAt72hBefore) &&
-      (b.pAt1hBefore === null || r.p1 === b.pAt1hBefore)
+      r.p72 === b.pAt72hBefore &&
+      r.p1 === b.pAt1hBefore
     );
   });
 

@@ -261,6 +261,10 @@ h1 {
 .primary:hover {
   background: var(--pumpkin2);
 }
+.more {
+  display: grid;
+  gap: 8px;
+}
 .secondary {
   color: var(--fg2);
   text-decoration: underline;

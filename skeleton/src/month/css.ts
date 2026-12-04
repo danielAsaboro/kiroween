@@ -43,7 +43,9 @@ export const MONTH_CSS = `
 .month-chart { width: 100%; height: auto; display: block; background: var(--card); border: 1px solid var(--hair); border-radius: 10px; }
 .month-grid { stroke: var(--hair); stroke-width: 1; }
 .month-axisline { stroke: var(--hair2); stroke-width: 1; }
-.month-axis { fill: var(--fg3); font: 500 11px var(--sans); }
+.month-axis { fill: var(--fg3); font: 500 12px var(--sans); }
+.month-settled-note { fill: var(--fg2); font: 500 12px var(--sans); }
+.month-summary { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--raised); border: 1px solid var(--hair); font-size: 14.5px; line-height: 1.5; color: var(--fg); }
 .month-line { stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .month-line--0 { stroke: var(--pumpkin); } .month-dot--0 { fill: var(--pumpkin); }
 .month-line--1 { stroke: var(--ghost); } .month-dot--1 { fill: var(--ghost); }
@@ -54,12 +56,12 @@ export const MONTH_CSS = `
 .month-bar--no { fill: var(--ghost); opacity: .8; }
 .month-news { cursor: pointer; }
 .month-news line { stroke: var(--fg2); stroke-width: 1; stroke-dasharray: 3 3; }
-.month-news text { fill: var(--fg); font: 600 11px var(--sans); }
+.month-news text { fill: var(--fg); font: 600 12px var(--sans); }
 .month-news .month-hit { fill: transparent; }
 .month-news:hover line, .month-news:focus line, .month-news--open line { stroke: var(--pumpkin); stroke-dasharray: none; }
 .month-news:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: 2px; }
 .month-anchor line { stroke: var(--pumpkin); stroke-width: 1; stroke-dasharray: 2 3; }
-.month-anchor text { fill: var(--pumpkin-light); font: 500 11px var(--sans); }
+.month-anchor text { fill: var(--pumpkin-light); font: 500 12px var(--sans); }
 .month-playhead { stroke: var(--market-line); stroke-width: 1; }
 
 .month-source { display: grid; gap: 4px; padding: 12px 14px; background: var(--raised); border: 1px solid var(--hair2); border-radius: 10px; font-size: 13.5px; }
