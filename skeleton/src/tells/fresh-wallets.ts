@@ -22,6 +22,7 @@ export function slugify(question: string): string {
  */
 export const adapter: TellAdapter = {
   name: NAME,
+  sourceLine: 'Polymarket trades: wallet age, size and timing. No addresses.',
   state: 'Live',
   // The line is read from the tell's rule text when readings are made, so it is
   // undefined here and set per data set.

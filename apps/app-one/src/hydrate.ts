@@ -3,8 +3,6 @@ import {
   hourIx,
   isLit,
   fireLines,
-  fmtT,
-  fmtTLine,
   leadSignature,
   sixHourChanges,
   tankerLine,
@@ -38,6 +36,13 @@ const VERDICT_LABEL: Record<TellRecord['verdict'], string> = {
   collecting: 'Collecting',
   graded: 'Graded',
 };
+/** "2.9 sd above normal": a tanker reading in words (T is in standard deviations from the 8-week norm). */
+export function fmtSd(t: number | null): string {
+  if (t === null) return '—';
+  const v = Math.abs(t).toFixed(1);
+  return t >= 0 ? `${v} sd above normal` : `${v} sd below normal`;
+}
+
 const NONE = { gap: 'Ungraded', tells: '—', market: '—', lit: false };
 
 /** Tell key in board-data.json for each source id on the tree. */
@@ -76,6 +81,8 @@ export function hydrateAppOne(data: BoardData): ValOf {
       };
     }
     const sourceId = id.split('.').slice(0, 2).join('.');
+    // A source cell repeats nothing: only the tell's own cell carries its verdict.
+    const isNode = id.split('.').length > 2;
     const tellKey = TELL_OF[sourceId];
     const tell = tellKey === undefined ? undefined : data.tells[tellKey];
     if (tell === undefined) return NONE;
@@ -83,8 +90,9 @@ export function hydrateAppOne(data: BoardData): ValOf {
     const live = tell.verdict !== 'killed';
     if (tellKey === 'fresh-wallets') {
       return {
-        gap: VERDICT_LABEL[tell.verdict],
-        tells: h === undefined ? '—' : usd(h.fresh_wallet_usd_72h),
+        gap: isNode ? '' : VERDICT_LABEL[tell.verdict],
+        tells: h === undefined ? '—' : `${usd(h.fresh_wallet_usd_72h)} from new wallets, 72 h`,
+        short: h === undefined ? '—' : `${usd(h.fresh_wallet_usd_72h)}, 72 h`,
         market: walletLineLabel(tell.rule),
         lit: live && h?.wallet_fired === true,
       };
@@ -92,19 +100,21 @@ export function hydrateAppOne(data: BoardData): ValOf {
     if (tellKey === 'tankers') {
       const line = tankerLine(tell.rule);
       return {
-        gap: VERDICT_LABEL[tell.verdict],
-        tells: h === undefined ? '—' : fmtT(h.tanker_T),
-        market: line === undefined ? '—' : fmtTLine(line),
+        gap: isNode ? '' : VERDICT_LABEL[tell.verdict],
+        tells: h === undefined ? '—' : fmtSd(h.tanker_T),
+        market: line === undefined ? '—' : `${line.toString()} sd`,
         lit: live && h !== undefined && tankersFired(h, line),
       };
     }
-    return { gap: VERDICT_LABEL[tell.verdict], tells: '—', market: '—', lit: false };
+    return { gap: isNode ? '' : VERDICT_LABEL[tell.verdict], tells: '—', market: '—', lit: false };
   };
 }
 
 /** The epitaph on a Killed tell's cells, built from that tell's own record in board-data.json. */
 export function epitaphsAppOne(data: BoardData): (id: string) => string | null {
   return (id) => {
+    // Only the tell's own cell carries its epitaph; its source cell says what the source is.
+    if (id.split('.').length > 2) return null;
     const tell = TELL_OF[id.split('.').slice(0, 2).join('.')];
     const record = tell === undefined ? undefined : data.tells[tell];
     return tell === undefined || record === undefined ? null : epitaph({ tell, ...record });
@@ -116,12 +126,22 @@ export function countsAppOne(
   data: BoardData,
 ): (id: string) => { tell: string; hits: number; falseAlarms: number; misses: number } | null {
   return (id) => {
+    if (id.split('.').length > 2) return null;
     const tell = TELL_OF[id.split('.').slice(0, 2).join('.')];
     const t = tell === undefined ? undefined : data.tells[tell];
     if (tell === undefined || t === undefined || data.walkForward.fireLines?.[tell] === undefined)
       return null;
     if (t.hits === undefined || t.falseAlarms === undefined || t.misses === undefined) return null;
     return { tell, hits: t.hits, falseAlarms: t.falseAlarms, misses: t.misses };
+  };
+}
+
+/** What a source cell says: the source and what is taken from it, from the tell's own definition. */
+export function sourceLinesAppOne(): (id: string) => string | null {
+  return (id) => {
+    if (id.split('.').length <= 2) return null;
+    const tell = TELL_OF[id.split('.').slice(0, 2).join('.')];
+    return tell === undefined ? null : (TELLS[tell]?.sourceLine ?? null);
   };
 }
 
@@ -218,7 +238,15 @@ export function recordsAppOne(data: BoardData): (id: string) => string {
   return (id) => {
     if (id === 'iran') {
       if (inUse === undefined || market === undefined) return '';
-      return `Brier ${fix3(inUse.brier)} board · ${fix3(market.brier)} market · n = ${data.walkForward.markets.length.toString()} settled markets`;
+      const n = data.walkForward.markets.length.toString();
+      // Lower Brier is better; the one that scored lower is named first.
+      if (inUse.brier < market.brier) {
+        return `On ${n} settled markets the board was closer (Brier ${fix3(inUse.brier)} vs ${fix3(market.brier)}, lower is better).`;
+      }
+      if (inUse.brier > market.brier) {
+        return `On ${n} settled markets the market alone was closer (Brier ${fix3(market.brier)} vs ${fix3(inUse.brier)}, lower is better).`;
+      }
+      return `On ${n} settled markets the board and the market scored the same (Brier ${fix3(market.brier)}, lower is better).`;
     }
     const tell = data.tells[TELL_OF[id.split('.').slice(0, 2).join('.')] ?? ''];
     if (tell === undefined) return '';

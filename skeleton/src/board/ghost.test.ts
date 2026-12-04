@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { chooseTier, countsFit, epitaphFits } from './fit.js';
+import { chooseTier, countsFit, epitaphFits, fitsTier } from './fit.js';
 import { renderCell } from './render.js';
 import type { CellNode, Tier } from './types.js';
 
@@ -240,5 +240,130 @@ describe('the Keeper’s link', () => {
       { screenW: 700, screenH: 400, headerH: 400 },
     );
     expect(none.querySelector('.cell-keeper-link') ?? null).toBeNull();
+  });
+});
+
+describe('plain words on the cells', () => {
+  const lead: CellNode = {
+    id: 'iran',
+    kind: 'question',
+    name: 'US strikes Iran',
+    ancestorNames: [],
+    weight: 1,
+    slots: {
+      labelA: 'With the tells',
+      valueA: '11.7%',
+      labelB: 'Market',
+      valueB: '13.5%',
+      labelC: 'Difference',
+      valueC: '−1.8 pts',
+      lit: false,
+      tips: [
+        'The forecast when the tells are added to the market price.',
+        'What the market says the chance is.',
+        'With the tells minus the market, in percentage points.',
+      ],
+      sig: '',
+    },
+    recordLine:
+      'On 96 settled markets the market alone was closer (Brier 0.198 vs 0.226, lower is better).',
+    focused: false,
+  };
+  const box = (): HTMLElement => document.createElement('div');
+
+  it('the lead cell names its three numbers in words, each with a one-sentence tooltip', () => {
+    const cell = renderCell(lead, 'full', box(), { screenW: 700, screenH: 400, headerH: 400 });
+    const slots = [...cell.querySelectorAll<HTMLElement>('.cell-slot')];
+    expect(slots.map((s) => s.querySelector('.cell-slot-label')?.textContent)).toEqual([
+      'With the tells',
+      'Market',
+      'Difference',
+    ]);
+    expect(slots.map((s) => s.title)).toEqual(lead.slots.tips);
+    expect(cell.querySelector('.cell-record')?.textContent).toBe(lead.recordLine);
+  });
+
+  const node: CellNode = {
+    id: 'iran.tankers.adsb',
+    kind: 'node',
+    name: 'adsb.lol',
+    ancestorNames: [],
+    weight: 0,
+    slots: {
+      labelA: 'Reading',
+      valueA: '2.9 sd above normal',
+      labelB: 'Fire line',
+      valueB: '2 sd',
+      labelC: 'State',
+      valueC: '',
+      lit: false,
+      tips: ['The latest reading: 2.9 sd above normal.', 'The tell fires at 2 sd.', 'x'],
+      sig: '',
+    },
+    recordLine: 'adsb.lol daily ADS-B archive: KC-135 and KC-46 in a Europe and Middle East box.',
+    sourceLine: 'adsb.lol daily ADS-B archive: KC-135 and KC-46 in a Europe and Middle East box.',
+    focused: false,
+  };
+
+  it('a source cell says what it is where the chart would go, with no verdict chip or tombstone', () => {
+    const cell = renderCell(node, 'card', box(), { screenW: 213, screenH: 130, headerH: 130 });
+    expect(cell.querySelector('.cell-source')?.textContent).toBe(node.sourceLine);
+    expect(cell.querySelector('.cell-strip')).toBeNull();
+    expect(cell.querySelector('.ghost-ico')).toBeNull();
+    expect(cell.querySelector('.cell-art')).toBeNull();
+    expect(cell.className).not.toMatch(/killed|ungraded/);
+    expect(cell.title).toBe(node.sourceLine);
+    const primary = cell.querySelector<HTMLElement>('.cell-slot-primary');
+    expect(primary?.title).toBe('2.9 sd above normal. The tell fires at 2 sd.');
+  });
+
+  it('shows the short reading on a narrow card and the full one when there is room', () => {
+    const wallets: CellNode = {
+      ...node,
+      slots: {
+        ...node.slots,
+        valueA: '$485k from new wallets, 72 h',
+        valueAShort: '$485k new wallets',
+        valueB: '$10k',
+      },
+    };
+    const card = renderCell(wallets, 'card', box(), { screenW: 213, screenH: 130, headerH: 130 });
+    expect(card.querySelector('.cell-slot-primary .cell-slot-value')?.textContent).toBe(
+      '$485k new wallets',
+    );
+    const full = renderCell(wallets, 'full', box(), { screenW: 700, screenH: 400, headerH: 400 });
+    expect(full.querySelector('.cell-slot-value')?.textContent).toBe(
+      '$485k from new wallets, 72 h',
+    );
+  });
+
+  it('the fit check keeps a source cell on a card, and gives a long reading room', () => {
+    const measure = (text: string): number => text.length * 6;
+    const content = {
+      serif: false,
+      headline: 'adsb.lol',
+      name: 'adsb.lol',
+      primary: '2.9 sd above normal',
+      a: '2.9 sd above normal',
+      b: '2 sd',
+      c: '',
+      rec: '',
+      sourceLine: node.sourceLine as string,
+    };
+    expect(chooseTier(213, 130, content, measure, true).tier).toBe('card');
+    // Too short for the line: it falls back to a chip rather than clipping it.
+    expect(chooseTier(213, 80, content, measure, true).tier).not.toBe('card');
+    // Labels count towards a full slot's width.
+    const wide = {
+      ...content,
+      serif: true,
+      headline: 'US strikes Iran',
+      a: '11.7%',
+      b: '13.5%',
+      c: '−1.8 pts',
+      labels: ['With the tells', 'Market', 'Difference'] as const,
+    };
+    expect(fitsTier('full', { ...wide, rec: '' }, 250, 400, measure)).toBe(false);
+    expect(fitsTier('full', { ...wide, rec: '' }, 600, 400, measure)).toBe(true);
   });
 });

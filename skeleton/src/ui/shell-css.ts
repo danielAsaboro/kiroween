@@ -315,6 +315,9 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .spider { position: absolute; left: 122px; top: 0; width: 30px; height: 30px; color: var(--fg); opacity: .3; pointer-events: none; }
 .spider[hidden] { display: none; }
 
+/* a source cell: what the source is and what we take from it */
+.cell-source { margin: 0; flex: 1 1 0; min-height: 16px; overflow: hidden; font: 400 11.5px/15px var(--sans); letter-spacing: 0; color: var(--fg2); }
+
 /* an epitaph: small italic bone text under a tombstone */
 .cell-epitaph, .epitaph { margin: 0; font: italic 400 11px/14px var(--sans); color: var(--fg2); flex: none; }
 .epitaph { font-size: 12px; line-height: 1.4; }

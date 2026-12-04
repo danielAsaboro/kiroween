@@ -13,6 +13,11 @@ export interface TellAdapter {
   /** Tell identifier; equals the file name. */
   name: string;
   state: TellState;
+  /**
+   * What the tell's data source is and what is taken from it, in one plain line,
+   * for the source cell on the board ("Polymarket trades: wallet age, size and timing. No addresses.").
+   */
+  sourceLine?: string;
   /** Fire line in the same 0–1 units as the readings; undefined when there are none. */
   line: number | undefined;
   /** Readings for the lead market, oldest first. Empty when the tell has none yet. */

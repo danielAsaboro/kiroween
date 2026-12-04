@@ -6,6 +6,7 @@ import type { TellAdapter } from './types.js';
  */
 export const adapter: TellAdapter = {
   name: 'pizza',
+  sourceLine: 'pizzint.watch: no history yet.',
   state: 'Collecting',
   line: undefined,
   readings: () => [],

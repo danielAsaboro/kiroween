@@ -41,7 +41,7 @@ import { formatWhen } from './when.js';
 export type ValOf = (
   id: string,
   playhead: number,
-) => { gap: string; tells: string; market: string; lit: boolean };
+) => { gap: string; tells: string; short?: string; market: string; lit: boolean };
 
 export interface MountOptions {
   root: HTMLElement;
@@ -77,6 +77,8 @@ export interface MountOptions {
   ungradedNote?: string;
   /** Tell cards from fixtures/omens/cards (written by `pnpm grade`), shown on the scorecard. */
   cards?: TellCard[];
+  /** What a source cell is and what is taken from it, for a node id, in one plain line. */
+  sourceOf?: (id: string) => string | null;
   /** A graded tell's counts for a node id, shown as buttons when the cell has room. */
   countsOf?: (
     id: string,
@@ -317,9 +319,22 @@ export function mountBoard(o: MountOptions): BoardUI {
     const v = o.valOf(leadOf(n).id, playhead);
     const questionLike = n.kind === 'question' || n.kind === 'section' || n.kind === 'page';
     const labels: [string, string, string] = questionLike
-      ? ['Tells', 'Market', 'Gap']
+      ? ['With the tells', 'Market', 'Difference']
       : ['Reading', 'Fire line', 'State'];
-    const rec = o.recordOf?.(n.id) ?? '';
+    const tips: [string, string, string] = questionLike
+      ? [
+          'The forecast when the tells are added to the market price.',
+          'What the market says the chance is.',
+          'With the tells minus the market, in percentage points.',
+        ]
+      : [
+          `The latest reading: ${v.tells}.`,
+          `The tell fires at ${v.market}.`,
+          'The tell’s verdict on the settled markets.',
+        ];
+    const src = o.sourceOf?.(n.id) ?? null;
+    // A source cell says what it is, instead of repeating its tell's verdict.
+    const rec = src ?? o.recordOf?.(n.id) ?? '';
     const keeper = n.id === o.leadId ? keeperCaption() : null;
     const epi = o.epitaphOf?.(n.id) ?? null;
     const cnt = o.countsOf?.(n.id) ?? null;
@@ -337,6 +352,7 @@ export function mountBoard(o: MountOptions): BoardUI {
       slots: {
         labelA: labels[0],
         valueA: v.tells,
+        ...(v.short !== undefined ? { valueAShort: v.short } : {}),
         ...(d.a !== undefined ? { deltaA: d.a } : {}),
         labelB: labels[1],
         valueB: v.market,
@@ -344,9 +360,11 @@ export function mountBoard(o: MountOptions): BoardUI {
         labelC: labels[2],
         valueC: v.gap,
         lit: v.lit,
+        tips,
         sig,
       },
       recordLine: rec,
+      ...(src !== null ? { sourceLine: src } : {}),
       ...(keeper !== null ? { keeper } : {}),
       ...(keeper !== null && keeperLinkText() !== null
         ? { keeperLink: keeperLinkText() as string }
@@ -363,13 +381,15 @@ export function mountBoard(o: MountOptions): BoardUI {
         serif: questionLike,
         headline: n.headline ?? n.name,
         name: n.name,
-        primary: questionLike ? v.market : v.tells,
+        primary: questionLike ? v.market : (v.short ?? v.tells),
         primaryDelta: (questionLike ? d.b : d.a)?.display ?? '',
         deltaA: d.a?.display ?? '',
         deltaB: d.b?.display ?? '',
         a: v.tells,
         b: v.market,
         c: v.gap,
+        labels,
+        ...(src !== null ? { sourceLine: src } : {}),
         rec: keeper ?? rec,
         ...(keeper !== null ? { keeperLine: true } : {}),
         ...(keeper !== null && keeperLinkText() !== null ? { keeperLink: true } : {}),

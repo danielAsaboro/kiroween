@@ -169,9 +169,10 @@ export function renderCell(
   if (tier === 'card') {
     // Card: one primary value and the state, under the strip.
     slotsEl.classList.add('cell-slots--card');
-    const primary = serif ? node.slots.valueB : node.slots.valueA;
+    const primary = serif ? node.slots.valueB : (node.slots.valueAShort ?? node.slots.valueA);
     const state = node.slots.valueC;
     const p = span('cell-slot-primary', '');
+    if (!serif) p.title = `${node.slots.valueA}. ${node.slots.tips?.[1] ?? ''}`.trim();
     p.appendChild(span('cell-slot-value', primary));
     const pd = serif ? node.slots.deltaB : node.slots.deltaA;
     if (pd !== undefined && pd.direction !== 0) {
@@ -184,10 +185,22 @@ export function renderCell(
     withGhost(s);
     slotsEl.append(p, s);
 
-    const strip = document.createElement('div');
-    strip.className = 'cell-strip';
-    strip.appendChild(document.createElement('canvas'));
-    hd.append(strip, slotsEl);
+    if (node.sourceLine !== undefined && node.kind === 'node') {
+      // A source cell says what it is where the strip would go.
+      const line = document.createElement('p');
+      line.className = 'cell-source';
+      line.textContent = node.sourceLine;
+      hd.append(line, slotsEl);
+      cell.title = node.sourceLine;
+    } else {
+      const strip = document.createElement('div');
+      strip.className = 'cell-strip';
+      strip.appendChild(document.createElement('canvas'));
+      hd.append(strip, slotsEl);
+    }
+    if (node.waiting !== undefined) hd.appendChild(waitingEl(node.waiting));
+    if (node.counts !== undefined && opts?.counts === true)
+      hd.appendChild(countsEl(node.counts, node.name));
     if (node.epitaph !== undefined && opts?.epitaph === true)
       hd.appendChild(epitaphEl(node.epitaph));
     cell.appendChild(hd);
@@ -201,9 +214,11 @@ export function renderCell(
     { label: node.slots.labelB, value: node.slots.valueB, delta: node.slots.deltaB, lit: false },
     { label: node.slots.labelC, value: node.slots.valueC, delta: undefined, lit: node.slots.lit },
   ];
-  for (const s of defs) {
+  defs.forEach((s, i) => {
     const slot = document.createElement('span');
     slot.className = 'cell-slot';
+    const tip = node.slots.tips?.[i];
+    if (tip !== undefined) slot.title = tip;
     if (s.lit) slot.classList.add('cell-slot--lit');
     slot.appendChild(span('cell-slot-label', s.label));
     const val = span('cell-slot-value', s.value);
@@ -218,7 +233,7 @@ export function renderCell(
       );
     }
     slotsEl.appendChild(slot);
-  }
+  });
   hd.appendChild(slotsEl);
 
   const strip = document.createElement('div');

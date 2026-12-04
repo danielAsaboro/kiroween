@@ -17,6 +17,7 @@ export const normaliseT = (t: number, line: number): number => 1 / (1 + Math.exp
  */
 export const adapter: TellAdapter = {
   name: NAME,
+  sourceLine: 'adsb.lol daily ADS-B archive: KC-135 and KC-46 in a Europe and Middle East box.',
   state: 'Live',
   line: 0.5,
   readings(data: BoardData): Reading[] {

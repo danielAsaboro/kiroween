@@ -74,6 +74,13 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
+/** What the Reading column means, for the header's tooltip. */
+const READING_TIP = {
+  T: 'T is how far the day’s tanker count sits above its 8-week norm, in standard deviations. The fire line is the T that counts as a firing.',
+  wUsd: 'New-wallet money put on YES in the last 72 hours. The fire line is the amount that counts as a firing.',
+} as const;
+const fieldOf = (tell: string): 'T' | 'wUsd' => (tell === 'tankers' ? 'T' : 'wUsd');
+
 const pct = (x: number): string => `${Math.round(x * 100).toString()}%`;
 const CLOSER: Record<Closer, string> = { market: 'Market', ours: 'Ours', level: 'Level' };
 const FOCUSABLE =
@@ -246,6 +253,7 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     ] as const) {
       const th = el('th', cls === '' ? undefined : cls, label);
       th.scope = 'col';
+      if (label.startsWith('Reading')) th.title = READING_TIP[rows[0]?.field ?? fieldOf(tell)];
       hr.appendChild(th);
     }
     thead.appendChild(hr);

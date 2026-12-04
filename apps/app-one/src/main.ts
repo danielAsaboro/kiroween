@@ -11,6 +11,7 @@ import {
   recordsAppOne,
   seriesAppOne,
   signaturesAppOne,
+  sourceLinesAppOne,
 } from './hydrate.js';
 import { buildAppOneTree } from './seed.js';
 
@@ -46,6 +47,7 @@ export function mountAppOne(
     deltaOf: deltasAppOne(data),
     epitaphOf: epitaphsAppOne(data),
     countsOf: countsAppOne(data),
+    sourceOf: sourceLinesAppOne(),
     sigOf: signaturesAppOne(data),
     walletsId: 'iran.wallets.poly',
     call: { ask: 'Will the US strike Iran' },

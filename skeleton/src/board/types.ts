@@ -16,6 +16,8 @@ export interface SlotValues {
   /** 'Tells' or 'Reading' */
   labelA: string;
   valueA: string;
+  /** A shorter form of valueA for a cell too narrow for it. */
+  valueAShort?: string;
   deltaA?: Delta;
   /** 'Market' or 'Fire line' */
   labelB: string;
@@ -26,6 +28,8 @@ export interface SlotValues {
   valueC: string;
   /** true when fired or gap >= 5 points */
   lit: boolean;
+  /** One plain sentence per slot, shown as a tooltip. */
+  tips?: [string, string, string];
   /**
    * Coarse signature: changes only on a significant data move
    * (a whole point, a fire, a 25% wallet step) — never on camera moves.
@@ -46,6 +50,8 @@ export interface CellNode {
   weight: number;
   slots: SlotValues;
   recordLine: string;
+  /** What a source cell is and what we take from it, in one plain line. */
+  sourceLine?: string;
   /** The Keeper's caption. While it speaks it takes the place of the record line. */
   keeper?: string;
   /** A link under the Keeper's answer (opens the cases it points to). */

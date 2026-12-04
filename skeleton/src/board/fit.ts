@@ -35,6 +35,10 @@ export interface FitContent {
   epitaph?: string;
   /** `rec` is the Keeper's caption: set in the larger caption face. */
   keeperLine?: boolean;
+  /** The labels over the three full-tier slots; a slot is as wide as the wider of label and value. */
+  labels?: readonly [string, string, string];
+  /** A source cell's one plain line. It takes the place of the strip on a card. */
+  sourceLine?: string;
   /** The Keeper's answer has a link line under it. */
   keeperLink?: boolean;
   /** The counts line ("16 hits · 18 false alarms · 82 misses"), shown as buttons when it fits on one line. */
@@ -59,6 +63,7 @@ export const FONTS = {
   chip: `600 12.5px${SYS}`,
   epi: `italic 11px${SYS}`,
   keeper: `15px${SYS}`,
+  src: `11.5px${SYS}`,
   cnt: `500 11.5px${SYS}`,
 } as const;
 
@@ -93,6 +98,12 @@ export function wrapLines(text: string, font: string, width: number, measure: Me
   return lines;
 }
 
+/** A full-tier slot is as wide as the wider of its value and its label. */
+function slotW(value: string, label: string | undefined, measure: Measure): number {
+  const v = measure(value, FONTS.num);
+  return label === undefined ? v : Math.max(v, measure(label, FONTS.small));
+}
+
 function deltaW(d: string | undefined, measure: Measure): number {
   return d ? measure(d, FONTS.small) + 8 : 0;
 }
@@ -123,9 +134,13 @@ export function fitsTier(
   if (tier === 'card') {
     const iw = sw - 24;
     const n = wrapLines(c.headline, f.font, iw, measure);
+    // A source line stands where the strip stood (16 px at least).
+    const sl = c.sourceLine === undefined ? 0 : wrapLines(c.sourceLine, FONTS.src, iw, measure);
+    if (sl > 3) return false;
+    const srcExtra = sl === 0 ? 0 : Math.max(0, sl * 15 - 16);
     return (
       n <= 2 &&
-      hh >= 70 + n * f.line &&
+      hh >= 70 + n * f.line + srcExtra &&
       measure(c.primary + (c.primaryDelta ? `  ${c.primaryDelta}` : ''), FONTS.small) +
         8 +
         measure(c.c, FONTS.small) +
@@ -141,9 +156,9 @@ export function fitsTier(
     n <= 2 &&
     rl < 99 &&
     hh >= 146 + n * f.line + rl * rf.line + (rl > 0 && c.keeperLink === true ? 24 : 0) &&
-    measure(c.a, FONTS.num) +
-      measure(c.b, FONTS.num) +
-      measure(c.c, FONTS.num) +
+    slotW(c.a, c.labels?.[0], measure) +
+      slotW(c.b, c.labels?.[1], measure) +
+      slotW(c.c, c.labels?.[2], measure) +
       ghostWidth(c.c) +
       deltaW(c.deltaA, measure) +
       deltaW(c.deltaB, measure) +
