@@ -52,6 +52,14 @@ describe('whatIsLiningUp', () => {
         rows: 318,
         lowN: false,
         weight: 0,
+        record: {
+          hits: 16,
+          falseAlarms: 18,
+          misses: 82,
+          separateWeeks: { hits: 8, falseAlarms: 6, misses: 46 },
+          deltaBrier: -0.007,
+          deltaBrierVs: 'vs the market with a base-rate shift',
+        },
       },
       {
         tell: 'tankers',
@@ -61,6 +69,14 @@ describe('whatIsLiningUp', () => {
         rows: 318,
         lowN: false,
         weight: 0,
+        record: {
+          hits: 14,
+          falseAlarms: 47,
+          misses: 84,
+          separateWeeks: { hits: 6, falseAlarms: 14, misses: 40 },
+          deltaBrier: 0,
+          deltaBrierVs: 'vs the market with a base-rate shift',
+        },
       },
       {
         tell: 'pizza',

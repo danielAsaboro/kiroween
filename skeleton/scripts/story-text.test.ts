@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -61,5 +61,19 @@ describe('the words the board writes about itself', () => {
     texts.push(quietRelays(undefined, 0), quietRelays(10_000, 0));
     expect(texts.length).toBeGreaterThan(200);
     for (const t of texts) expect(findAdvice(t), t).toBeUndefined();
+  });
+});
+
+describe('the Omens power', () => {
+  it('holds no advice in any of its files', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '../../power/omens');
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((f) => {
+        const p = join(d, f);
+        return statSync(p).isDirectory() ? walk(p) : [p];
+      });
+    const files = walk(root);
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) expect(findAdvice(readFileSync(f, 'utf8')), f).toBeUndefined();
   });
 });

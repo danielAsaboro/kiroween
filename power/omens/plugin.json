@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "omens",
+  "version": "1.0.0",
+  "description": "Ask whether an odd public signal (tankers, fresh wallets, the pizza index) really predicted a strike. Answers from signed, graded records against prediction markets that already settled, and helps you add a new tell.",
+  "author": {
+    "name": "danielAsaboro",
+    "url": "https://github.com/danielasaboro"
+  },
+  "keywords": [
+    "omen",
+    "omens",
+    "Omens",
+    "tell",
+    "tankers",
+    "pizza index",
+    "fresh wallets",
+    "insider wallets",
+    "Polymarket",
+    "strike"
+  ],
+  "homepage": "https://danielasaboro.github.io/kiroween/",
+  "repository": "https://github.com/danielasaboro/kiroween",
+  "license": "MIT"
+}

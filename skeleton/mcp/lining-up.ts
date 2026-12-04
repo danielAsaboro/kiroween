@@ -4,7 +4,9 @@
  * estimated here.
  */
 import { tellCard } from '../src/grader/card.js';
+import { weekCounts } from '../src/evidence/evidence.js';
 import { hourIx } from '../src/grader/desk.js';
+import { DELTA_VS } from '../src/landing/verdict.js';
 import type { BoardData, TellCard } from '../src/grader/types.js';
 import { TELLS } from '../src/tells/index.js';
 import type { TellAdapter } from '../src/tells/types.js';
@@ -54,6 +56,22 @@ export interface TellLine {
   rows: number | null;
   lowN: boolean;
   weight: number;
+  /** The tell's record against the settled markets, for a tell with a fire line and history. */
+  record?: TellRecordLine;
+}
+
+/**
+ * The record behind a verdict. One reading is shared by every market open that
+ * week, so the counts are also given in separate weeks.
+ */
+export interface TellRecordLine {
+  hits: number;
+  falseAlarms: number;
+  misses: number;
+  separateWeeks: { hits: number; falseAlarms: number; misses: number };
+  /** ΔBrier: negative means adding the tell made forecasts worse. */
+  deltaBrier: number | null;
+  deltaBrierVs: string;
 }
 
 export interface QuestionLine {
@@ -103,6 +121,23 @@ export function whatIsLiningUp(data: BoardData, opts: { hour?: number } = {}): L
       // Outside the replay's own question there is nothing to replay: no readings.
       const adapter = graded ? adapterFor(t) : { ...adapterFor(t), readings: () => [] };
       const c = tellCard(adapter, source);
+      const rec = graded ? data.tells[t] : undefined;
+      const weeks =
+        graded && data.walkForward.fireLines?.[t] !== undefined ? weekCounts(data, t) : undefined;
+      const record: TellRecordLine | undefined =
+        rec?.hits !== undefined &&
+        rec.falseAlarms !== undefined &&
+        rec.misses !== undefined &&
+        weeks !== undefined
+          ? {
+              hits: rec.hits,
+              falseAlarms: rec.falseAlarms,
+              misses: rec.misses,
+              separateWeeks: { hits: weeks.hit, falseAlarms: weeks.falseAlarm, misses: weeks.miss },
+              deltaBrier: rec.deltaBrier?.[0] ?? null,
+              deltaBrierVs: DELTA_VS,
+            }
+          : undefined;
       return {
         tell: t,
         state: c.state,
@@ -111,6 +146,7 @@ export function whatIsLiningUp(data: BoardData, opts: { hour?: number } = {}): L
         rows: c.rows,
         lowN: c.lowN,
         weight: c.weight,
+        ...(record !== undefined ? { record } : {}),
       };
     });
     const best = tells.reduce<TellLine | undefined>(

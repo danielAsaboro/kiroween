@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "omens": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "cd \"${OMENS_REPO:?set OMENS_REPO to your clone of the Omens repository}\" && exec pnpm --silent exec tsx skeleton/mcp/server.ts"
+      ],
+      "env": {
+        "OMENS_REPO": "${OMENS_REPO}"
+      }
+    }
+  }
+}
