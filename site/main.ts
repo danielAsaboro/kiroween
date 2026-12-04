@@ -23,11 +23,13 @@ const set = (id: string, value: string): void => {
   if (el !== null) el.textContent = value;
 };
 set('v-sentence', f.verdict.sentence);
-set('v-brier', f.verdict.brier);
+set('v-brier', f.verdict.brier.plain);
+set('v-skill', f.verdict.brier.skill);
+set('v-interval', f.verdict.brier.interval);
 set('f-prereg', f.prereg);
 set('l-layoffs', LAYOFFS_LINK);
 
-// One row per tell: its state chip, its name and its own numbers.
+// One row per tell: its state chip, then the plain words, then the statistics a step behind them.
 const rows = document.getElementById('v-rows');
 if (rows !== null) {
   for (const r of f.verdict.rows) {
@@ -35,12 +37,21 @@ if (rows !== null) {
     const chip = document.createElement('span');
     chip.className = `chip chip--${r.verdict}`;
     chip.textContent = r.state;
-    const name = document.createElement('b');
-    name.textContent = r.label;
-    const detail = document.createElement('span');
-    detail.className = 'detail';
-    detail.textContent = r.detail;
-    li.append(chip, name, detail);
+    const text = document.createElement('div');
+    text.className = 'row-text';
+    const plain = document.createElement('p');
+    plain.className = 'plain';
+    const head = document.createElement('b');
+    head.textContent = r.headline;
+    plain.append(head, ` ${r.body}`);
+    text.appendChild(plain);
+    if (r.stats !== '') {
+      const stats = document.createElement('p');
+      stats.className = 'stat';
+      stats.textContent = r.stats;
+      text.appendChild(stats);
+    }
+    li.append(chip, text);
     rows.appendChild(li);
   }
 }

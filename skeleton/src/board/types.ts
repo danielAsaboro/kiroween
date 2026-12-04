@@ -46,6 +46,8 @@ export interface CellNode {
   weight: number;
   slots: SlotValues;
   recordLine: string;
+  /** The Keeper's caption. While it speaks it takes the place of the record line. */
+  keeper?: string;
   /** A graded tell's counts, shown as buttons when the cell is big enough. */
   counts?: { tell: string; hits: number; falseAlarms: number; misses: number };
   /** What an empty question cell is waiting for (one centred line). */

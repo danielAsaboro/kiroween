@@ -199,15 +199,25 @@ describe('app-one smoke', () => {
       const t = text('.kpis');
       for (const label of [
         'Wallets 72 h',
-        'Fired',
-        'Connection fired',
-        'Max gap',
+        'Tell firings',
+        'Hours over $100k',
+        'Biggest disagreement',
         'Notes',
         'Brier, market',
         'Brier, ours',
       ]) {
         expect(t).toContain(label);
       }
+      expect(t).not.toContain('Connection fired');
+      expect(t).not.toContain('Max gap');
+      // Each label carries a one-sentence tooltip.
+      const tips = [...document.querySelectorAll<HTMLElement>('.kpis dt[title]')].map(
+        (d) => d.title,
+      );
+      expect(tips).toHaveLength(3);
+      expect(tips[0]).toContain('over its $10k line');
+      expect(tips[1]).toContain('$100k or more on YES in 72 hours');
+      expect(tips[2]).toContain('widest gap');
       expect(t).toContain('$224k');
       expect(t).toContain('0.1975');
       // Ours is M2, the model in use.

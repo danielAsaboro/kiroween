@@ -4,11 +4,14 @@
  * through the same function the landing page uses. Needs a Chrome or Chromium
  * binary (set CHROME to choose one). Run: pnpm og
  */
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { build } from 'vite';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { landingFigures } from '../src/landing/figures.js';
 import {
@@ -27,6 +30,10 @@ export const OG_HEIGHT = 630;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const OG_PATH = join(ROOT, 'site/public/og.png');
+/** The board at the settle, shown on the landing page. */
+export const BOARD_PATH = join(ROOT, 'site/public/board.png');
+export const BOARD_WIDTH = 1440;
+export const BOARD_HEIGHT = 900;
 const BOARD_DATA = join(ROOT, 'fixtures/omens/board-data.json');
 
 const require = createRequire(import.meta.url);
@@ -64,14 +71,15 @@ body{margin:0;width:${OG_WIDTH}px;height:${OG_HEIGHT}px;background-color:${COLOR
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'%3E%3Crect width='4' height='1' fill='white' fill-opacity='0.025'/%3E%3C/svg%3E");
 color:${COLORS.fg};font:16px/1.4 G,system-ui,sans-serif;padding:56px 72px;display:flex;flex-direction:column}
 .brand{display:flex;align-items:center;gap:12px;font:italic 500 34px/1 N,Georgia,serif;color:${COLORS.pumpkin}}
-h1{margin:auto 0 0;font:500 84px/1 N,Georgia,serif;letter-spacing:-0.03em}
+h1{margin:auto 0 0;font:500 76px/1 N,Georgia,serif;letter-spacing:-0.03em}
 .say{margin:22px 0 0;font:500 32px/1.2 N,Georgia,serif;color:${COLORS.fg}}
 .tl{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:8px;font:400 22px/1.3 GM,ui-monospace,monospace;color:${COLORS.fg2}}
 .tl li{display:flex;gap:16px;align-items:baseline;white-space:nowrap}
 .tl .c{min-width:150px;text-align:center;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.13);font-size:18px;color:${COLORS.fg2}}
 .tl .c.killed{color:${COLORS.ghost};border-color:${rgba(COLORS.ghost, 0.4)};background:${rgba(COLORS.ghost, 0.06)}}
 .tl b{font:600 22px/1.3 G,sans-serif;color:${COLORS.fg}}
-.br{margin-top:20px;font:500 18px/1.3 GM,ui-monospace,monospace;color:${COLORS.fg}}
+.br{margin-top:18px;font:600 22px/1.3 G,sans-serif;color:${COLORS.fg}}
+.brs{margin-top:2px;font:400 17px/1.3 G,sans-serif;color:${COLORS.fg3}}
 .k{color:${COLORS.pumpkin}}
 body>*{position:relative;z-index:1}
 .wall{position:absolute!important;z-index:0!important;left:0;right:0;top:0;bottom:0;background-size:480px 480px}
@@ -87,7 +95,8 @@ body>*{position:relative;z-index:1}
 <h1>Every war has its omens.</h1>
 <div class="say">${f.verdict.sentence}</div>
 <ul class="tl">${f.verdict.rows.map((r) => `<li><span class="c ${r.verdict}">${r.state}</span><b>${r.label}</b>${r.detail}</li>`).join('')}</ul>
-<div class="br">${f.verdict.brier}</div>
+<div class="br">${f.verdict.brier.plain}</div>
+<div class="brs">${f.verdict.brier.skill} ${f.verdict.brier.interval}</div>
 </body></html>`;
 }
 
@@ -142,7 +151,74 @@ export function renderOg(out: string = OG_PATH): void {
   }
 }
 
+const MIME: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+
+/**
+ * Screenshot of the Geopolitics board at the settle (its first view), for the
+ * landing page. The app is built into a temporary folder, served on a local
+ * port and photographed by Chrome. Nothing is drawn by hand.
+ */
+export async function renderBoard(out: string = BOARD_PATH): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), 'omens-board-'));
+  await build({
+    configFile: join(ROOT, 'apps/app-one/vite.config.ts'),
+    root: join(ROOT, 'apps/app-one'),
+    base: './',
+    logLevel: 'silent',
+    build: { outDir: dir, emptyOutDir: true },
+  });
+  const server = createServer((req, res) => {
+    const path = join(
+      dir,
+      (req.url ?? '/').split('?')[0] === '/' ? 'index.html' : ((req.url ?? '').split('?')[0] ?? ''),
+    );
+    try {
+      res.setHeader('content-type', MIME[extname(path)] ?? 'application/octet-stream');
+      res.end(readFileSync(path));
+    } catch {
+      res.statusCode = 404;
+      res.end();
+    }
+  });
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+  const addr = server.address();
+  const port = typeof addr === 'object' && addr !== null ? addr.port : 0;
+  try {
+    // Async, so this process can answer Chrome's requests while it waits.
+    await promisify(execFile)(
+      findChrome(),
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--hide-scrollbars',
+        '--force-device-scale-factor=1',
+        `--window-size=${BOARD_WIDTH.toString()},${BOARD_HEIGHT.toString()}`,
+        '--virtual-time-budget=5000',
+        `--screenshot=${out}`,
+        `http://127.0.0.1:${port.toString()}/`,
+      ],
+      { timeout: 60_000 },
+    );
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const { width, height } = pngSize(out);
+  if (width !== BOARD_WIDTH || height !== BOARD_HEIGHT) {
+    throw new Error(`board.png is ${width.toString()}x${height.toString()}`);
+  }
+}
+
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   renderOg();
   console.log(`wrote ${OG_PATH}`);
+  await renderBoard();
+  console.log(`wrote ${BOARD_PATH}`);
 }

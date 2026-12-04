@@ -319,14 +319,11 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .cell-epitaph, .epitaph { margin: 0; font: italic 400 11px/14px var(--sans); color: var(--fg2); flex: none; }
 .epitaph { font-size: 12px; line-height: 1.4; }
 
-/* the Keeper: a small ghost with a caption, in the empty part of the left rail */
-.keeper { flex: none; display: flex; gap: 10px; align-items: flex-start; padding: 8px 16px 12px; }
-.keeper[hidden] { display: none; }
-.keeper-ghost { flex: none; width: 26px; height: 26px; color: var(--ghost); opacity: .85; }
-.keeper-ghost svg { display: block; width: 100%; height: 100%; }
-.keeper-line { margin: 0; font: italic 400 12px/1.4 var(--sans); color: var(--fg2); }
+/* the Keeper: the lead cell's last line, while the replay runs, with a small ghost before it */
+.cell-keeper { margin: 0; flex: none; display: flex; gap: 8px; align-items: flex-start; font: 400 15px/21px var(--sans); letter-spacing: 0; color: var(--fg); }
+.cell-keeper svg { flex: none; display: block; width: 18px; height: 18px; margin-top: 1.5px; color: var(--ghost); }
 @media (prefers-reduced-motion: no-preference) {
-  .keeper--live .keeper-ghost { animation: bob 5s ease-in-out infinite; }
+  .cell-keeper svg { animation: bob 5s ease-in-out infinite; }
 }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 

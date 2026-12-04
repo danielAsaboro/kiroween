@@ -6,7 +6,7 @@ import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
 import { LANDING_BONE_OPACITY } from '../skeleton/src/ui/haunt.ts';
-import { ogHtml, OG_PATH, pngSize } from '../skeleton/scripts/og-image.ts';
+import { BOARD_PATH, ogHtml, OG_PATH, pngSize } from '../skeleton/scripts/og-image.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const raw = JSON.parse(
@@ -45,7 +45,9 @@ describe('landing figures', () => {
     const f = landingFigures(raw);
     const at = (id: string): string => document.getElementById(id)?.textContent ?? '';
     expect(at('v-sentence')).toBe(f.verdict.sentence);
-    expect(at('v-brier')).toBe(f.verdict.brier);
+    expect(at('v-brier')).toBe('Together they made forecasts worse than the market alone.');
+    expect(at('v-skill')).toBe('Brier skill −0.143');
+    expect(at('v-interval')).toBe('[−0.233, −0.068]');
     expect(at('f-prereg')).toBe(f.prereg);
     expect(at('l-layoffs')).toBe(
       'Second board: Layoffs, collecting (12 of 30 settled markets needed)',
@@ -53,8 +55,24 @@ describe('landing figures', () => {
     expect((document.getElementById('l-layoffs') as HTMLAnchorElement).getAttribute('href')).toBe(
       './app-two/',
     );
-    const rows = [...document.querySelectorAll('#v-rows li')].map((li) => li.textContent);
+    const rows = [...document.querySelectorAll('#v-rows li')];
     expect(rows).toHaveLength(3);
+    // Plain words first, the statistics in a quieter second line.
+    expect(rows.map((r) => r.querySelector('.plain')?.textContent)).toEqual([
+      'Fresh wallets: killed. They move before the price, but the price catches up within the hour. Adding them made forecasts worse.',
+      'Tankers: killed. Fired 61 times, right 14. A surge was more often routine than a strike.',
+      'Pentagon pizza index: still collecting. Not enough settled markets to grade it yet.',
+    ]);
+    expect(rows.map((r) => r.querySelector('.stat')?.textContent ?? null)).toEqual([
+      'ΔBrier −0.007 [−0.015, +0.001] vs the market with a base-rate shift · 34 firings, 16 right',
+      '14 hits · 47 false alarms · 84 misses',
+      null,
+    ]);
+    expect(rows.map((r) => r.querySelector('.chip')?.textContent)).toEqual([
+      'Killed',
+      'Killed',
+      'Collecting',
+    ]);
     // The haunted wallpaper and the cobweb come with the same script.
     const style = document.documentElement.style;
     expect(style.getPropertyValue('--wall-bone')).toContain('data:image/svg+xml');
@@ -80,9 +98,11 @@ describe('verdict', () => {
       ['Tankers', 'Killed', '14 hits, 47 false alarms, 84 misses'],
       ['Pentagon pizza index', 'Collecting', 'not graded yet'],
     ]);
-    expect(v.brier).toBe(
-      'Adding both to the market made forecasts worse: Brier skill −0.143 [−0.233, −0.068].',
-    );
+    expect(v.brier).toEqual({
+      plain: 'Together they made forecasts worse than the market alone.',
+      skill: 'Brier skill −0.143',
+      interval: '[−0.233, −0.068]',
+    });
   });
 
   it('changes with the data, and never over-claims', () => {
@@ -95,7 +115,42 @@ describe('verdict', () => {
     expect(v.sentence).toContain('against 7 settled markets');
     expect(v.rows[0]?.detail).toContain('hits');
     expect(v.rows[1]?.detail.startsWith('3 hits')).toBe(true);
-    expect(v.brier).toContain('did not clearly change forecasts');
+    expect(v.rows[1]?.stats.startsWith('3 hits · 47 false alarms')).toBe(true);
+    expect(v.rows[1]?.body).toContain('Fired 50 times, right 3.');
+    expect(v.brier.plain).toBe('Together they did not clearly change forecasts.');
+  });
+
+  it('says "more often routine" only when P(YES | fired) is below the base rate', () => {
+    const edited = structuredClone(raw) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    edited['tells'].tankers.pYesGivenFired = 0.5;
+    const body = landingFigures(edited).verdict.rows[1]?.body ?? '';
+    expect(body).not.toContain('routine');
+    expect(body).toBe('Fired 61 times, right 14. A surge was no reliable sign of a strike.');
+  });
+
+  it('keeps the chips readable and the interval on one line', () => {
+    const css = readFileSync(join(ROOT, 'site/landing.css'), 'utf8');
+    const chip = /\.chip \{[^}]*font:\s*\d+\s+(\d+)px/.exec(css);
+    expect(Number(chip?.[1])).toBeGreaterThanOrEqual(12);
+    expect(css).toMatch(/\.nowrap \{[^}]*white-space:\s*nowrap/);
+    expect(css).toMatch(/\.stat \{[^}]*font:\s*400 13px\/1\.45 var\(--sans\)/);
+  });
+
+  it('shows the board at the settle under the call to action, lazily loaded, linked to the board', () => {
+    const doc = new DOMParser().parseFromString(
+      readFileSync(join(ROOT, 'site/index.html'), 'utf8'),
+      'text/html',
+    );
+    const fig = doc.querySelector('figure.shot') as HTMLElement;
+    expect(fig.querySelector('a')?.getAttribute('href')).toBe('./app-one/');
+    const img = fig.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('alt')?.length).toBeGreaterThan(40);
+    expect(img.getAttribute('src')).toContain('board.png');
+    expect(fig.querySelector('figcaption')?.textContent?.trim().length).toBeGreaterThan(10);
+    const nav = doc.querySelector('nav.actions') as HTMLElement;
+    expect(nav.compareDocumentPosition(fig) & 4).toBeTruthy();
+    expect(pngSize(BOARD_PATH)).toEqual({ width: 1440, height: 900 });
   });
 
   it('puts the sentence in the title and the meta descriptions at build time, with no figure typed into the page', async () => {
@@ -163,7 +218,13 @@ describe('og image', () => {
     expect(pngSize(OG_PATH)).toEqual({ width: 1200, height: 630 });
     const f = landingFigures(raw);
     const html = ogHtml(f, false);
-    for (const s of [f.verdict.sentence, f.verdict.brier, ...f.verdict.rows.map((r) => r.detail)]) {
+    for (const s of [
+      f.verdict.sentence,
+      f.verdict.brier.plain,
+      f.verdict.brier.skill,
+      f.verdict.brier.interval,
+      ...f.verdict.rows.map((r) => r.detail),
+    ]) {
       expect(html).toContain(s);
     }
   });

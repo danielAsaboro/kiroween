@@ -29,5 +29,12 @@ export * from './grader/desk.js';
 export * from './nostr/forward.js';
 export { landingFigures } from './landing/figures.js';
 export type { LandingFigures } from './landing/figures.js';
-export { DELTA_VS, verdictOf, brierLine, killDetail, labelOf } from './landing/verdict.js';
+export {
+  DELTA_VS,
+  verdictOf,
+  brierPlain,
+  brierStat,
+  killDetail,
+  labelOf,
+} from './landing/verdict.js';
 export type { Verdict, VerdictRow } from './landing/verdict.js';

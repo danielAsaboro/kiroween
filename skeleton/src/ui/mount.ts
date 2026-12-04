@@ -271,6 +271,13 @@ export function mountBoard(o: MountOptions): BoardUI {
   }
 
   let playhead = 0;
+  // The Keeper speaks in the lead cell while the replay runs, and holds its last word at the settle.
+  let playing = false;
+  let keeperOn = false;
+  const keeperCaption = (): string | null =>
+    o.data !== undefined && (playing || (keeperOn && playhead >= SETTLED))
+      ? keeperLine({ data: o.data, playhead })
+      : null;
   const measure = makeMeasure();
   const cells = new Map<string, CellState>();
 
@@ -281,6 +288,7 @@ export function mountBoard(o: MountOptions): BoardUI {
       ? ['Tells', 'Market', 'Gap']
       : ['Reading', 'Fire line', 'State'];
     const rec = o.recordOf?.(n.id) ?? '';
+    const keeper = n.id === o.leadId ? keeperCaption() : null;
     const epi = o.epitaphOf?.(n.id) ?? null;
     const cnt = o.countsOf?.(n.id) ?? null;
     const wait = o.waitingOf?.(n.id) ?? null;
@@ -307,6 +315,7 @@ export function mountBoard(o: MountOptions): BoardUI {
         sig,
       },
       recordLine: rec,
+      ...(keeper !== null ? { keeper } : {}),
       ...(n.id === o.leadId ? { omen: true } : {}),
       ...(epi !== null ? { epitaph: epi } : {}),
       ...(cnt !== null ? { counts: cnt } : {}),
@@ -326,7 +335,8 @@ export function mountBoard(o: MountOptions): BoardUI {
         a: v.tells,
         b: v.market,
         c: v.gap,
-        rec,
+        rec: keeper ?? rec,
+        ...(keeper !== null ? { keeperLine: true } : {}),
         ...(epi !== null ? { epitaph: epi } : {}),
         ...(cnt !== null
           ? {
@@ -513,22 +523,7 @@ export function mountBoard(o: MountOptions): BoardUI {
   const web = el('div', 'cobweb');
   web.setAttribute('aria-hidden', 'true');
   web.appendChild(hauntNode('cobweb'));
-  // The Keeper: a ghost that narrates the replay once it has been played.
-  const keeper = el('div', 'keeper');
-  keeper.setAttribute('role', 'status');
-  keeper.hidden = true;
-  const keeperGhost = el('span', 'keeper-ghost');
-  keeperGhost.setAttribute('aria-hidden', 'true');
-  keeperGhost.appendChild(hauntNode('ghost'));
-  const keeperText = el('p', 'keeper-line');
-  keeper.append(keeperGhost, keeperText);
-  let keeperOn = false;
-  function paintKeeper(p: number): void {
-    const line = o.data === undefined ? null : keeperLine({ data: o.data, playhead: p });
-    keeper.hidden = !keeperOn || line === null;
-    if (line !== null && keeperText.textContent !== line) keeperText.textContent = line;
-  }
-  index.append(web, indexEl, keeper, desk.moving, desk.asserts);
+  index.append(web, indexEl, desk.moving, desk.asserts);
   margin.append(mbar, notesEl, desk.score);
   root.append(tickEl, index, top);
   if (o.banner !== undefined) {
@@ -611,7 +606,6 @@ export function mountBoard(o: MountOptions): BoardUI {
     ...(o.replayStart !== undefined ? { replayStart: o.replayStart } : {}),
     onUpdate: (p) => {
       playhead = p;
-      paintKeeper(p);
       for (const st of cells.values()) st.dirty = true;
       if (scrub !== undefined && whenEl !== undefined && o.replayStart !== undefined) {
         scrub.value = String(p);
@@ -626,12 +620,15 @@ export function mountBoard(o: MountOptions): BoardUI {
     onPainted: () => {
       if (ready) desk.update();
     },
-    onPlayState: (playing) => {
-      if (playing) keeperOn = true;
-      keeper.classList.toggle('keeper--live', playing);
-      paintKeeper(playhead);
-      playIcon?.setAttribute('d', playing ? PAUSE_PATH : PLAY_PATH);
-      playBtn?.setAttribute('aria-label', playing ? 'Pause replay' : 'Play replay');
+    onPlayState: (isPlaying) => {
+      playing = isPlaying;
+      if (isPlaying) keeperOn = true;
+      if (ready) {
+        for (const st of cells.values()) st.dirty = true;
+        ui.refresh();
+      }
+      playIcon?.setAttribute('d', isPlaying ? PAUSE_PATH : PLAY_PATH);
+      playBtn?.setAttribute('aria-label', isPlaying ? 'Pause replay' : 'Play replay');
     },
   });
   ready = true;

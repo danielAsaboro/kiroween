@@ -26,13 +26,13 @@ describe('keeperLine', () => {
     const first = hours[0];
     // Both tells are over their lines from hour 0. The line holds back until the opening has been read,
     // and the second tell speaks a few hours after the first.
-    expect(at(START_HOLD_HOURS)).toMatch(
-      /^Fresh wallets stir: \$224k\. The market (moved|didn't move)\.$/,
+    expect(at(START_HOLD_HOURS)).toBe(
+      'Fresh wallets stir: $224k from new wallets in 72 h. The market moved 2 points.',
     );
     expect(first?.fresh_wallet_usd_72h).toBe(224456);
     expect(at(START_HOLD_HOURS + STIR_GAP_HOURS - 1)).toMatch(/^Fresh wallets stir/);
-    expect(at(START_HOLD_HOURS + STIR_GAP_HOURS)).toMatch(
-      /^Tankers stir: T \d+(\.\d)?\. The market (moved|didn't move)\.$/,
+    expect(at(START_HOLD_HOURS + STIR_GAP_HOURS)).toBe(
+      "Tankers stir: 14 aircraft, well above normal. The market didn't move.",
     );
   });
 
@@ -42,7 +42,7 @@ describe('keeperLine', () => {
       Math.abs((base[i] ?? 0) - (base[Math.max(0, i - 24)] ?? 0)) >= MARKET_MOVE;
     const tankerAt = START_HOLD_HOURS + STIR_GAP_HOURS;
     const expected = moved(tankerAt) ? 'moved' : "didn't move";
-    expect(at(tankerAt)).toContain(`The market ${expected}.`);
+    expect(at(tankerAt)).toContain(`The market ${expected}`);
     // Changing a later hour changes nothing the Keeper has said so far.
     const edited = structuredClone(data);
     const later = edited.replay?.hours[tankerAt + 30];
@@ -56,10 +56,10 @@ describe('keeperLine', () => {
     expect(at(strike)).toBe('Feb 28. The strike. Which omens called it?');
   });
 
-  it('counts the graded omens at the settle and repeats the landing Brier line', () => {
+  it('counts the graded omens at the settle and says the verdict in plain words', () => {
     const line = at(SETTLED) as string;
     expect(line).toBe(
-      '2 omens graded. 2 were ghost stories. Adding both to the market made forecasts worse: Brier skill −0.143 [−0.233, −0.068].',
+      '2 omens graded. 2 were ghost stories. Together they made forecasts worse than the market alone.',
     );
   });
 

@@ -4,8 +4,8 @@
  * ever looks at hours up to the playhead, so it never gives away what is next.
  * Every number comes from board-data.json.
  */
-import { brierLine, labelOf, verdictOf } from '../landing/verdict.js';
-import { fmtT, fireLines, tankersFired } from '../grader/desk.js';
+import { brierPlain, labelOf, verdictOf } from '../landing/verdict.js';
+import { fireLines, tankersFired } from '../grader/desk.js';
 import type { BoardData, ReplayHour } from '../grader/types.js';
 import { SETTLED } from './replay.js';
 
@@ -43,38 +43,40 @@ interface Event {
   line: string;
 }
 
-/** Did the market move in the MOVE_WINDOW_HOURS up to hour `i`? Looks back only. */
-function marketMoved(hours: readonly ReplayHour[], i: number): boolean {
+/** How far the market moved, in whole points, over the MOVE_WINDOW_HOURS up to hour `i`. Looks back only. */
+function marketMove(hours: readonly ReplayHour[], i: number): number {
   const now = hours[i]?.market;
   const then = hours[Math.max(0, i - MOVE_WINDOW_HOURS)]?.market;
-  if (now === undefined || then === undefined) return false;
-  return Math.abs(now - then) >= MARKET_MOVE;
+  if (now === undefined || then === undefined) return 0;
+  return Math.abs(now - then);
 }
 
-/** The first hour a tell fired, and the line for it. */
+/** The first hour a tell fired, and the line for it in plain words. */
 function stirEvent(
   hours: readonly ReplayHour[],
   earliest: number,
   tell: string,
   fired: (h: ReplayHour) => boolean,
-  value: (h: ReplayHour) => string,
+  what: (h: ReplayHour) => string,
 ): Event | undefined {
   const first = hours.findIndex(fired);
   const h = hours[first];
   if (h === undefined) return undefined;
   const at = Math.max(first, earliest);
   const label = labelOf(tell);
-  const moved = marketMoved(hours, at) ? 'moved' : "didn't move";
-  return { at, line: `${label} ${stirs(label)}: ${value(h)}. The market ${moved}.` };
+  const move = marketMove(hours, at);
+  const market =
+    move >= MARKET_MOVE ? `moved ${Math.round(move * 100).toString()} points` : "didn't move";
+  return { at, line: `${label} ${stirs(label)}: ${what(h)}. The market ${market}.` };
 }
 
 /**
  * The caption for the playhead, or null when the data has no replay.
  *
  *  - the start:   "Feb 2026. Watch the omens."
- *  - a tell stirs: "<Tell> stirs: <its value that day>. The market moved / didn't move."
+ *  - a tell stirs: "Tankers stir: 14 aircraft, well above normal. The market didn't move."
  *  - the strike:  "Feb 28. The strike. Which omens called it?"
- *  - the settle:  "<n> omens graded. <k> were ghost stories." and the Brier skill line
+ *  - the settle:  "<n> omens graded. <k> were ghost stories." and the verdict in plain words
  */
 export function keeperLine(state: KeeperState): string | null {
   const { data, playhead } = state;
@@ -92,14 +94,17 @@ export function keeperLine(state: KeeperState): string | null {
     START_HOLD_HOURS,
     'fresh-wallets',
     (h) => h.wallet_fired,
-    (h) => usdK(h.fresh_wallet_usd_72h),
+    (h) => `${usdK(h.fresh_wallet_usd_72h)} from new wallets in 72 h`,
   );
   const tankers = stirEvent(
     hours,
     (wallets?.at ?? START_HOLD_HOURS - STIR_GAP_HOURS) + STIR_GAP_HOURS,
     'tankers',
     (h) => tankersFired(h, lines.tankers),
-    (h) => fmtT(h.tanker_T),
+    (h) =>
+      h.tankers_day === null
+        ? 'a surge, well above normal'
+        : `${h.tankers_day.toString()} aircraft, well above normal`,
   );
   for (const e of [wallets, tankers]) if (e !== undefined) events.push(e);
 
@@ -117,7 +122,7 @@ export function keeperLine(state: KeeperState): string | null {
   const head = `${v.graded.toString()} omens graded. ${v.killed.toString()} ${v.killed === 1 ? 'was a ghost story' : 'were ghost stories'}.`;
   events.push({
     at: SETTLED,
-    line: data.headline === undefined ? head : `${head} ${brierLine(data.headline, v.graded)}`,
+    line: data.headline === undefined ? head : `${head} ${brierPlain(data.headline, v.graded)}`,
   });
 
   // Events in time order; of those already reached, the latest one speaks.

@@ -77,6 +77,12 @@ const STATE_WORD: Record<TellRecord['verdict'], string> = {
 export interface VerdictRow {
   tell: string;
   label: string;
+  /** The row in plain words, first line: "Fresh wallets: killed." */
+  headline: string;
+  /** The rest of it in plain words. */
+  body: string;
+  /** The statistics, one step behind the words. */
+  stats: string;
   /** "Killed", "Collecting"... */
   state: string;
   verdict: TellRecord['verdict'];
@@ -92,8 +98,8 @@ export interface Verdict {
   /** "Two viral omens, graded against 96 settled markets. Both were ghost stories." */
   sentence: string;
   rows: VerdictRow[];
-  /** "Adding both to the market made forecasts worse: Brier skill −0.143 [−0.233, −0.068]." */
-  brier: string;
+  /** "Together they made forecasts worse than the market alone." and the skill score behind it. */
+  brier: { plain: string; skill: string; interval: string };
 }
 
 const isGraded = (t: TellRecord): boolean => t.verdict === 'killed' || t.verdict === 'graded';
@@ -105,20 +111,89 @@ function allWord(killed: number, graded: number): string {
   return graded === 2 ? 'Both' : 'All';
 }
 
-/** The Brier-skill sentence. It says "worse" or "better" only when the interval is clear of zero. */
-export function brierLine(
+/** The Brier-skill sentence in plain words. It says worse or better only when the interval is clear of zero. */
+export function brierPlain(
   headline: { value: number; ci95: readonly [number, number] },
   graded: number,
 ): string {
   const [lo, hi] = headline.ci95;
-  const what = graded === 2 ? 'both' : 'all of them';
-  const effect =
-    hi < 0
-      ? 'made forecasts worse'
-      : lo > 0
-        ? 'made forecasts better'
-        : 'did not clearly change forecasts';
-  return `Adding ${what} to the market ${effect}: Brier skill ${signed(headline.value, 3)} [${signed(lo, 3)}, ${signed(hi, 3)}].`;
+  const who = graded === 1 ? 'Adding it' : 'Together they';
+  if (hi < 0) return `${who} made forecasts worse than the market alone.`;
+  if (lo > 0) return `${who} made forecasts better than the market alone.`;
+  return `${who} did not clearly change forecasts.`;
+}
+
+/** The skill score and its interval, as two pieces so the interval never wraps in the middle. */
+export function brierStat(headline: { value: number; ci95: readonly [number, number] }): {
+  skill: string;
+  interval: string;
+} {
+  const [lo, hi] = headline.ci95;
+  return {
+    skill: `Brier skill ${signed(headline.value, 3)}`,
+    interval: `[${signed(lo, 3)}, ${signed(hi, 3)}]`,
+  };
+}
+
+/** A tell's own noun for one firing. */
+const FIRING: Readonly<Record<string, string>> = { tankers: 'surge' };
+
+/** "about 1 h (Granger…)" as "within the hour"; null when the record gives no lead time. */
+function leadWithin(text: string): string | null {
+  const m = /about\s+(\d+(?:\.\d+)?)\s*h/i.exec(text);
+  const n = m?.[1] === undefined ? NaN : Number(m[1]);
+  if (!Number.isFinite(n)) return null;
+  return n <= 1 ? 'within the hour' : `within ${n.toString()} hours`;
+}
+
+const isLead = (text: string | undefined): text is string =>
+  text !== undefined && !/^\s*no\b/i.test(text);
+
+/** The plain-words headline and body of a row, from that tell's own record. */
+function plainOf(id: string, t: TellRecord): { headline: string; body: string } {
+  const label = labelOf(id);
+  if (t.verdict !== 'killed') {
+    return {
+      headline: `${label}: ${isGraded(t) ? 'graded' : `still ${STATE_WORD[t.verdict].toLowerCase()}`}.`,
+      body: isGraded(t) ? '' : 'Not enough settled markets to grade it yet.',
+    };
+  }
+  const plural = label.endsWith('s');
+  const d = t.deltaBrier?.[0];
+  const worse = d !== undefined && d <= -WORSE_BY;
+  const parts: string[] = [];
+  if (isLead(t.leadsPrice)) {
+    const within = leadWithin(t.leadsPrice);
+    parts.push(
+      `${plural ? 'They move' : 'It moves'} before the price, but the price catches up ${within ?? 'by the next forecast'}.`,
+    );
+    parts.push(
+      worse
+        ? `Adding ${plural ? 'them' : 'it'} made forecasts worse.`
+        : `Adding ${plural ? 'them' : 'it'} did not improve forecasts.`,
+    );
+  } else if (t.hits !== undefined && t.falseAlarms !== undefined) {
+    parts.push(`Fired ${(t.hits + t.falseAlarms).toString()} times, right ${t.hits.toString()}.`);
+    const noun = FIRING[id] ?? 'firing';
+    const A = noun === 'surge' ? 'A surge' : 'A firing';
+    parts.push(
+      t.pYesGivenFired !== undefined && t.baseRate !== undefined && t.pYesGivenFired < t.baseRate
+        ? `${A} was more often routine than a strike.`
+        : `${A} was no reliable sign of a strike.`,
+    );
+  }
+  return { headline: `${label}: killed.`, body: parts.join(' ') };
+}
+
+/** The statistics line of a row: ΔBrier with its interval and the firings, or the counts. */
+function statsOf(t: TellRecord): string {
+  if (t.verdict !== 'killed') return '';
+  const d = t.deltaBrier;
+  if (d !== undefined && d[0] <= -WORSE_BY && t.hits !== undefined && t.falseAlarms !== undefined) {
+    return `ΔBrier ${signed(d[0], 3)} [${signed(d[1], 3)}, ${signed(d[2], 3)}] ${DELTA_VS} · ${(t.hits + t.falseAlarms).toString()} firings, ${t.hits.toString()} right`;
+  }
+  const counts = countsPhrase(t);
+  return counts === null ? '' : counts.replaceAll(', ', ' · ');
 }
 
 /** Read the verdict out of the parsed board data. */
@@ -135,6 +210,8 @@ export function verdictOf(data: BoardData): Verdict {
     label: labelOf(id),
     state: STATE_WORD[t.verdict],
     verdict: t.verdict,
+    ...plainOf(id, t),
+    stats: statsOf(t),
     detail:
       t.verdict === 'killed' ? (killDetail(t)?.text ?? '') : isGraded(t) ? '' : 'not graded yet',
   }));
@@ -145,6 +222,6 @@ export function verdictOf(data: BoardData): Verdict {
     markets,
     sentence: `${numberWord(graded)} viral omens, graded against ${markets.toString()} settled markets. ${allWord(killed, graded)} were ghost stories.`,
     rows,
-    brier: brierLine(data.headline, graded),
+    brier: { plain: brierPlain(data.headline, graded), ...brierStat(data.headline) },
   };
 }

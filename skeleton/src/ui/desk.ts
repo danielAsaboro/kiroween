@@ -191,7 +191,13 @@ export function createDesk(ctx: DeskContext): Desk {
   function paintTicker(): void {
     clear(ticker);
     const p = ctx.getPlayhead();
-    const kpis: Array<{ label: string; value: string; small?: string; lit?: boolean }> = [];
+    const kpis: Array<{
+      label: string;
+      value: string;
+      small?: string;
+      lit?: boolean;
+      tip?: string;
+    }> = [];
     if (graded) {
       const t = tickerNumbers(
         hours,
@@ -202,10 +208,19 @@ export function createDesk(ctx: DeskContext): Desk {
       );
       kpis.push(
         { label: 'Wallets 72 h', value: fmtUsd(t.walletsUsd), lit: t.walletsLit },
-        { label: 'Fired', value: `${t.firedHours.toString()} / ${t.hoursSoFar.toString()} h` },
-        { label: 'Connection fired', value: `${t.connectionHours.toString()} h` },
         {
-          label: 'Max gap',
+          label: 'Tell firings',
+          value: `${t.firedHours.toString()} / ${t.hoursSoFar.toString()} h`,
+          tip: `Hours so far when fresh-wallet money was over its ${lines.wallets === undefined ? 'fire' : fmtUsd(lines.wallets)} line, out of the hours replayed.`,
+        },
+        {
+          label: `Hours over ${fmtUsd(CONNECTION_LINE)}`,
+          value: `${t.connectionHours.toString()} h`,
+          tip: `Hours so far when new wallets had put ${fmtUsd(CONNECTION_LINE)} or more on YES in 72 hours.`,
+        },
+        {
+          label: 'Biggest disagreement',
+          tip: 'The widest gap so far between our forecast and the market price, in percentage points.',
           // Two decimals: +4.97 must not read as +5, the lit line.
           value: fmtSigned(t.maxGapPts, 2),
           small: when(t.maxGapHour).replace(' UTC', ''),
@@ -226,7 +241,12 @@ export function createDesk(ctx: DeskContext): Desk {
     for (const k of kpis) {
       const d = h('div');
       if (k.lit === true) d.className = 'lit';
-      d.appendChild(h('dt', undefined, k.label));
+      const dt = h('dt', undefined, k.label);
+      if (k.tip !== undefined) {
+        d.title = k.tip;
+        dt.title = k.tip;
+      }
+      d.appendChild(dt);
       const dd = h('dd', undefined, k.value);
       if (k.small !== undefined) dd.appendChild(h('small', undefined, k.small));
       d.appendChild(dd);

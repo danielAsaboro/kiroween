@@ -29,7 +29,12 @@ describe('the words the board writes about itself', () => {
       if (e !== null) texts.push(e);
     }
     const v = landingFigures(raw).verdict;
-    texts.push(v.sentence, v.brier, ...v.rows.map((r) => `${r.label} ${r.state} ${r.detail}`));
+    texts.push(
+      v.sentence,
+      v.brier.plain,
+      `${v.brier.skill} ${v.brier.interval}`,
+      ...v.rows.flatMap((r) => [`${r.label} ${r.state} ${r.detail}`, r.headline, r.body, r.stats]),
+    );
     for (let p = 0; p <= SETTLED; p += 1) {
       const line = keeperLine({ data, playhead: p });
       if (line !== null) texts.push(line);

@@ -1,4 +1,5 @@
 import { addArt, addGhost, addOmen, ghostOf } from './ghost.js';
+import { hauntNode } from '../ui/haunt.js';
 import type { CellNode, RenderOptions, Tier } from './types.js';
 
 function span(className: string, text: string): HTMLSpanElement {
@@ -37,6 +38,17 @@ function countsEl(c: NonNullable<CellNode['counts']>, name: string): HTMLElement
     row.appendChild(b);
   });
   return row;
+}
+
+function keeperEl(text: string): HTMLElement {
+  const p = document.createElement('p');
+  p.className = 'cell-keeper';
+  const ghost = hauntNode('ghost');
+  ghost.setAttribute('aria-hidden', 'true');
+  const t = document.createElement('span');
+  t.textContent = text;
+  p.append(ghost, t);
+  return p;
 }
 
 function waitingEl(text: string): HTMLElement {
@@ -207,7 +219,9 @@ export function renderCell(
   if (node.counts !== undefined && opts?.counts === true)
     hd.appendChild(countsEl(node.counts, node.name));
   if (node.epitaph !== undefined && opts?.epitaph === true) hd.appendChild(epitaphEl(node.epitaph));
-  if (node.recordLine !== '' && opts?.record !== false) {
+  if (node.keeper !== undefined && opts?.record !== false) {
+    hd.appendChild(keeperEl(node.keeper));
+  } else if (node.recordLine !== '' && opts?.record !== false) {
     const rec = document.createElement('p');
     rec.className = 'cell-record';
     rec.textContent = node.recordLine;

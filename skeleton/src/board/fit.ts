@@ -33,6 +33,8 @@ export interface FitContent {
   rec: string;
   /** A Killed tell's epitaph. Shown only when it fits in one or two lines without costing the cell its tier. */
   epitaph?: string;
+  /** `rec` is the Keeper's caption: set in the larger caption face. */
+  keeperLine?: boolean;
   /** The counts line ("16 hits · 18 false alarms · 82 misses"), shown as buttons when it fits on one line. */
   counts?: string;
   /** Six-hour change shown beside the card's primary value, and beside slots A and B. */
@@ -54,6 +56,7 @@ export const FONTS = {
   num: `600 20px${SYS}`,
   chip: `600 12.5px${SYS}`,
   epi: `italic 11px${SYS}`,
+  keeper: `15px${SYS}`,
   cnt: `500 11.5px${SYS}`,
 } as const;
 
@@ -62,6 +65,13 @@ export const EPITAPH_LINE = 14;
 /** Height of the row of counts buttons. */
 export const COUNTS_LINE = 22;
 export const EPITAPH_MAX_LINES = 2;
+
+/** The record line's font, line height and the width its icon takes: the Keeper's caption is larger. */
+function recFace(c: FitContent): { font: string; line: number; icon: number } {
+  return c.keeperLine === true
+    ? { font: FONTS.keeper, line: 21, icon: 26 }
+    : { font: FONTS.rec, line: 18, icon: 0 };
+}
 
 /** Greedy word wrap. Returns 99 when a single word is wider than `width`. */
 export function wrapLines(text: string, font: string, width: number, measure: Measure): number {
@@ -123,11 +133,12 @@ export function fitsTier(
   }
   const iw = sw - 48;
   const n = wrapLines(c.headline, f.font, iw, measure);
-  const rl = c.rec === '' || !withRecord ? 0 : wrapLines(c.rec, FONTS.rec, iw, measure);
+  const rf = recFace(c);
+  const rl = c.rec === '' || !withRecord ? 0 : wrapLines(c.rec, rf.font, iw - rf.icon, measure);
   return (
     n <= 2 &&
     rl < 99 &&
-    hh >= 146 + n * f.line + rl * 18 &&
+    hh >= 146 + n * f.line + rl * rf.line &&
     measure(c.a, FONTS.num) +
       measure(c.b, FONTS.num) +
       measure(c.c, FONTS.num) +
@@ -160,8 +171,9 @@ export function epitaphFits(
   const f =
     tier === 'full' ? (c.serif ? FONTS.fullQ : FONTS.fullNm) : c.serif ? FONTS.cardQ : FONTS.cardNm;
   const n = wrapLines(c.headline, f.font, iw, measure);
-  const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, FONTS.rec, iw, measure) : 0;
-  const need = (tier === 'full' ? 146 : 70) + n * f.line + rl * 18;
+  const rf = recFace(c);
+  const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, rf.font, iw - rf.icon, measure) : 0;
+  const need = (tier === 'full' ? 146 : 70) + n * f.line + rl * rf.line;
   return hh >= need + above + lines * EPITAPH_LINE + 8;
 }
 
@@ -170,8 +182,9 @@ function baseNeed(tier: Tier, c: FitContent, iw: number, measure: Measure): numb
   const f =
     tier === 'full' ? (c.serif ? FONTS.fullQ : FONTS.fullNm) : c.serif ? FONTS.cardQ : FONTS.cardNm;
   const n = wrapLines(c.headline, f.font, iw, measure);
-  const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, FONTS.rec, iw, measure) : 0;
-  return (tier === 'full' ? 146 : 70) + n * f.line + rl * 18;
+  const rf = recFace(c);
+  const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, rf.font, iw - rf.icon, measure) : 0;
+  return (tier === 'full' ? 146 : 70) + n * f.line + rl * rf.line;
 }
 
 /**
