@@ -6,12 +6,49 @@ import { layoutTree } from '@kiroween/skeleton';
 import { buildAppOneTree } from './seed.js';
 import { CALL_KEY, callVerdict, parseBoardData } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
-import { mountAppOne } from './main.js';
+import { mountAppOne as mountWithFeed } from './main.js';
 
 const island = (): string => document.querySelector('.island')?.textContent ?? '';
 
 /** A fixed clock for the Forward tab. */
 const NOW = (): number => Date.parse('2026-12-02T06:00:00Z');
+
+/** What the Forward tab shows in tests: two fixed heads and no sockets, ever. */
+const STUB_HEADS = [
+  {
+    id: 'e2',
+    head: 'ab'.repeat(32),
+    createdAt: Date.parse('2026-12-02T05:00:00Z') / 1000,
+    relays: ['a', 'b'],
+  },
+  {
+    id: 'e1',
+    head: 'cd'.repeat(32),
+    createdAt: Date.parse('2026-12-02T04:00:00Z') / 1000,
+    relays: ['a'],
+  },
+];
+function quietFeed(): ForwardSource {
+  const state: ForwardState = {
+    heads: STUB_HEADS,
+    relays: {
+      'wss://relay.damus.io': 'open',
+      'wss://nos.lol': 'open',
+      'wss://relay.primal.net': 'open',
+    },
+    answered: true,
+    unreachable: false,
+  };
+  return { start() {}, stop() {}, state: () => state, subscribe: () => () => undefined };
+}
+
+/** Mount the board with a feed that never touches the network unless the test gives its own. */
+const mountAppOne = (
+  root: HTMLElement,
+  forward: ForwardSource = quietFeed(),
+  now: () => number = NOW,
+  initialPlayhead?: number,
+): ReturnType<typeof mountWithFeed> => mountWithFeed(root, forward, now, initialPlayhead);
 
 describe('app-one smoke', () => {
   beforeEach(() => {
@@ -90,6 +127,22 @@ describe('app-one smoke', () => {
     expect(document.querySelector('.card--killed .card-art')?.getAttribute('data-art')).toBe(
       'tombstone',
     );
+  });
+
+  describe('the Forward tab with a stubbed feed', () => {
+    it('lists the stub heads, newest first, and opens no socket', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      (
+        [...document.querySelectorAll<HTMLButtonElement>('.chart .seg button')].find(
+          (b) => b.textContent === 'Forward',
+        ) as HTMLButtonElement
+      ).click();
+      const rows = [...document.querySelectorAll('.pane.fwd tbody tr')];
+      expect(rows).toHaveLength(2);
+      expect(rows[0]?.textContent).toContain('abababab');
+      expect(rows[1]?.textContent).toContain('cdcdcdcd');
+      expect(rows[0]?.textContent).toContain('2 of 3');
+    });
   });
 
   describe('the same words everywhere', () => {

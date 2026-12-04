@@ -35,7 +35,7 @@ Everything under [`.kiro/`](.kiro/).
   - `grader-tests-on-save`: on saving anything under `skeleton/src/grader/` or a `tell-*` spec, runs `pnpm test`.
   - `no-advice`: before any file write, blocks text that uses the four advice words from the honesty rules as advice.
 - **MCP server** ([`skeleton/mcp/`](skeleton/mcp/), registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): one tool, `what_is_lining_up`, returns for each question the gap between the fused tells and the market, the lead source, and every tell's verdict and n.
-- **Tests:** 478 tests in 29 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
+- **Tests:** 482 tests in 30 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
 - **Use Omens in your own Kiro:** the folder [`power/omens/`](power/omens/) is a Kiro Power (Agent Plugins format).
   1. Clone this repo, run `pnpm install`, and set `OMENS_REPO` to the clone's path.
   2. In Kiro: Powers panel, Add Custom Power, Import power from a repository URL, and enter `https://github.com/danielasaboro/kiroween/tree/main/power/omens`.
