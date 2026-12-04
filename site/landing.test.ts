@@ -5,10 +5,14 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
+import { landingLink } from '../skeleton/src/month/lines.ts';
+import { parseMonth } from '../skeleton/src/month/parse.ts';
+import { appBase } from './base.ts';
 import { LANDING_BONE_OPACITY } from '../skeleton/src/ui/haunt.ts';
 import { BOARD_PATH, ogHtml, OG_PATH, pngSize } from '../skeleton/scripts/og-image.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
+const monthRaw: unknown = JSON.parse(readFileSync(join(ROOT, 'fixtures/omens/month.json'), 'utf8'));
 const raw = JSON.parse(
   readFileSync(join(ROOT, 'fixtures/omens/board-data.json'), 'utf8'),
 ) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -197,10 +201,25 @@ describe('verdict', () => {
         expect(built.replace(/\s+/g, ' ')).toContain(`${key} content="${sentence}"`);
       }
       expect(built).not.toContain('{{verdict}}');
+      expect(built).not.toContain('{{month}}');
+      // The third board's link names its stories from the data.
+      expect(built).toContain(
+        `id="l-month" href="./app-three/">${landingLink(parseMonth(monthRaw)).replace("'", "'")}</a>`,
+      );
+      expect(landingLink(parseMonth(monthRaw))).toBe(
+        "This month: Nvidia's CEO, the FAA outage, RSA-2048",
+      );
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
   }, 60_000);
+});
+
+describe('the third board', () => {
+  it('has its own base path, so the Pages build puts it beside the other two', () => {
+    expect(appBase('app-three', 'build')).toMatch(/\/app-three\/$/);
+    expect(appBase('app-three', 'serve')).toBe('/');
+  });
 });
 
 describe('scenery', () => {
@@ -265,7 +284,7 @@ describe('og image', () => {
       const html = readFileSync(join(out, 'index.html'), 'utf8');
       expect(html).toContain('og:image');
       expect(html).toContain('twitter:card');
-      for (const app of ['app-one', 'app-two']) {
+      for (const app of ['app-one', 'app-two', 'app-three']) {
         const page = readFileSync(join(ROOT, 'apps', app, 'index.html'), 'utf8');
         expect(page).toContain(
           'og:image" content="https://danielasaboro.github.io/kiroween/og.png"',

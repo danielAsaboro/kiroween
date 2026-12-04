@@ -245,8 +245,9 @@ h1 {
 .actions {
   margin-top: 32px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 28px;
+  gap: 14px 28px;
 }
 .primary {
   display: inline-block;

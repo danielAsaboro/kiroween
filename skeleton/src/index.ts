@@ -39,3 +39,23 @@ export {
 } from './landing/verdict.js';
 export type { Verdict, VerdictRow } from './landing/verdict.js';
 export { leadStory, leadsPriceText, leadHours, hasLead } from './evidence/lead.js';
+export { parseMonth } from './month/parse.js';
+export { mountMonth } from './month/ui.js';
+export type { MonthBoard } from './month/ui.js';
+export type { MonthData, MonthStory, MonthMarket } from './month/types.js';
+export {
+  GRADING_FLOOR,
+  LEAN_SHARE,
+  beforeNewsLine,
+  coverageLines,
+  landingLink,
+  leanOf,
+  marketVerdict,
+  movedFirstLine,
+  shortTitle,
+  storyRecord,
+  storySpan,
+  verdictAt,
+} from './month/lines.js';
+export { monthKeeperLine } from './month/keeper.js';
+export { monthAsserts } from './month/asserts.js';

@@ -1,0 +1,83 @@
+/** The shape of fixtures/omens/month.json. */
+
+export interface MonthRules {
+  /** A fill counts at this many dollars or more. */
+  fillMinUsd: number;
+  /** A wallet is fresh when its first Polymarket activity was within this many days before the fill. */
+  freshDays: number;
+  /** The window before the news, in hours. */
+  windowHours: number;
+  /** In words: how the anchor time is chosen. */
+  anchor: string;
+}
+
+export interface NewsSource {
+  domain: string;
+  title: string;
+  url: string;
+}
+
+export interface NewsItem {
+  id: string;
+  label: string;
+  /** GDELT's first-seen time. Null when GDELT has none. */
+  firstSeen: string | null;
+  source: NewsSource | null;
+}
+
+export interface Anchor {
+  at: string;
+  /** What set the anchor: GDELT's first-seen time, or the price jumping first. */
+  kind: 'gdelt' | 'price';
+  gdeltAt: string | null;
+  /** The move that counts as a jump, as a fraction (0.3 is 30 points). */
+  moveRule: number;
+}
+
+export interface BeforeNews {
+  freshYes72h: number;
+  freshNo72h: number;
+  pAt72hBefore: number | null;
+  pAt1hBefore: number | null;
+  pAt24hAfter: number | null;
+  marketOpenHoursBefore: number;
+}
+
+export interface HourRow {
+  t: string;
+  p: number | null;
+  freshYes: number;
+  freshNo: number;
+}
+
+export interface MonthMarket {
+  id: string;
+  slug: string;
+  question: string;
+  /** The news item this market is measured against. */
+  news: string | null;
+  opened: string;
+  status: 'settled' | 'open';
+  outcome: 'YES' | 'NO' | null;
+  settledAt: string | null;
+  volumeUsd: number;
+  fills: number;
+  url: string;
+  anchor: Anchor | null;
+  beforeNews: BeforeNews | null;
+  hourly: HourRow[];
+}
+
+export interface MonthStory {
+  id: string;
+  title: string;
+  news: NewsItem[];
+  markets: MonthMarket[];
+}
+
+export interface MonthData {
+  generated: string;
+  rules: MonthRules;
+  stories: MonthStory[];
+  coverage: { missing: string[]; why: string };
+}

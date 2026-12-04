@@ -1,0 +1,785 @@
+/**
+ * The month board: one story per page, picked in the left rail. Built on the
+ * shared shell (tokens, rail, replay bar, asserts panel, Keeper, shapes). The
+ * Iran-specific desk does not fit a story page and is not used. DOM is built
+ * with createElement and textContent only; nothing here touches the network.
+ */
+import { hauntNode } from '../ui/haunt.js';
+import { COLORS, LOOK } from '../ui/look.js';
+import { SHELL_CSS } from '../ui/shell-css.js';
+import { SETTLED, tickInterval } from '../ui/replay.js';
+import type { ReplaySpeed } from '../ui/replay.js';
+import { segmented } from '../ui/seg.js';
+import { MONTH_CSS } from './css.js';
+import { monthAsserts } from './asserts.js';
+import type { MonthShown } from './asserts.js';
+import { monthKeeperLine } from './keeper.js';
+import {
+  beforeNewsLine,
+  clock,
+  coverageLines,
+  dayLabel,
+  fmtUsd,
+  movedFirstLine,
+  ms,
+  seenAt,
+  settledBy,
+  shortTitle,
+  storyRecord,
+  storySpan,
+  verdictAt,
+} from './lines.js';
+import type { MonthData, MonthStory } from './types.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SPEEDS: ReplaySpeed[] = [1, 5, 20];
+const PLAY_PATH = 'M3 1.5v9l7-4.5z';
+const PAUSE_PATH = 'M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z';
+
+/** A 12 px icon from one path. */
+function icon(path: string): { svg: SVGSVGElement; path: SVGPathElement } {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '12');
+  svg.setAttribute('height', '12');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(SVG_NS, 'path');
+  p.setAttribute('d', path);
+  p.setAttribute('fill', 'currentColor');
+  svg.appendChild(p);
+  return { svg, path: p };
+}
+
+type El<K extends keyof HTMLElementTagNameMap> = HTMLElementTagNameMap[K];
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): El<K> {
+  const e = document.createElement(tag);
+  if (className !== undefined) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function svgEl(name: string, attrs: Record<string, string> = {}, text?: string): SVGElement {
+  const e = document.createElementNS(SVG_NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const utc = (t: number): string => `${dayLabel(t)}, ${clock(t)} UTC`;
+/** "$8.4M" for big sums, the shared dollar format below that. */
+const bigUsd = (x: number): string =>
+  x >= 1_000_000 ? `$${(x / 1_000_000).toFixed(1)}M` : fmtUsd(x);
+
+export interface MonthBoard {
+  /** Show a story by id. */
+  select(id: string): void;
+  /** Put the replay at position 0 to 200 (200 is the end of the story). */
+  setPlayhead(p: number): void;
+  playhead(): number;
+  play(): void;
+  pause(): void;
+  isPlaying(): boolean;
+  /** The id of the story on the page. */
+  story(): string;
+}
+
+function injectStyles(root: HTMLElement): void {
+  // The shared tokens and shell, then this page's own rules.
+  if (root.ownerDocument.getElementById('omens-styles') !== null) return;
+  const style = el('style');
+  style.id = 'omens-styles';
+  style.textContent = `${LOOK}\n${SHELL_CSS}\n${MONTH_CSS}`;
+  root.ownerDocument.head.appendChild(style);
+}
+
+export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
+  injectStyles(root);
+  while (root.firstChild) root.removeChild(root.firstChild);
+  root.classList.add('omens-app', 'omens-app--month');
+
+  let story =
+    data.stories.find((s) => `#story=${s.id}` === location.hash) ?? (data.stories[0] as MonthStory);
+  let p = SETTLED;
+  let timer = 0;
+  let speed: ReplaySpeed = 1;
+  let keeperOn = false;
+  let openNews: string | null = null;
+
+  const span = (): { start: number; end: number } => storySpan(story);
+  const timeAt = (pos: number): number => {
+    const s = span();
+    return s.start + (pos / SETTLED) * (s.end - s.start);
+  };
+  const now = (): number => (p >= SETTLED ? Infinity : timeAt(p));
+  /** The last moment on the page: the end of the story for the end of time. */
+  const nowShown = (): number => (p >= SETTLED ? span().end : timeAt(p));
+
+  // ── Top bar ──────────────────────────────────────────────────────────────
+  const tick = el('header', 'tick');
+  const brand = el('div', 'brand');
+  const logo = document.createElementNS(SVG_NS, 'svg');
+  logo.setAttribute('width', '20');
+  logo.setAttribute('height', '20');
+  logo.setAttribute('viewBox', '0 0 20 20');
+  logo.setAttribute('aria-hidden', 'true');
+  logo.appendChild(
+    svgEl('circle', {
+      cx: '10',
+      cy: '10',
+      r: '8.25',
+      fill: 'none',
+      stroke: COLORS.pumpkin,
+      'stroke-width': '1.5',
+    }),
+  );
+  logo.appendChild(svgEl('circle', { cx: '10', cy: '10', r: '3.5', fill: COLORS.pumpkin }));
+  brand.append(logo, el('span', undefined, 'Omens · This month'));
+  const kpis = el('dl', 'kpis');
+  tick.append(brand, kpis);
+
+  // ── Left rail ────────────────────────────────────────────────────────────
+  const index = el('aside', 'index');
+  index.setAttribute('aria-label', 'Stories');
+  const web = el('div', 'cobweb');
+  web.setAttribute('aria-hidden', 'true');
+  web.appendChild(hauntNode('cobweb'));
+  const tree = el('nav', 'tree');
+  tree.setAttribute('aria-label', 'Stories this month');
+  const storyButtons = new Map<string, HTMLButtonElement>();
+  data.stories.forEach((s, i) => {
+    const b = el('button');
+    b.type = 'button';
+    const settled = s.markets.filter((m) => settledBy(m, Infinity)).length;
+    b.append(
+      el('span', 'lbl', shortTitle(s.title, i === 0)),
+      el('span', 'g', `${settled.toString()} of ${s.markets.length.toString()} settled`),
+    );
+    b.addEventListener('click', () => select(s.id));
+    tree.appendChild(b);
+    storyButtons.set(s.id, b);
+  });
+  const coverage = coverageLines(data);
+  const cov = el('div', 'month-coverage');
+  if (coverage !== null)
+    cov.append(
+      el('p', 'month-cov-missing', coverage.missing),
+      el('p', 'month-cov-why', coverage.why),
+    );
+  const asserts = el('section', 'asserts');
+  asserts.setAttribute('aria-label', 'Asserts');
+  const asHead = el('div', 'ph');
+  const aok = el('span', 'rd');
+  asHead.append(el('h2', undefined, 'Asserts'), aok);
+  const al = el('ul', 'al');
+  asserts.append(asHead, al);
+  index.append(web, tree, cov, asserts);
+
+  // ── Story page ───────────────────────────────────────────────────────────
+  const main = el('main', 'board month-board');
+  const page = el('article', 'month-story');
+  main.appendChild(page);
+
+  // ── Replay bar ───────────────────────────────────────────────────────────
+  const bar = el('div', 'scrub');
+  const playBtn = el('button', 'play');
+  playBtn.type = 'button';
+  playBtn.setAttribute('aria-label', 'Play replay');
+  const playIcon = icon(PLAY_PATH);
+  playBtn.appendChild(playIcon.svg);
+  const stepBtn = el('button', 'ib');
+  stepBtn.type = 'button';
+  stepBtn.setAttribute('aria-label', 'Step forward');
+  stepBtn.appendChild(icon('M2 1.5v9l6-4.5zM9 1.5h1.5v9H9z').svg);
+  const track = el('div', 'track');
+  const ticks = el('div', 'ticks');
+  const scrub = el('input');
+  scrub.type = 'range';
+  scrub.min = '0';
+  scrub.max = String(SETTLED);
+  scrub.step = '1';
+  scrub.value = String(SETTLED);
+  scrub.setAttribute('aria-label', 'Replay time');
+  track.append(ticks, scrub);
+  const whenEl = el('span', 'when');
+  const speedSeg = segmented<ReplaySpeed>(
+    'Replay speed',
+    SPEEDS.map((s) => [`${s.toString()}×`, s] as [string, ReplaySpeed]),
+    1,
+    (s) => {
+      speed = s;
+      if (timer !== 0) {
+        stop();
+        play();
+      }
+    },
+  );
+  bar.append(playBtn, stepBtn, track, whenEl, speedSeg.el);
+
+  const foot = el('footer', 'foot');
+  const r = data.rules;
+  foot.append(
+    el(
+      'span',
+      undefined,
+      `A fill counts at ${fmtUsd(r.fillMinUsd)} or more · a wallet is fresh when its first Polymarket activity was within ${r.freshDays.toString()} days before the fill · ${r.windowHours.toString()} h before the news`,
+    ),
+    el('span', 'sp'),
+    el('span', undefined, 'Signals, not advice'),
+  );
+
+  root.append(tick, index, main, bar, foot);
+
+  // ── Replay ───────────────────────────────────────────────────────────────
+  function stop(): void {
+    window.clearInterval(timer);
+    const was = timer !== 0;
+    timer = 0;
+    if (was) paintBar();
+  }
+  function play(): void {
+    if (timer !== 0) {
+      stop();
+      return;
+    }
+    if (p >= SETTLED) p = 0;
+    keeperOn = true;
+    timer = window.setInterval(() => {
+      if (p >= SETTLED) {
+        stop();
+        paint();
+        return;
+      }
+      p += 1;
+      paint();
+    }, tickInterval(speed));
+    paint();
+  }
+  playBtn.addEventListener('click', play);
+  stepBtn.addEventListener('click', () => {
+    stop();
+    p = Math.min(SETTLED, p + 1);
+    paint();
+  });
+  scrub.addEventListener('input', () => {
+    stop();
+    p = Number(scrub.value);
+    paint();
+  });
+
+  function paintBar(): void {
+    scrub.value = String(p);
+    scrub.style.setProperty('--pct', `${((p / SETTLED) * 100).toString()}%`);
+    whenEl.textContent = utc(nowShown());
+    playBtn.setAttribute('aria-label', timer !== 0 ? 'Pause replay' : 'Play replay');
+    playBtn.dataset['playing'] = timer !== 0 ? 'true' : 'false';
+    playIcon.path.setAttribute('d', timer !== 0 ? PAUSE_PATH : PLAY_PATH);
+    // News ticks, at each first-seen time.
+    ticks.textContent = '';
+    const s = span();
+    for (const n of story.news) {
+      if (n.firstSeen === null) continue;
+      const i = el('i');
+      i.style.left = `${(((ms(n.firstSeen) - s.start) / (s.end - s.start)) * 100).toString()}%`;
+      ticks.appendChild(i);
+    }
+  }
+
+  // ── Chart ────────────────────────────────────────────────────────────────
+  const W = 900;
+  const H = 400;
+  const L = 46;
+  const R = 880;
+  const PRICE_TOP = 40;
+  const PRICE_BOT = 230;
+  const BAR_MID = 322;
+  const BAR_HALF = 52;
+
+  function chart(t: number): { svg: SVGSVGElement; shown: string[] } {
+    const s = span();
+    const x = (tm: number): number => L + ((tm - s.start) / (s.end - s.start)) * (R - L);
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W.toString()} ${H.toString()}`);
+    svg.setAttribute('class', 'month-chart');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute(
+      'aria-label',
+      `${story.title}. Hourly price of each market, with new-wallet money on YES above the axis and on NO below. News is marked where it was first seen.`,
+    );
+    // Price axis.
+    const maxP = Math.max(
+      0.1,
+      Math.ceil(Math.max(0, ...story.markets.flatMap((m) => m.hourly.map((h) => h.p ?? 0))) * 20) /
+        20,
+    );
+    const y = (pr: number): number => PRICE_BOT - (pr / maxP) * (PRICE_BOT - PRICE_TOP);
+    for (const frac of [0, 0.5, 1]) {
+      const v = maxP * frac;
+      svg.appendChild(
+        svgEl('line', {
+          x1: L.toString(),
+          x2: R.toString(),
+          y1: y(v).toFixed(1),
+          y2: y(v).toFixed(1),
+          class: 'month-grid',
+        }),
+      );
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: (L - 6).toString(),
+            y: (y(v) + 3).toFixed(1),
+            class: 'month-axis',
+            'text-anchor': 'end',
+          },
+          `${Math.round(v * 100).toString()}%`,
+        ),
+      );
+    }
+    // Prices, up to the playhead only.
+    story.markets.forEach((m, i) => {
+      let seg: string[] = [];
+      const flush = (): void => {
+        if (seg.length > 1)
+          svg.appendChild(
+            svgEl('polyline', {
+              points: seg.join(' '),
+              class: `month-line month-line--${(i % 5).toString()}`,
+              fill: 'none',
+              'data-market': m.id,
+            }),
+          );
+        else if (seg.length === 1) {
+          const [cx, cy] = (seg[0] as string).split(',');
+          svg.appendChild(
+            svgEl('circle', {
+              cx: cx ?? '0',
+              cy: cy ?? '0',
+              r: '1.6',
+              class: `month-dot month-dot--${(i % 5).toString()}`,
+            }),
+          );
+        }
+        seg = [];
+      };
+      for (const h of m.hourly) {
+        const tm = ms(h.t);
+        if (tm > t) break;
+        if (h.p === null) flush();
+        else seg.push(`${x(tm).toFixed(1)},${y(h.p).toFixed(1)}`);
+      }
+      flush();
+    });
+    // New-wallet money by hour, all of the story's markets: YES above the axis, NO below.
+    const byHour = new Map<number, { yes: number; no: number }>();
+    for (const m of story.markets) {
+      for (const h of m.hourly) {
+        const tm = ms(h.t);
+        if (tm > t) continue;
+        const cur = byHour.get(tm) ?? { yes: 0, no: 0 };
+        cur.yes += h.freshYes;
+        cur.no += h.freshNo;
+        byHour.set(tm, cur);
+      }
+    }
+    const maxBar = Math.max(1, ...[...byHour.values()].flatMap((v) => [v.yes, v.no]));
+    svg.appendChild(
+      svgEl('line', {
+        x1: L.toString(),
+        x2: R.toString(),
+        y1: BAR_MID.toString(),
+        y2: BAR_MID.toString(),
+        class: 'month-axisline',
+      }),
+    );
+    const barW = Math.max(1.2, ((R - L) / Math.max(1, (s.end - s.start) / 3_600_000)) * 0.9);
+    for (const [tm, v] of byHour) {
+      for (const [side, amount] of [
+        ['yes', v.yes],
+        ['no', v.no],
+      ] as const) {
+        if (amount <= 0) continue;
+        // The scale is a square root, so a few small bets show beside one big one.
+        const h = Math.max(1.5, Math.sqrt(amount / maxBar) * BAR_HALF);
+        const rect = svgEl('rect', {
+          x: (x(tm) - barW / 2).toFixed(1),
+          width: barW.toFixed(1),
+          y: (side === 'yes' ? BAR_MID - h : BAR_MID).toFixed(1),
+          height: h.toFixed(1),
+          class: `month-bar month-bar--${side}`,
+        });
+        rect.appendChild(
+          svgEl(
+            'title',
+            {},
+            `${utc(tm)}: ${fmtUsd(amount)} of new-wallet money on ${side.toUpperCase()}`,
+          ),
+        );
+        svg.appendChild(rect);
+      }
+    }
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (L - 6).toString(),
+          y: (BAR_MID - BAR_HALF + 4).toString(),
+          class: 'month-axis',
+          'text-anchor': 'end',
+        },
+        'YES',
+      ),
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (L - 6).toString(),
+          y: (BAR_MID + BAR_HALF).toString(),
+          class: 'month-axis',
+          'text-anchor': 'end',
+        },
+        'NO',
+      ),
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: L.toString(), y: (H - 6).toString(), class: 'month-axis' },
+        dayLabel(s.start),
+      ),
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        { x: R.toString(), y: (H - 6).toString(), class: 'month-axis', 'text-anchor': 'end' },
+        dayLabel(s.end),
+      ),
+    );
+    // A price that jumped before the press.
+    for (const m of story.markets) {
+      const a = m.anchor;
+      if (a?.kind !== 'price' || ms(a.at) > t) continue;
+      const ax = x(ms(a.at));
+      const g = svgEl('g', { class: 'month-anchor', 'data-market': m.id });
+      g.appendChild(
+        svgEl('line', {
+          x1: ax.toFixed(1),
+          x2: ax.toFixed(1),
+          y1: PRICE_TOP.toString(),
+          y2: (BAR_MID + BAR_HALF).toString(),
+        }),
+      );
+      g.appendChild(
+        svgEl('text', { x: (ax + 4).toFixed(1), y: (PRICE_BOT - 6).toString() }, 'price jumped'),
+      );
+      g.appendChild(
+        svgEl(
+          'title',
+          {},
+          `${m.question}: the price jumped ${Math.round(a.moveRule * 100).toString()} points at ${utc(ms(a.at))}`,
+        ),
+      );
+      svg.appendChild(g);
+    }
+    // News, only from the moment it is first seen.
+    const shown: string[] = [];
+    const placed: number[] = [];
+    for (const n of story.news) {
+      if (n.firstSeen === null || ms(n.firstSeen) > t) continue;
+      const nx = x(ms(n.firstSeen));
+      const row = placed.filter((px) => Math.abs(px - nx) < 140).length;
+      placed.push(nx);
+      const g = svgEl('g', {
+        class: `month-news${openNews === n.id ? ' month-news--open' : ''}`,
+        tabindex: '0',
+        role: 'button',
+        'aria-label': `News: ${n.label}, first seen ${utc(ms(n.firstSeen))}. Show the source.`,
+        'data-news': n.id,
+      });
+      g.appendChild(
+        svgEl('line', {
+          x1: nx.toFixed(1),
+          x2: nx.toFixed(1),
+          y1: '22',
+          y2: (BAR_MID + BAR_HALF).toString(),
+        }),
+      );
+      const flip = nx > R - 190;
+      g.appendChild(
+        svgEl(
+          'text',
+          {
+            x: (flip ? nx - 5 : nx + 5).toFixed(1),
+            y: (14 + row * 13).toString(),
+            'text-anchor': flip ? 'end' : 'start',
+          },
+          n.label,
+        ),
+      );
+      g.appendChild(
+        svgEl('rect', {
+          x: (nx - 6).toFixed(1),
+          y: '4',
+          width: '12',
+          height: (BAR_MID + BAR_HALF).toString(),
+          class: 'month-hit',
+        }),
+      );
+      const open = (): void => {
+        openNews = openNews === n.id ? null : n.id;
+        paint();
+        page.querySelector<HTMLElement>(`[data-news="${CSS.escape(n.id)}"]`)?.focus();
+      };
+      g.addEventListener('click', open);
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      });
+      svg.appendChild(g);
+      shown.push(`${story.id}:${n.id}`);
+    }
+    // The playhead.
+    if (t !== Infinity && t < s.end) {
+      svg.appendChild(
+        svgEl('line', {
+          x1: x(t).toFixed(1),
+          x2: x(t).toFixed(1),
+          y1: PRICE_TOP.toString(),
+          y2: (BAR_MID + BAR_HALF).toString(),
+          class: 'month-playhead',
+        }),
+      );
+    }
+    return { svg, shown };
+  }
+
+  // ── The page for one story ───────────────────────────────────────────────
+  function paintStory(): MonthShown {
+    const t = now();
+    page.textContent = '';
+    const texts: string[] = [];
+    const say = (e: HTMLElement, text: string): HTMLElement => {
+      e.textContent = text;
+      texts.push(text);
+      return e;
+    };
+    page.appendChild(say(el('h2', 'month-title'), story.title));
+
+    const { svg, shown } = chart(t);
+    const fig = el('figure', 'month-figure');
+    // The key: which line is which market, and what the bars are.
+    const legend = el('div', 'month-legend');
+    story.markets.forEach((m, i) => {
+      const item = el('span', `month-key month-key--${(i % 5).toString()}`);
+      item.textContent = m.question;
+      legend.appendChild(item);
+    });
+    legend.append(
+      say(el('span', 'month-key month-key--yes'), 'New-wallet money on YES (above the axis)'),
+      say(el('span', 'month-key month-key--no'), 'on NO (below)'),
+    );
+    fig.append(legend, svg);
+    page.appendChild(fig);
+
+    // The source of a news item, when its mark is pressed.
+    const open = story.news.find(
+      (n) => n.id === openNews && n.firstSeen !== null && ms(n.firstSeen) <= t,
+    );
+    if (open?.source != null) {
+      const card = el('div', 'month-source');
+      card.setAttribute('role', 'region');
+      card.setAttribute('aria-label', `Source for ${open.label}`);
+      const head = el('p', 'month-source-head');
+      head.append(
+        el('b', undefined, open.label),
+        ` · first seen ${utc(ms(open.firstSeen as string))}`,
+      );
+      texts.push(`${open.label} first seen`);
+      const title = el('p', 'month-source-title', open.source.title);
+      const a = el('a', undefined, `Open the source: ${open.source.domain}`);
+      a.href = open.source.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const close = el('button', 'month-source-close', 'Close');
+      close.type = 'button';
+      close.addEventListener('click', () => {
+        openNews = null;
+        paint();
+      });
+      card.append(head, title, a, close);
+      texts.push(open.source.title, open.source.domain);
+      page.appendChild(card);
+    }
+
+    // News with no first-seen time is never drawn; the page says only that.
+    if (story.news.some((n) => n.firstSeen === null)) {
+      page.appendChild(
+        say(
+          el('p', 'month-note'),
+          "GDELT has no first-seen time for this story's news, so the chart can't mark it.",
+        ),
+      );
+    }
+
+    // Markets that moved before the press, once GDELT has seen the news.
+    for (const m of story.markets) {
+      const line = movedFirstLine(m);
+      if (line !== null && m.anchor?.gdeltAt != null && ms(m.anchor.gdeltAt) <= t) {
+        const p1 = el('p', 'month-finding');
+        p1.append(el('b', undefined, `${m.question} `), line);
+        texts.push(m.question, line);
+        page.appendChild(p1);
+      }
+    }
+
+    // Each market: what new wallets did before the news, and how it settled.
+    const settledShown: string[] = [];
+    const list = el('div', 'month-markets');
+    story.markets.forEach((m, i) => {
+      const card = el('section', 'month-market');
+      card.dataset['market'] = m.id;
+      const q = el('h3');
+      const key = el('span', `month-swatch month-swatch--${(i % 5).toString()}`);
+      key.setAttribute('aria-hidden', 'true');
+      const link = el('a', undefined, m.question);
+      link.href = m.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      q.append(key, link);
+      texts.push(m.question);
+      const meta = `Opened ${dayLabel(ms(m.opened))} · ${bigUsd(m.volumeUsd)} traded · ${m.fills.toLocaleString('en-US')} fills`;
+      card.append(q, say(el('p', 'month-meta'), meta));
+      const seen = seenAt(story, m);
+      if (seen === null || seen <= t)
+        card.appendChild(say(el('p', 'month-before'), beforeNewsLine(m, story)));
+      const verdict = verdictAt(m, story, t);
+      card.appendChild(say(el('p', 'month-verdict'), verdict));
+      if (verdict.includes('It settled')) settledShown.push(m.id);
+      list.appendChild(card);
+    });
+    page.appendChild(list);
+
+    // The record: the Keeper while it plays, the record otherwise.
+    const rec = storyRecord(story, t);
+    const record = el('div', 'month-record');
+    const state = el('span', 'pill month-state', rec.state);
+    const candle = hauntNode('candle');
+    candle.setAttribute('class', 'month-candle');
+    candle.setAttribute('aria-hidden', 'true');
+    record.append(candle, state);
+    const speaking = timer !== 0 || (keeperOn && p >= SETTLED);
+    if (speaking) {
+      const line = monthKeeperLine(story, t);
+      const k = el('p', 'cell-keeper month-keeper');
+      const ghost = hauntNode('ghost');
+      ghost.setAttribute('aria-hidden', 'true');
+      k.append(ghost, el('span', undefined, line));
+      k.setAttribute('role', 'status');
+      texts.push(line);
+      record.appendChild(k);
+    } else {
+      for (const line of rec.lines) record.appendChild(say(el('p', 'month-record-line'), line));
+    }
+    page.appendChild(record);
+    return { news: shown, settledShown, texts };
+  }
+
+  // ── The top bar numbers and the asserts ──────────────────────────────────
+  function paintKpis(): void {
+    kpis.textContent = '';
+    const t = now();
+    const settled = story.markets.filter((m) => settledBy(m, t)).length;
+    let yes = 0;
+    let no = 0;
+    for (const m of story.markets) {
+      if (m.beforeNews !== null) {
+        yes += m.beforeNews.freshYes72h;
+        no += m.beforeNews.freshNo72h;
+      }
+    }
+    const items: Array<[string, string, string]> = [
+      ['Markets', story.markets.length.toString(), 'The markets in this story.'],
+      [
+        'Settled',
+        `${settled.toString()} of ${story.markets.length.toString()}`,
+        'How many have settled by the time shown.',
+      ],
+      [
+        'New money before the news',
+        `${fmtUsd(yes)} YES · ${fmtUsd(no)} NO`,
+        'New-wallet money in the 72 hours before the news, across the story’s markets.',
+      ],
+    ];
+    for (const [label, value, tip] of items) {
+      const d = el('div');
+      d.title = tip;
+      d.append(el('dt', undefined, label), el('dd', undefined, value));
+      kpis.appendChild(d);
+    }
+  }
+
+  function paintAsserts(shown: MonthShown): void {
+    const results = monthAsserts(data, now(), shown);
+    al.textContent = '';
+    for (const res of results) {
+      const li = el('li');
+      if (!res.pass) li.className = 'bad';
+      li.append(
+        el('span', 'mk', res.pass ? '✓' : '✗'),
+        el('span', undefined, res.label),
+        el('b', undefined, res.count.toLocaleString('en-US')),
+      );
+      al.appendChild(li);
+    }
+    aok.textContent = `${results.filter((x) => x.pass).length.toString()} / ${results.length.toString()}`;
+  }
+
+  function paint(): void {
+    const shown = paintStory();
+    paintBar();
+    paintKpis();
+    paintAsserts(shown);
+    for (const [id, b] of storyButtons) {
+      if (id === story.id) b.setAttribute('aria-current', 'location');
+      else b.removeAttribute('aria-current');
+      b.classList.toggle('cur', id === story.id);
+    }
+  }
+
+  function select(id: string): void {
+    const next = data.stories.find((s) => s.id === id);
+    if (next === undefined) return;
+    stop();
+    story = next;
+    p = SETTLED;
+    keeperOn = false;
+    openNews = null;
+    try {
+      history.replaceState(null, '', `${location.pathname}${location.search}#story=${id}`);
+    } catch {
+      // a sandboxed frame may refuse
+    }
+    paint();
+  }
+
+  paint();
+  return {
+    select,
+    setPlayhead(pos) {
+      stop();
+      p = Math.max(0, Math.min(SETTLED, pos));
+      paint();
+    },
+    playhead: () => p,
+    play,
+    pause: stop,
+    isPlaying: () => timer !== 0,
+    story: () => story.id,
+  };
+}

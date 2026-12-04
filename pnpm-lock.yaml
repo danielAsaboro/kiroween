@@ -221,6 +221,12 @@ importers:
         specifier: workspace:*
         version: link:../../skeleton
 
+  apps/app-three:
+    dependencies:
+      '@kiroween/skeleton':
+        specifier: workspace:*
+        version: link:../../skeleton
+
   apps/app-two:
     dependencies:
       '@kiroween/skeleton':

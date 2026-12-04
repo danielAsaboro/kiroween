@@ -1,0 +1,341 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { monthAsserts } from './asserts.js';
+import { monthKeeperLine } from './keeper.js';
+import {
+  GRADING_FLOOR,
+  LEAN_SHARE,
+  beforeNewsLine,
+  coverageLines,
+  fmtP,
+  fmtUsd,
+  landingLink,
+  leanOf,
+  marketVerdict,
+  movedFirstLine,
+  ms,
+  shortTitle,
+  storyRecord,
+  storySpan,
+  verdictAt,
+} from './lines.js';
+import { parseMonth } from './parse.js';
+import type { MonthData, MonthMarket, MonthStory } from './types.js';
+
+const raw: unknown = JSON.parse(
+  readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.json'),
+    'utf8',
+  ),
+);
+const data: MonthData = parseMonth(raw);
+const story = (id: string): MonthStory => data.stories.find((s) => s.id === id) as MonthStory;
+const market = (slug: string): MonthMarket =>
+  data.stories.flatMap((s) => s.markets).find((m) => m.slug.startsWith(slug)) as MonthMarket;
+const storyOf = (m: MonthMarket): MonthStory =>
+  data.stories.find((s) => s.markets.includes(m)) as MonthStory;
+
+describe('parseMonth', () => {
+  it('reads the three stories and the coverage', () => {
+    expect(data.stories.map((s) => s.id)).toEqual(['nvidia', 'faa', 'rsa']);
+    expect(data.rules).toMatchObject({ fillMinUsd: 500, freshDays: 7, windowHours: 72 });
+    expect(data.coverage.missing).toEqual(['CIA', 'North Korea']);
+  });
+  it('rejects a market that names news its story does not have', () => {
+    const bad = structuredClone(raw) as { stories: Array<{ markets: Array<{ news: string }> }> };
+    const first = (bad.stories[0] as { markets: Array<{ news: string }> }).markets[0];
+    if (first !== undefined) first.news = 'nope';
+    expect(() => parseMonth(bad)).toThrow(/month\.json invalid/);
+    expect(() => parseMonth({})).toThrow(/month\.json invalid/);
+  });
+});
+
+describe('formats', () => {
+  it('writes dollars and prices the way the lines do', () => {
+    expect(fmtUsd(25334.13)).toBe('$25k');
+    expect(fmtUsd(4332.63)).toBe('$4.3k');
+    expect(fmtUsd(2377.62)).toBe('$2.4k');
+    expect(fmtUsd(850)).toBe('$850');
+    expect(fmtUsd(0)).toBe('$0');
+    expect(fmtUsd(44_000)).toBe('$44k');
+    expect(fmtP(0.1005)).toBe('10%');
+    expect(fmtP(0.0205)).toBe('2.1%');
+  });
+  it('reads the settlement times with a space and a short offset', () => {
+    expect(ms('2026-11-23 21:20:37.733905+00')).toBe(Date.parse('2026-11-23T21:20:37.733Z'));
+  });
+});
+
+describe('the lean', () => {
+  it('is YES or NO at 60 % of the new money, and not below', () => {
+    expect(LEAN_SHARE).toBe(0.6);
+    expect(leanOf({ freshYes72h: 60, freshNo72h: 40 })).toBe('YES');
+    expect(leanOf({ freshYes72h: 59.99, freshNo72h: 40.01 })).toBe('split');
+    expect(leanOf({ freshYes72h: 40.01, freshNo72h: 59.99 })).toBe('split');
+    expect(leanOf({ freshYes72h: 40, freshNo72h: 60 })).toBe('NO');
+    expect(leanOf({ freshYes72h: 3, freshNo72h: 2 })).toBe('YES');
+    expect(leanOf({ freshYes72h: 0, freshNo72h: 0 })).toBe('none');
+  });
+});
+
+describe('beforeNewsLine', () => {
+  it('says what new wallets did in the 72 h before the first report, and the price', () => {
+    const m = market('nvidias-market-cap');
+    expect(beforeNewsLine(m, storyOf(m))).toBe(
+      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 9% to 19%.',
+    );
+  });
+  it('measures from the price jump when the market moved first', () => {
+    const m = market('next-ceo-of-nvidia');
+    expect(beforeNewsLine(m, storyOf(m))).toBe(
+      'In the 72 h before the price jump, new wallets put $25k on YES and $26k on NO. The price went from 10% to 18%.',
+    );
+  });
+  it('says how long a market had been open when it was open for fewer than 72 h', () => {
+    const m = market('faa-outage-attributed-to-hack');
+    expect(beforeNewsLine(m, storyOf(m))).toBe(
+      'This market opened 21 h before the first report. In those hours new wallets put $0 on YES and $4.3k on NO.',
+    );
+  });
+  it('says a market opened after the report can’t show early bets', () => {
+    const original = market('faa-outage-attributed-to-hack');
+    const m = structuredClone(original);
+    m.opened = '2026-11-14T21:00:00+00:00';
+    m.beforeNews = null;
+    expect(beforeNewsLine(m, storyOf(original))).toBe(
+      "This market opened after the first report, so it can't show early bets.",
+    );
+  });
+  it('says so when there is no news item or no first-seen time', () => {
+    const none = market('jensen-huang-out-as-nvidia-ceo-again');
+    expect(beforeNewsLine(none, storyOf(none))).toBe(
+      "This market isn't measured against a news item.",
+    );
+    const rsa = market('will-rsa-2048');
+    expect(beforeNewsLine(rsa, storyOf(rsa))).toBe(
+      'GDELT has no first-seen time for this news, so there is no before-the-news line.',
+    );
+  });
+  it('takes its numbers from the market it is given', () => {
+    const original = market('nvidias-market-cap');
+    const m = structuredClone(original);
+    if (m.beforeNews !== null) {
+      m.beforeNews.freshYes72h = 44_100;
+      m.beforeNews.freshNo72h = 15_200;
+    }
+    expect(beforeNewsLine(m, storyOf(original))).toContain('put $44k on YES and $15k on NO');
+  });
+});
+
+describe('the market moved first', () => {
+  it('says both times from the data, only when the price set the anchor', () => {
+    const m = market('next-ceo-of-nvidia');
+    expect(m.anchor?.kind).toBe('price');
+    expect(movedFirstLine(m)).toBe(
+      'The market moved before the press: the price jumped at 14:00 UTC, GDELT first saw the news at 21:30.',
+    );
+    expect(movedFirstLine(market('faa-outage-attributed-to-ai'))).toBeNull();
+  });
+});
+
+describe('marketVerdict', () => {
+  it('says how new money leaned and how the market settled', () => {
+    expect(marketVerdict(market('faa-outage-attributed-to-hack'))).toBe(
+      'New money leaned NO. It settled NO.',
+    );
+    expect(marketVerdict(market('next-ceo-of-nvidia'))).toBe(
+      'New money was split ($25k YES, $26k NO). It settled YES.',
+    );
+  });
+  it('says an open market is still open, and a settled one only after it settles', () => {
+    expect(marketVerdict(market('nvidias-market-cap'))).toBe('Still open.');
+    const m = market('faa-outage-attributed-to-hack');
+    expect(marketVerdict(m, ms(m.settledAt as string) - 1)).toBe('Still open.');
+    expect(marketVerdict(m, ms(m.settledAt as string))).toContain('It settled NO.');
+  });
+  it('says there was no new money', () => {
+    const m = structuredClone(market('faa-outage-attributed-to-hack'));
+    if (m.beforeNews !== null) m.beforeNews.freshNo72h = 0;
+    expect(marketVerdict(m)).toBe('No new money before the news. It settled NO.');
+  });
+});
+
+describe('verdictAt', () => {
+  it('says nothing about the news before it is first seen, even after the market has settled', () => {
+    const nv = story('nvidia');
+    const m = market('next-ceo-of-nvidia');
+    const settled = ms(m.settledAt as string);
+    expect(verdictAt(m, nv, settled - 1)).toBe('Still open.');
+    // Settled at 21:20, first seen at 21:30.
+    expect(verdictAt(m, nv, settled + 1000)).toBe('It settled YES.');
+    expect(verdictAt(m, nv, Infinity)).toBe(
+      'New money was split ($25k YES, $26k NO). It settled YES.',
+    );
+  });
+});
+
+describe('storyRecord', () => {
+  /** Count k and n again, from the raw rows of the file. */
+  function recount(s: MonthStory): { k: number; n: number; split: number; none: number } {
+    let k = 0;
+    let n = 0;
+    let split = 0;
+    let none = 0;
+    for (const m of s.markets) {
+      if (m.status !== 'settled' || m.beforeNews === null) continue;
+      const y = m.beforeNews.freshYes72h;
+      const no = m.beforeNews.freshNo72h;
+      if (y + no === 0) none++;
+      else if (y / (y + no) >= 0.6 || no / (y + no) >= 0.6) {
+        n++;
+        if ((y > no ? 'YES' : 'NO') === m.outcome) k++;
+      } else split++;
+    }
+    return { k, n, split, none };
+  }
+
+  it('recomputes k and n from the markets, for every story', () => {
+    for (const s of data.stories) {
+      const r = storyRecord(s);
+      expect({ k: r.k, n: r.n, split: r.split, none: r.none }).toEqual(recount(s));
+    }
+    expect(recount(story('faa'))).toEqual({ k: 4, n: 4, split: 0, none: 0 });
+    expect(recount(story('nvidia'))).toEqual({ k: 0, n: 0, split: 1, none: 0 });
+  });
+
+  it('says how many leaned the right way, that they are one test, and that it is too few to grade', () => {
+    expect(storyRecord(story('faa')).lines).toEqual([
+      'New money leaned the right way on 4 of 4 settled markets this month.',
+      'They share 1 news item, so this is 1 test, not 4.',
+      `Too few to grade. A tell needs ${GRADING_FLOOR} settled markets before it gets a weight.`,
+    ]);
+    expect(storyRecord(story('nvidia')).lines).toEqual([
+      'No settled market has a lean to score.',
+      'Not counted: 1 split.',
+      'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+    ]);
+    expect(storyRecord(story('rsa')).lines[0]).toBe('No market in this story has settled.');
+  });
+
+  it('is Collecting, never graded, and counts only markets settled by the time given', () => {
+    for (const s of data.stories) expect(storyRecord(s).state).toBe('Collecting');
+    const faa = story('faa');
+    const first = Math.min(...faa.markets.map((m) => ms(m.settledAt as string)));
+    expect(storyRecord(faa, first - 1).settled).toBe(0);
+    expect(storyRecord(faa, Infinity).settled).toBe(4);
+    expect(GRADING_FLOOR).toBe(30);
+  });
+
+  it('counts what changed in a changed market', () => {
+    const s = structuredClone(story('faa'));
+    const m = s.markets[0] as MonthMarket;
+    if (m.beforeNews !== null) {
+      m.beforeNews.freshYes72h = 9000;
+      m.beforeNews.freshNo72h = 1000;
+    }
+    expect(storyRecord(s).k).toBe(3);
+    expect(storyRecord(s).n).toBe(4);
+  });
+});
+
+describe('names and coverage', () => {
+  it('short titles and the landing link come from the story titles', () => {
+    expect(data.stories.map((s, i) => shortTitle(s.title, i === 0))).toEqual([
+      "Nvidia's CEO",
+      'the FAA outage',
+      'RSA-2048',
+    ]);
+    expect(landingLink(data)).toBe("This month: Nvidia's CEO, the FAA outage, RSA-2048");
+  });
+  it('says what is not covered and why', () => {
+    expect(coverageLines(data)).toEqual({
+      missing: 'Not covered: CIA, North Korea.',
+      why: data.coverage.why,
+    });
+    expect(coverageLines({ ...data, coverage: { missing: [], why: '' } })).toBeNull();
+  });
+});
+
+describe('monthKeeperLine', () => {
+  const faa = story('faa');
+  const span = storySpan(faa);
+
+  it('closes the FAA story from its outcomes', () => {
+    expect(monthKeeperLine(faa, span.end)).toBe(
+      'Hack? Iran? Foreign actor? AI? Every one of those markets settled NO.',
+    );
+  });
+  it('speaks of a news item only once it is first seen, and of an outcome only once it has settled', () => {
+    const newsAt = ms('2026-11-14T20:00:00+00:00');
+    expect(monthKeeperLine(faa, newsAt - 1)).not.toContain('first seen');
+    expect(monthKeeperLine(faa, newsAt - 1)).toBe(
+      'Nov 13. The FAA outage: who put money down before the news?',
+    );
+    expect(monthKeeperLine(faa, newsAt)).toBe(
+      'Nov 14. Nationwide FAA outage; FAA blames an equipment failure: first seen by GDELT.',
+    );
+    const settleMinute = Math.floor(span.end / 60_000) * 60_000;
+    expect(monthKeeperLine(faa, settleMinute - 1)).not.toContain('settled');
+  });
+  it('says a price jumped before the press, and settles a single market in words', () => {
+    const nv = story('nvidia');
+    const jump = ms('2026-11-23T14:00:00+00:00');
+    expect(monthKeeperLine(nv, jump)).toBe(
+      'Nov 23. The price of "Next CEO of Nvidia: Jensen Huang (no change)?" jumped 30 points, before the press.',
+    );
+    // The market settled at 21:20; GDELT first saw the news at 21:30.
+    const settled = ms('2026-11-23T21:21:00+00:00');
+    expect(monthKeeperLine(nv, settled)).toBe(
+      'Nov 23. "Next CEO of Nvidia: Jensen Huang (no change)?" settled YES.',
+    );
+    expect(monthKeeperLine(nv, storySpan(nv).end)).toBe(
+      'Nov 23. Board reinstates Huang: first seen by GDELT.',
+    );
+  });
+  it('says so when nothing in a story has settled', () => {
+    const rsa = story('rsa');
+    expect(monthKeeperLine(rsa, storySpan(rsa).end)).toBe('No market in this story has settled.');
+  });
+});
+
+describe('monthAsserts', () => {
+  it('all pass at the end of time with nothing shown out of turn', () => {
+    const results = monthAsserts(data, Infinity, {
+      news: ['nvidia:affair', 'faa:cause'],
+      settledShown: data.stories.flatMap((s) =>
+        s.markets.filter((m) => m.status === 'settled').map((m) => m.id),
+      ),
+      texts: ['New money leaned NO. It settled NO.'],
+    });
+    expect(results.map((r) => r.label)).toEqual([
+      'No news before its first-seen time',
+      'No outcome before the market settles',
+      'Before-the-news money recomputed from hourly rows',
+      'Record recomputed from the markets',
+      'No trading advice',
+    ]);
+    expect(results.every((r) => r.pass)).toBe(true);
+    // The windows really are recomputed from the hourly rows of every market that has one.
+    expect(results[2]?.count).toBe(6);
+  });
+  it('fail when the page shows a news item or an outcome too early, or advice', () => {
+    const early = ms('2026-11-01T00:00:00+00:00');
+    const r = monthAsserts(data, early, {
+      news: ['nvidia:affair'],
+      settledShown: [market('faa-outage-attributed-to-hack').id],
+      texts: ['You should buy now'],
+    });
+    expect(r[0]?.pass).toBe(false);
+    expect(r[1]?.pass).toBe(false);
+    expect(r[4]?.pass).toBe(false);
+  });
+  it('fail when the file’s dollars disagree with its hourly rows', () => {
+    const bad = structuredClone(data);
+    const m = bad.stories[1]?.markets[0] as MonthMarket;
+    if (m.beforeNews !== null) m.beforeNews.freshNo72h += 5;
+    const r = monthAsserts(bad, Infinity, { news: [], settledShown: [], texts: [] });
+    expect(r[2]?.pass).toBe(false);
+  });
+});

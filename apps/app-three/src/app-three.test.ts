@@ -1,0 +1,242 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADVICE, SETTLED, parseMonth, storySpan } from '@kiroween/skeleton';
+import monthData from '../../../fixtures/omens/month.json';
+import { mountAppThree } from './main.js';
+
+const data = parseMonth(monthData);
+const text = (sel: string): string => document.querySelector(sel)?.textContent ?? '';
+const all = (sel: string): string[] =>
+  [...document.querySelectorAll(sel)].map((e) => e.textContent ?? '');
+const root = (): HTMLElement => document.getElementById('app') as HTMLElement;
+
+/** The playhead position at which time `t` is just reached, for a story. */
+function posAt(id: string, t: number): number {
+  const s = storySpan(data.stories.find((x) => x.id === id) as (typeof data.stories)[number]);
+  return Math.ceil(((t - s.start) / (s.end - s.start)) * SETTLED);
+}
+
+describe('app-three, the month board', () => {
+  beforeEach(() => {
+    history.replaceState(null, '', '/');
+    document.body.innerHTML = '<div id="app"></div>';
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('lists the three stories in the rail and the coverage under them', () => {
+    mountAppThree(root());
+    expect(all('.tree button .lbl')).toEqual(["Nvidia's CEO", 'the FAA outage', 'RSA-2048']);
+    expect(all('.tree button .g')).toEqual(['1 of 3 settled', '4 of 4 settled', '0 of 2 settled']);
+    expect(text('.month-cov-missing')).toBe('Not covered: CIA, North Korea.');
+    expect(text('.month-cov-why')).toBe(data.coverage.why);
+    expect(document.querySelector('.tree button[aria-current]')?.textContent).toContain('Nvidia');
+  });
+
+  it('opens the story at its end: every market’s price, the bars and the news marks', () => {
+    mountAppThree(root());
+    expect(text('.month-title')).toBe("Nvidia's CEO and the alleged spy");
+    const svg = document.querySelector('svg.month-chart') as SVGElement;
+    expect(svg.getAttribute('role')).toBe('img');
+    expect(svg.querySelectorAll('polyline.month-line').length).toBeGreaterThanOrEqual(3);
+    expect(svg.querySelectorAll('rect.month-bar--yes').length).toBeGreaterThan(0);
+    expect(svg.querySelectorAll('rect.month-bar--no').length).toBeGreaterThan(0);
+    expect(all('.month-news text')).toEqual([
+      'Huang admits relationship with alleged Chinese spy',
+      'Huang steps down as CEO',
+      'Board reinstates Huang',
+    ]);
+    const legend = text('.month-legend');
+    expect(legend).toContain('New-wallet money on YES (above the axis)');
+    expect(legend).toContain('on NO (below)');
+    expect(legend).toContain('Nvidia’s market cap below $4T'.replace('’', "'"));
+    expect(document.querySelectorAll('.month-market')).toHaveLength(3);
+  });
+
+  it('says a market moved before the press, with both times, once the press has seen it', () => {
+    mountAppThree(root());
+    expect(text('.month-finding')).toContain(
+      'The market moved before the press: the price jumped at 14:00 UTC, GDELT first saw the news at 21:30.',
+    );
+    expect(document.querySelector('.month-anchor text')?.textContent).toBe('price jumped');
+  });
+
+  it('gives each market its before-the-news line and a plain verdict', () => {
+    mountAppThree(root());
+    const lines = all('.month-before');
+    expect(lines).toContain(
+      'In the 72 h before the price jump, new wallets put $25k on YES and $26k on NO. The price went from 10% to 18%.',
+    );
+    expect(lines).toContain(
+      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 9% to 19%.',
+    );
+    expect(all('.month-verdict')).toEqual([
+      'New money was split ($25k YES, $26k NO). It settled YES.',
+      'Still open.',
+      'Still open.',
+    ]);
+  });
+
+  it('scores the story honestly: no lean to count, too few to grade, Collecting with the candle', () => {
+    mountAppThree(root());
+    expect(all('.month-record-line')).toEqual([
+      'No settled market has a lean to score.',
+      'Not counted: 1 split.',
+      'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+    ]);
+    expect(text('.month-state')).toBe('Collecting');
+    expect(document.querySelector('.month-candle')).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/Killed|Survives/);
+  });
+
+  it('the FAA story: opened 21 h before the first report, all four leaned NO and settled NO, one test', () => {
+    const board = mountAppThree(root());
+    board.select('faa');
+    expect(location.hash).toBe('#story=faa');
+    expect(all('.month-before')).toContain(
+      'This market opened 21 h before the first report. In those hours new wallets put $0 on YES and $4.3k on NO.',
+    );
+    expect(all('.month-verdict')).toEqual(Array(4).fill('New money leaned NO. It settled NO.'));
+    expect(all('.month-record-line')).toEqual([
+      'New money leaned the right way on 4 of 4 settled markets this month.',
+      'They share 1 news item, so this is 1 test, not 4.',
+      'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+    ]);
+    expect(document.querySelector('.month-finding')).toBeNull();
+  });
+
+  it('the RSA story: no first-seen time, so no mark, and nothing has settled', () => {
+    const board = mountAppThree(root());
+    board.select('rsa');
+    expect(document.querySelectorAll('.month-news')).toHaveLength(0);
+    expect(text('.month-note')).toBe(
+      "GDELT has no first-seen time for this story's news, so the chart can't mark it.",
+    );
+    expect(document.body.textContent).not.toContain('rumour');
+    expect(all('.month-record-line')[0]).toBe('No market in this story has settled.');
+    expect(all('.month-before')).toEqual(
+      Array(2).fill(
+        'GDELT has no first-seen time for this news, so there is no before-the-news line.',
+      ),
+    );
+  });
+
+  it('opens a story named in the hash', () => {
+    history.replaceState(null, '', '/#story=faa');
+    const board = mountAppThree(root());
+    expect(board.story()).toBe('faa');
+    expect(text('.month-title')).toContain('FAA');
+  });
+
+  it('shows a news item’s source when its mark is pressed, by click or by key, and hides it again', () => {
+    mountAppThree(root());
+    const mark = document.querySelector('.month-news[data-news="resigns"]') as SVGElement;
+    expect(mark.getAttribute('role')).toBe('button');
+    expect(mark.getAttribute('tabindex')).toBe('0');
+    expect(mark.getAttribute('aria-label')).toContain('Huang steps down as CEO');
+    mark.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const card = document.querySelector('.month-source') as HTMLElement;
+    expect(card.textContent).toContain('Who could replace the departed Jensen Huang as Nvidia CEO');
+    const link = card.querySelector('a') as HTMLAnchorElement;
+    expect(link.href).toBe(
+      'https://www.aol.co.uk/articles/could-replace-departed-jensen-huang-000357000.html',
+    );
+    expect(link.textContent).toBe('Open the source: aol.co.uk');
+    expect(link.rel).toContain('noopener');
+    card.querySelector<HTMLElement>('.month-source-close')?.click();
+    expect(document.querySelector('.month-source')).toBeNull();
+    const again = document.querySelector('.month-news[data-news="affair"]') as SVGElement;
+    again.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(text('.month-source')).toContain('zerohedge.com');
+  });
+
+  describe('replay', () => {
+    it('shows nothing of a news item before it is first seen, and nothing of an outcome before it settles', () => {
+      const board = mountAppThree(root());
+      board.setPlayhead(0);
+      expect(document.querySelectorAll('.month-news')).toHaveLength(0);
+      expect(document.querySelector('.month-finding')).toBeNull();
+      expect(document.querySelector('.month-anchor')).toBeNull();
+      expect(all('.month-verdict')).toEqual(Array(3).fill('Still open.'));
+      // Nothing about the news in the market lines either.
+      expect(all('.month-before')).toEqual(["This market isn't measured against a news item."]);
+      const t = Date.parse('2026-11-13T00:45:00Z');
+      board.setPlayhead(posAt('nvidia', t));
+      expect(all('.month-news text')).toEqual([
+        'Huang admits relationship with alleged Chinese spy',
+        'Huang steps down as CEO',
+      ]);
+      expect(text('.month-board')).not.toContain('Board reinstates Huang');
+    });
+
+    it('does not reveal the press time of a price jump before GDELT has seen it', () => {
+      const board = mountAppThree(root());
+      // After the jump (14:00) and before GDELT (21:30).
+      board.setPlayhead(posAt('nvidia', Date.parse('2026-11-23T15:00:00Z')));
+      expect(document.querySelector('.month-anchor')).not.toBeNull();
+      expect(document.querySelector('.month-finding')).toBeNull();
+      expect(document.body.textContent).not.toContain('21:30');
+    });
+
+    it('the asserts pass at every position', () => {
+      const board = mountAppThree(root());
+      for (const id of ['nvidia', 'faa', 'rsa']) {
+        board.select(id);
+        for (const p of [0, 40, 100, 160, SETTLED]) {
+          board.setPlayhead(p);
+          expect(document.querySelectorAll('.asserts .al li')).toHaveLength(5);
+          expect(
+            document.querySelectorAll('.asserts .al li.bad'),
+            `${id} at ${p.toString()}`,
+          ).toHaveLength(0);
+          expect(text('.asserts .rd')).toBe('5 / 5');
+        }
+      }
+    });
+
+    it('plays from the start, narrates with the Keeper, and ends on its closing line', () => {
+      vi.useFakeTimers();
+      const board = mountAppThree(root());
+      board.select('faa');
+      expect(document.querySelector('.month-keeper')).toBeNull();
+      board.play();
+      expect(board.isPlaying()).toBe(true);
+      expect(board.playhead()).toBe(0);
+      expect(text('.month-keeper')).toContain(
+        'The FAA outage: who put money down before the news?',
+      );
+      vi.advanceTimersByTime(130 * (SETTLED + 5));
+      expect(board.isPlaying()).toBe(false);
+      expect(board.playhead()).toBe(SETTLED);
+      expect(text('.month-keeper')).toBe(
+        'Hack? Iran? Foreign actor? AI? Every one of those markets settled NO.',
+      );
+      board.setPlayhead(100);
+      expect(document.querySelector('.month-keeper')).toBeNull();
+      expect(text('.month-record')).toContain('Collecting');
+    });
+  });
+
+  it('reads no advice anywhere on the page, for any story or position', () => {
+    const board = mountAppThree(root());
+    for (const id of ['nvidia', 'faa', 'rsa']) {
+      board.select(id);
+      for (const p of [0, 100, SETTLED]) {
+        board.setPlayhead(p);
+        const words = [...document.querySelectorAll('.month-story, .index, .tick, .foot')].map(
+          (e) => e.textContent ?? '',
+        );
+        for (const w of words) expect(ADVICE.test(w), w).toBe(false);
+      }
+    }
+  });
+
+  it('has a replay bar with a name on every control', () => {
+    mountAppThree(root());
+    expect(document.querySelector('.play')?.getAttribute('aria-label')).toBe('Play replay');
+    expect(document.querySelector('.scrub input')?.getAttribute('aria-label')).toBe('Replay time');
+    expect(all('.scrub .seg button')).toEqual(['1×', '5×', '20×']);
+    expect(text('.when')).toMatch(/UTC$/);
+  });
+});

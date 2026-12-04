@@ -5,6 +5,7 @@ Every war has its omens. Omens grades each one against prediction markets that a
 - Landing page: https://danielasaboro.github.io/kiroween/
 - Geopolitics board (US strikes Iran): https://danielasaboro.github.io/kiroween/app-one/
 - Layoffs board: https://danielasaboro.github.io/kiroween/app-two/
+- This month (Nvidia's CEO, the FAA outage, RSA-2048): https://danielasaboro.github.io/kiroween/app-three/
 
 ![Omens: every war has its omens, with the verdict figures](docs/omens.png)
 
@@ -13,6 +14,8 @@ Every war has its omens. Omens grades each one against prediction markets that a
 Each odd public signal (a "tell") is a lane on the board, drawn under the market line for one question. The Geopolitics board replays "US strikes Iran by February 28, 2026?" hour by hour from Feb 20 to the settle, with the fused line next to the market line and the gap between them. A score card for each tell shows its hits, misses and false alarms and its n, the number of settled markets scored. Tells that failed the preregistered kill rule read **Killed**, and tells with no settled history read **Ungraded**. The Forward tab reads live readings from Nostr relays. Every Killed tell gets an epitaph cut from its own numbers ("Here lies Tankers. 14 hits, 47 false alarms, 84 misses."), and a small ghost, the Keeper, narrates the replay as it plays. On a first visit the board asks you to call it first ("Yes, it's coming" or "No, it's routine"), then answers from the data at the settle. Every count is a button that opens the cases behind it (the evidence drawer), every market has a case file you can link to (`#market=<id>`), every Killed tell says why it died, every count also shows the separate weeks behind it (one tanker surge is seen by every market open that week, so it is counted once per market and once per week), and "Who moves first?" draws the lead-lag evidence as bars (`#tell=fresh-wallets&view=lead`), and "Copy verdict" puts the verdict on your clipboard with a link that reopens it (`#tell=tankers`).
 
 The verdict in the data: 96 settled markets and 318 forecasts graded. Fresh wallets are Killed and tankers are Killed. The fused line (market plus both tells) scores Brier 0.2258 against 0.1975 for the market alone, a Brier skill of −0.143 [−0.233, −0.068]. The pizza index is still collecting and is not graded. The Layoffs board is ungraded. Every number on the boards comes from `fixtures/omens/board-data.json`.
+
+A third board, **This month**, asks the same question of three stories people are arguing about now (`fixtures/omens/month.json`): did new wallets put money down before the news? Each story has a replay in which no news item appears before GDELT first saw it, a plain line per market on what fresh wallets did in the 72 h before the news, and an honest record ("too few to grade").
 
 ## Why this is a Frankenstein entry
 
@@ -35,7 +38,7 @@ Everything under [`.kiro/`](.kiro/).
   - `grader-tests-on-save`: on saving anything under `skeleton/src/grader/` or a `tell-*` spec, runs `pnpm test`.
   - `no-advice`: before any file write, blocks text that uses the four advice words from the honesty rules as advice.
 - **MCP server** ([`skeleton/mcp/`](skeleton/mcp/), registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): one tool, `what_is_lining_up`, returns for each question the gap between the fused tells and the market, the lead source, and every tell's verdict and n.
-- **Tests:** 508 tests in 31 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
+- **Tests:** 553 tests in 33 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
 - **Use Omens in your own Kiro:** the folder [`power/omens/`](power/omens/) is a Kiro Power (Agent Plugins format).
   1. Clone this repo, run `pnpm install`, and set `OMENS_REPO` to the clone's path.
   2. In Kiro: Powers panel, Add Custom Power, Import power from a repository URL, and enter `https://github.com/danielasaboro/kiroween/tree/main/power/omens`.
@@ -47,6 +50,7 @@ Everything under [`.kiro/`](.kiro/).
 skeleton/        tell contract, grader, fusion, Nostr publisher, board UI kit, MCP server
 apps/app-one/    Geopolitics: US strikes Iran
 apps/app-two/    Layoffs: Microsoft, Meta
+apps/app-three/  This month: did new wallets put money down before the news?
 site/            landing page and the share image
 fixtures/omens/  board data and score cards written by the grader (never edited by hand)
 .kiro/           specs, steering, hooks, MCP settings

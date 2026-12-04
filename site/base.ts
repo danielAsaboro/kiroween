@@ -17,6 +17,9 @@ export function siteBase(command: 'build' | 'serve'): string {
 }
 
 /** Public base for one app, e.g. /kiroween/app-one/. Dev serves from the root. */
-export function appBase(app: 'app-one' | 'app-two', command: 'build' | 'serve'): string {
+export function appBase(
+  app: 'app-one' | 'app-two' | 'app-three',
+  command: 'build' | 'serve',
+): string {
   return command === 'build' ? `${SITE_BASE}${app}/` : '/';
 }
