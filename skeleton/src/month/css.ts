@@ -130,6 +130,14 @@ export const MONTH_CSS = `
   .evx-dlg--drawer .evx-scroll, .month-trades .evx-scroll { overflow-x: hidden; }
 }
 
+/* how the stories were found */
+.month-found { padding: 10px 16px; border-top: 1px solid var(--hair); }
+.month-found-line { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg2); }
+.month-found .month-help { vertical-align: 1px; }
+.month-rules { display: grid; gap: 6px; margin-top: 8px; }
+.month-rules[hidden] { display: none; }
+.month-rules p { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--fg3, var(--fg2)); }
+
 /* the trades behind the totals */
 .month-quiet { color: var(--fg3, var(--fg2)); font-size: 12px; opacity: 0.8; }
 .month-help { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border: 1px solid var(--hair2); border-radius: 50%; font: 600 11px/1 var(--sans); color: var(--fg2); }

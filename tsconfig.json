@@ -21,6 +21,9 @@
     },
     {
       "path": "site"
+    },
+    {
+      "path": "scripts/month"
     }
   ]
 }

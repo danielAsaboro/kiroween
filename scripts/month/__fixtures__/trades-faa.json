@@ -1,0 +1,370 @@
+{
+  "condition": "faa-ground-stop",
+  "opened": "2026-11-13T21:49:32Z",
+  "data": [
+    {
+      "proxy_wallet": "0x0000000000000001",
+      "side": "BUY",
+      "size": 5000,
+      "price": 0.998477272,
+      "timestamp": 1794620506,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000002",
+      "side": "BUY",
+      "size": 2328.08,
+      "price": 0.999,
+      "timestamp": 1794620506,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000003",
+      "side": "BUY",
+      "size": 12241.85,
+      "price": 0.9945696884,
+      "timestamp": 1794620492,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000004",
+      "side": "SELL",
+      "size": 4949.86,
+      "price": 0.991,
+      "timestamp": 1794619682,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000005",
+      "side": "SELL",
+      "size": 2127.6,
+      "price": 0.9910628455,
+      "timestamp": 1794619651,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000004",
+      "side": "BUY",
+      "size": 4949.86,
+      "price": 0.9850280513,
+      "timestamp": 1794619535,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000006",
+      "side": "BUY",
+      "size": 1743.86516,
+      "price": 0.9748459973,
+      "timestamp": 1794619529,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000007",
+      "side": "SELL",
+      "size": 2276.6,
+      "price": 0.970928257,
+      "timestamp": 1794619526,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000008",
+      "side": "SELL",
+      "size": 996.9,
+      "price": 0.971,
+      "timestamp": 1794619514,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000009",
+      "side": "SELL",
+      "size": 1756.6,
+      "price": 0.971,
+      "timestamp": 1794619507,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000a",
+      "side": "BUY",
+      "size": 5435.52,
+      "price": 0.99,
+      "timestamp": 1794619370,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000b",
+      "side": "BUY",
+      "size": 1263.06,
+      "price": 0.98,
+      "timestamp": 1794619364,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000c",
+      "side": "BUY",
+      "size": 555,
+      "price": 0.96,
+      "timestamp": 1794619324,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000d",
+      "side": "BUY",
+      "size": 2987.04,
+      "price": 0.9383694895,
+      "timestamp": 1794619259,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000e",
+      "side": "BUY",
+      "size": 4417.93,
+      "price": 0.8956727019,
+      "timestamp": 1794619147,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000f",
+      "side": "BUY",
+      "size": 4500,
+      "price": 0.7921518,
+      "timestamp": 1794619100,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000008",
+      "side": "BUY",
+      "size": 800,
+      "price": 0.8,
+      "timestamp": 1794618968,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000010",
+      "side": "SELL",
+      "size": 4469.5,
+      "price": 0.2050832755,
+      "timestamp": 1794618962,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000005",
+      "side": "BUY",
+      "size": 5058,
+      "price": 0.713470087,
+      "timestamp": 1794618904,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000005",
+      "side": "BUY",
+      "size": 6688,
+      "price": 0.6127398026,
+      "timestamp": 1794618899,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000011",
+      "side": "BUY",
+      "size": 59706.83,
+      "price": 0.0999533052,
+      "timestamp": 1794618582,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000012",
+      "side": "BUY",
+      "size": 3127.73,
+      "price": 0.9,
+      "timestamp": 1794618549,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000013",
+      "side": "SELL",
+      "size": 1434.02,
+      "price": 0.8994574692,
+      "timestamp": 1794617661,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000008",
+      "side": "SELL",
+      "size": 964.49,
+      "price": 0.89,
+      "timestamp": 1794617085,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000014",
+      "side": "BUY",
+      "size": 756.61,
+      "price": 0.799471326,
+      "timestamp": 1794616977,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000010",
+      "side": "BUY",
+      "size": 4469.5,
+      "price": 0.74,
+      "timestamp": 1794616650,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000015",
+      "side": "BUY",
+      "size": 1144.99,
+      "price": 0.71,
+      "timestamp": 1794616438,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x000000000000000d",
+      "side": "BUY",
+      "size": 3000,
+      "price": 0.3454480667,
+      "timestamp": 1794615841,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000016",
+      "side": "BUY",
+      "size": 3278.55,
+      "price": 0.3702655747,
+      "timestamp": 1794614791,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000017",
+      "side": "SELL",
+      "size": 1727.73,
+      "price": 0.3398781638,
+      "timestamp": 1794614754,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000018",
+      "side": "BUY",
+      "size": 1062.5,
+      "price": 0.6126359529,
+      "timestamp": 1794614680,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000017",
+      "side": "BUY",
+      "size": 1727.734894,
+      "price": 0.46956278,
+      "timestamp": 1794614404,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000015",
+      "side": "BUY",
+      "size": 1530.82,
+      "price": 0.55,
+      "timestamp": 1794614365,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000016",
+      "side": "BUY",
+      "size": 896.46,
+      "price": 0.5963894652,
+      "timestamp": 1794614071,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000019",
+      "side": "BUY",
+      "size": 3711.939513,
+      "price": 0.4041014124,
+      "timestamp": 1794613974,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x000000000000000d",
+      "side": "BUY",
+      "size": 3000,
+      "price": 0.407336,
+      "timestamp": 1794613860,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000006",
+      "side": "BUY",
+      "size": 1191.929286,
+      "price": 0.4194879729,
+      "timestamp": 1794613692,
+      "outcome": "Yes",
+      "outcome_index": 0
+    },
+    {
+      "proxy_wallet": "0x0000000000000018",
+      "side": "BUY",
+      "size": 1175.25,
+      "price": 0.5494921081,
+      "timestamp": 1794613555,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x0000000000000016",
+      "side": "BUY",
+      "size": 4652.23,
+      "price": 0.5187243322,
+      "timestamp": 1794613486,
+      "outcome": "No",
+      "outcome_index": 1
+    },
+    {
+      "proxy_wallet": "0x000000000000001a",
+      "side": "BUY",
+      "size": 1922.36,
+      "price": 0.4990318151,
+      "timestamp": 1794613387,
+      "outcome": "Yes",
+      "outcome_index": 0
+    }
+  ],
+  "pagination": {
+    "has_more": false,
+    "next_cursor": null
+  }
+}

@@ -1,0 +1,3434 @@
+{
+  "recorded": "2026-12-04",
+  "startMin": "2026-11-04T11:00:00Z",
+  "fetched": 2000,
+  "tagCounts": {
+    "ai": 43,
+    "ai-rankings": 2,
+    "airport": 1,
+    "anthropic": 3,
+    "anthropic-ipo": 2,
+    "arrest": 1,
+    "arrested": 1,
+    "aviation": 3,
+    "big-tech": 14,
+    "business": 40,
+    "cabinet-shakeup": 1,
+    "ceasefire": 1,
+    "ceo": 4,
+    "china": 4,
+    "claude": 1,
+    "compute": 29,
+    "diplomacy-ceasefire": 2,
+    "elon-musk": 1,
+    "energy": 1,
+    "equities": 1,
+    "faa": 4,
+    "finance": 44,
+    "flight": 1,
+    "flights": 3,
+    "geopolitics": 8,
+    "ground-stop": 4,
+    "groundstop": 1,
+    "hack": 3,
+    "hearing": 1,
+    "ipo": 2,
+    "ipos": 2,
+    "iran": 3,
+    "israel": 1,
+    "israel-x-iran": 1,
+    "japan": 1,
+    "jensen-huang": 17,
+    "kim-jong-un": 1,
+    "kpis": 1,
+    "middle-east": 1,
+    "midterm-conditionals": 1,
+    "military": 1,
+    "military-action": 1,
+    "military-strikes": 1,
+    "north-korea": 1,
+    "nvidia": 46,
+    "nvidia-earnings": 7,
+    "outage": 3,
+    "peace-deal": 1,
+    "politics": 37,
+    "purges": 1,
+    "putin": 1,
+    "resign": 5,
+    "rubio": 1,
+    "russia": 1,
+    "stocks": 1,
+    "takaichi": 1,
+    "tech": 55,
+    "trump": 9,
+    "trump-cabinet": 1,
+    "trump-iran": 2,
+    "ukraine": 1,
+    "ukraine-peace-deal": 1,
+    "world": 2,
+    "xi": 2,
+    "xi-jinping": 2,
+    "zelensky": 1,
+    "zelenskyy": 1
+  },
+  "events": [
+    {
+      "id": "1343940",
+      "slug": "jensen-huang-announced-resignation-or-removal-by-december-31",
+      "title": "Jensen Huang announced resignation or removal by...?",
+      "startDate": "2026-11-08T21:17:48Z",
+      "volume": 22729097.198868997,
+      "tags": [
+        {
+          "slug": "ceo",
+          "label": "ceo"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "resign",
+          "label": "resign"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000001",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-december-31",
+          "question": "Jensen Huang announced resignation or removal by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok1y\",\"tok1n\"]",
+          "volumeNum": 5551728.242944,
+          "startDate": "2026-11-08T21:17:48Z",
+          "closed": true,
+          "closedTime": "2026-11-12 15:59:10.221128+00"
+        },
+        {
+          "conditionId": "0x0000000000000002",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-march-31-2027",
+          "question": "Jensen Huang announced resignation or removal by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok2y\",\"tok2n\"]",
+          "volumeNum": 852490.2854299999,
+          "startDate": "2026-11-09T16:15:20Z",
+          "closed": true,
+          "closedTime": "2026-11-12 15:59:10.337785+00"
+        },
+        {
+          "conditionId": "0x0000000000000003",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-december-31-2027",
+          "question": "Jensen Huang announced resignation or removal by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok3y\",\"tok3n\"]",
+          "volumeNum": 644709.736822,
+          "startDate": "2026-11-10T16:44:14Z",
+          "closed": true,
+          "closedTime": "2026-11-12 15:59:10.309824+00"
+        },
+        {
+          "conditionId": "0x0000000000000004",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-november-13-2026",
+          "question": "Jensen Huang announced resignation or removal by November 13, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok4y\",\"tok4n\"]",
+          "volumeNum": 1507576.474453,
+          "startDate": "2026-11-11T22:37:52Z",
+          "closed": true,
+          "closedTime": "2026-11-12 15:59:10.253669+00"
+        },
+        {
+          "conditionId": "0x0000000000000005",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-november-30-2026",
+          "question": "Jensen Huang announced resignation or removal by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok5y\",\"tok5n\"]",
+          "volumeNum": 989021.712969,
+          "startDate": "2026-11-11T22:37:56Z",
+          "closed": true,
+          "closedTime": "2026-11-12 15:59:10.281109+00"
+        },
+        {
+          "conditionId": "0x0000000000000006",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-november-12-2026",
+          "question": "Jensen Huang announced resignation or removal by November 12, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok6y\",\"tok6n\"]",
+          "volumeNum": 6060401.446249,
+          "startDate": "2026-11-11T22:54:16Z",
+          "closed": true,
+          "closedTime": "2026-11-12 15:57:37.969691+00"
+        },
+        {
+          "conditionId": "0x0000000000000007",
+          "slug": "jensen-huang-announced-resignation-or-removal-by-november-11-2026",
+          "question": "Jensen Huang announced resignation or removal by November 11, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok7y\",\"tok7n\"]",
+          "volumeNum": 7123169.300001999,
+          "startDate": "2026-11-11T23:20:38Z",
+          "closed": true,
+          "closedTime": "2026-11-12 07:01:39.881011+00"
+        }
+      ]
+    },
+    {
+      "id": "1367877",
+      "slug": "new-nvidia-ceo-named-by-december-31-2026",
+      "title": "New NVIDIA CEO named by December 31, 2026?",
+      "startDate": "2026-11-12T00:25:48Z",
+      "volume": 13286072.469888,
+      "tags": [
+        {
+          "slug": "ceo",
+          "label": "ceo"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000008",
+          "slug": "new-nvidia-ceo-named-by-december-31-2026",
+          "question": "New NVIDIA CEO named by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok8y\",\"tok8n\"]",
+          "volumeNum": 13286072.469888,
+          "startDate": "2026-11-12T00:25:48Z",
+          "closed": true,
+          "closedTime": "2026-11-27 00:41:38.328669+00"
+        }
+      ]
+    },
+    {
+      "id": "1374448",
+      "slug": "jensen-huang-rejoins-nvidia-byptptpt",
+      "title": "Jensen Huang rejoins NVIDIA by...?",
+      "startDate": "2026-11-12T21:17:08Z",
+      "volume": 12424205.020461999,
+      "tags": [
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        },
+        {
+          "slug": "nvidia-earnings",
+          "label": "NVIDIA Earnings"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000009",
+          "slug": "will-jensen-huang-rejoin-nvidia-by-november-30-2026",
+          "question": "Will Jensen Huang rejoin NVIDIA by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok9y\",\"tok9n\"]",
+          "volumeNum": 5784384.125864999,
+          "startDate": "2026-11-12T21:17:08Z",
+          "closed": true,
+          "closedTime": "2026-11-23 16:00:21.689432+00"
+        },
+        {
+          "conditionId": "0x000000000000000a",
+          "slug": "will-jensen-huang-rejoin-nvidia-by-december-31-2026",
+          "question": "Will Jensen Huang rejoin NVIDIA by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok10y\",\"tok10n\"]",
+          "volumeNum": 5678330.221672999,
+          "startDate": "2026-11-12T21:17:08Z",
+          "closed": true,
+          "closedTime": "2026-11-23 16:01:23.857545+00"
+        },
+        {
+          "conditionId": "0x000000000000000b",
+          "slug": "will-jensen-huang-rejoin-nvidia-by-december-31-2027",
+          "question": "Will Jensen Huang rejoin NVIDIA by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok11y\",\"tok11n\"]",
+          "volumeNum": 774015.374863,
+          "startDate": "2026-11-12T21:17:09Z",
+          "closed": true,
+          "closedTime": "2026-11-23 16:01:23.92335+00"
+        },
+        {
+          "conditionId": "0x000000000000000c",
+          "slug": "will-jensen-huang-rejoin-nvidia-by-march-31-2027",
+          "question": "Will Jensen Huang rejoin NVIDIA by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok12y\",\"tok12n\"]",
+          "volumeNum": 187475.29806099995,
+          "startDate": "2026-11-19T20:23:05Z",
+          "closed": true,
+          "closedTime": "2026-11-23 16:01:23.951711+00"
+        }
+      ]
+    },
+    {
+      "id": "1337182",
+      "slug": "us-x-iran-effective-ceasefire-begins-by-2-week-pause-20261108",
+      "title": "US x Iran Effective Ceasefire begins by...? (2 week pause)",
+      "startDate": "2026-11-08T02:48:44Z",
+      "volume": 4430773.984300001,
+      "tags": [
+        {
+          "slug": "iran",
+          "label": "Iran"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "ceasefire",
+          "label": "ceasefire"
+        },
+        {
+          "slug": "peace-deal",
+          "label": "Peace Deal"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        },
+        {
+          "slug": "trump-iran",
+          "label": "U.S. x Iran"
+        },
+        {
+          "slug": "diplomacy-ceasefire",
+          "label": "Iran Ceasefire"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000000d",
+          "slug": "us-x-iran-effective-ceasefire-by-november-8-20261108",
+          "question": "US x Iran Effective Ceasefire by November 8?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok13y\",\"tok13n\"]",
+          "volumeNum": 1012744.5619790001,
+          "startDate": "2026-11-08T02:48:44Z",
+          "closed": true,
+          "closedTime": "2026-11-17 21:30:04.206222+00"
+        },
+        {
+          "conditionId": "0x000000000000000e",
+          "slug": "us-x-iran-effective-ceasefire-by-november-15-20261108",
+          "question": "US x Iran Effective Ceasefire by November 15?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok14y\",\"tok14n\"]",
+          "volumeNum": 549980.693217,
+          "startDate": "2026-11-08T02:48:44Z",
+          "closed": true,
+          "closedTime": "2026-11-17 21:31:39.919089+00"
+        },
+        {
+          "conditionId": "0x000000000000000f",
+          "slug": "us-x-iran-effective-ceasefire-by-november-22-20261108",
+          "question": "US x Iran Effective Ceasefire by November 22?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.136\", \"0.864\"]",
+          "clobTokenIds": "[\"tok15y\",\"tok15n\"]",
+          "volumeNum": 1383772.7570790001,
+          "startDate": "2026-11-08T02:48:44Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000010",
+          "slug": "us-x-iran-effective-ceasefire-by-november-30-20261108",
+          "question": "US x Iran Effective Ceasefire by November 30?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.626\", \"0.374\"]",
+          "clobTokenIds": "[\"tok16y\",\"tok16n\"]",
+          "volumeNum": 799218.557131,
+          "startDate": "2026-11-08T02:48:46Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000011",
+          "slug": "us-x-iran-effective-ceasefire-by-december-31-20261108",
+          "question": "US x Iran Effective Ceasefire by December 31?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.8215\", \"0.1785\"]",
+          "clobTokenIds": "[\"tok17y\",\"tok17n\"]",
+          "volumeNum": 685057.414894,
+          "startDate": "2026-11-08T02:48:46Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1448088",
+      "slug": "jensen-huang-out-as-nvidia-ceo-again-byptptpt",
+      "title": "Jensen Huang out as NVIDIA CEO again by...?",
+      "startDate": "2026-11-23T15:02:26Z",
+      "volume": 3277100.890501,
+      "tags": [
+        {
+          "slug": "ceo",
+          "label": "ceo"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "resign",
+          "label": "resign"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000012",
+          "slug": "jensen-huang-announced-resignation-or-removal-again-by-december-31-2026",
+          "question": "Jensen Huang announced resignation or removal again by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.1145\", \"0.8855\"]",
+          "clobTokenIds": "[\"tok18y\",\"tok18n\"]",
+          "volumeNum": 1899484.098984,
+          "startDate": "2026-11-23T15:02:26Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000013",
+          "slug": "jensen-huang-announced-resignation-or-removal-again-by-march-31-2027",
+          "question": "Jensen Huang announced resignation or removal again by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.275\", \"0.725\"]",
+          "clobTokenIds": "[\"tok19y\",\"tok19n\"]",
+          "volumeNum": 763602.894128,
+          "startDate": "2026-11-23T15:02:26Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000014",
+          "slug": "jensen-huang-announced-resignation-or-removal-again-by-december-31-2027",
+          "question": "Jensen Huang announced resignation or removal again by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.405\", \"0.595\"]",
+          "clobTokenIds": "[\"tok20y\",\"tok20n\"]",
+          "volumeNum": 581623.567481,
+          "startDate": "2026-11-23T15:02:26Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000015",
+          "slug": "jensen-huang-announced-resignation-or-removal-again-by-june-30-2027",
+          "question": "Jensen Huang announced resignation or removal again by June 30, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.335\", \"0.665\"]",
+          "clobTokenIds": "[\"tok21y\",\"tok21n\"]",
+          "volumeNum": 32390.329908,
+          "startDate": "2026-11-27T11:02:05Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1382290",
+      "slug": "nationwide-ground-stop-lifted-byptptpt",
+      "title": "Nationwide ground stop lifted by...?",
+      "startDate": "2026-11-13T21:49:30Z",
+      "volume": 1699191.837714,
+      "tags": [
+        {
+          "slug": "faa",
+          "label": "FAA"
+        },
+        {
+          "slug": "trump",
+          "label": "Trump"
+        },
+        {
+          "slug": "flight",
+          "label": "flight"
+        },
+        {
+          "slug": "airport",
+          "label": "airport"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "groundstop",
+          "label": "Groundstop"
+        },
+        {
+          "slug": "ground-stop",
+          "label": "Ground Stop"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000016",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-6pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 6:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok22y\",\"tok22n\"]",
+          "volumeNum": 184238.12132699997,
+          "startDate": "2026-11-13T21:49:30Z",
+          "closed": true,
+          "closedTime": "2026-11-14 01:02:08.195584+00"
+        },
+        {
+          "conditionId": "0x0000000000000017",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-8pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 8:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok23y\",\"tok23n\"]",
+          "volumeNum": 315231.662016,
+          "startDate": "2026-11-13T21:49:32Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:03:10.416754+00"
+        },
+        {
+          "conditionId": "0x0000000000000018",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-10pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 10:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok24y\",\"tok24n\"]",
+          "volumeNum": 347858.43367199996,
+          "startDate": "2026-11-13T21:49:32Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:43:14.38911+00"
+        },
+        {
+          "conditionId": "0x0000000000000019",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-1159pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 14, 12:00 AM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok25y\",\"tok25n\"]",
+          "volumeNum": 191635.99254099999,
+          "startDate": "2026-11-13T21:49:32Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:48:29.407228+00"
+        },
+        {
+          "conditionId": "0x000000000000001a",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-14-12pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 14, 12:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok26y\",\"tok26n\"]",
+          "volumeNum": 108605.183328,
+          "startDate": "2026-11-13T21:49:32Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:45:39.999923+00"
+        },
+        {
+          "conditionId": "0x000000000000001b",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-14-1159pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 15, 12:00 AM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok27y\",\"tok27n\"]",
+          "volumeNum": 79876.80877299998,
+          "startDate": "2026-11-13T21:49:31Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:45:39.971264+00"
+        },
+        {
+          "conditionId": "0x000000000000001c",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-7pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 7:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok28y\",\"tok28n\"]",
+          "volumeNum": 52629.405589,
+          "startDate": "2026-11-13T22:38:00Z",
+          "closed": true,
+          "closedTime": "2026-11-14 02:03:10.34632+00"
+        },
+        {
+          "conditionId": "0x000000000000001d",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-9pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 9:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok29y\",\"tok29n\"]",
+          "volumeNum": 314635.74531699996,
+          "startDate": "2026-11-13T23:17:16Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:43:14.417442+00"
+        },
+        {
+          "conditionId": "0x000000000000001e",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-14-2am-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 14, 2:00 AM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok30y\",\"tok30n\"]",
+          "volumeNum": 12587.521601999999,
+          "startDate": "2026-11-13T23:17:26Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:48:29.565465+00"
+        },
+        {
+          "conditionId": "0x000000000000001f",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-14-6am-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 14, 6:00 AM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok31y\",\"tok31n\"]",
+          "volumeNum": 18877.057683999996,
+          "startDate": "2026-11-13T23:17:33Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:47:43.336021+00"
+        },
+        {
+          "conditionId": "0x0000000000000020",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-11pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 11:00 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok32y\",\"tok32n\"]",
+          "volumeNum": 32460.277567999998,
+          "startDate": "2026-11-13T23:48:20Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:43:14.445337+00"
+        },
+        {
+          "conditionId": "0x0000000000000021",
+          "slug": "faa-nationwide-ground-stop-lifted-by-november-13-1030pm-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 10:30 PM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok33y\",\"tok33n\"]",
+          "volumeNum": 34426.404196999996,
+          "startDate": "2026-11-13T23:48:20Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:43:14.477179+00"
+        },
+        {
+          "conditionId": "0x0000000000000022",
+          "slug": "will-the-faas-nationwide-ground-stop-be-lifted-by-november-14-400-am-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 14, 4:00 AM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok34y\",\"tok34n\"]",
+          "volumeNum": 2419.8,
+          "startDate": "2026-11-14T01:10:16Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:48:29.653424+00"
+        },
+        {
+          "conditionId": "0x0000000000000023",
+          "slug": "will-the-faas-nationwide-ground-stop-be-lifted-by-november-14-100-am-et",
+          "question": "Will the FAA's nationwide ground stop be lifted by November 14, 1:00 AM ET?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok35y\",\"tok35n\"]",
+          "volumeNum": 3709.4241,
+          "startDate": "2026-11-14T01:10:15Z",
+          "closed": true,
+          "closedTime": "2026-11-14 03:48:29.622699+00"
+        }
+      ]
+    },
+    {
+      "id": "1320942",
+      "slug": "marco-rubio-out-as-secretary-of-state-byptptpt",
+      "title": "Marco Rubio out as Secretary of State by...?",
+      "startDate": "2026-11-05T18:20:18Z",
+      "volume": 1051379.785713,
+      "tags": [
+        {
+          "slug": "trump",
+          "label": "Trump"
+        },
+        {
+          "slug": "rubio",
+          "label": "rubio"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        },
+        {
+          "slug": "trump-cabinet",
+          "label": "Trump Cabinet"
+        },
+        {
+          "slug": "cabinet-shakeup",
+          "label": "Cabinet Shakeup"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000024",
+          "slug": "marco-rubio-out-as-secretary-of-state-by-november-6-2026",
+          "question": "Marco Rubio out as Secretary of State by November 6, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok36y\",\"tok36n\"]",
+          "volumeNum": 21770.575229000002,
+          "startDate": "2026-11-05T18:20:18Z",
+          "closed": true,
+          "closedTime": "2026-11-07 07:27:45.485202+00"
+        },
+        {
+          "conditionId": "0x0000000000000025",
+          "slug": "marco-rubio-out-as-secretary-of-state-by-november-8-2026",
+          "question": "Marco Rubio out as Secretary of State by November 8, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok37y\",\"tok37n\"]",
+          "volumeNum": 30652.23691,
+          "startDate": "2026-11-05T18:20:18Z",
+          "closed": true,
+          "closedTime": "2026-11-09 07:04:06.049115+00"
+        },
+        {
+          "conditionId": "0x0000000000000026",
+          "slug": "marco-rubio-out-as-secretary-of-state-by-november-15-2026",
+          "question": "Marco Rubio out as Secretary of State by November 15, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok38y\",\"tok38n\"]",
+          "volumeNum": 92674.373271,
+          "startDate": "2026-11-05T18:20:20Z",
+          "closed": true,
+          "closedTime": "2026-11-16 07:01:14.47274+00"
+        },
+        {
+          "conditionId": "0x0000000000000027",
+          "slug": "marco-rubio-out-as-secretary-of-state-by-november-30-2026",
+          "question": "Marco Rubio out as Secretary of State by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok39y\",\"tok39n\"]",
+          "volumeNum": 189090.22753599996,
+          "startDate": "2026-11-05T18:20:20Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:22.468818+00"
+        },
+        {
+          "conditionId": "0x0000000000000028",
+          "slug": "marco-rubio-out-as-secretary-of-state-by-december-31-2026",
+          "question": "Marco Rubio out as Secretary of State by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0665\", \"0.9335\"]",
+          "clobTokenIds": "[\"tok40y\",\"tok40n\"]",
+          "volumeNum": 411860.747208,
+          "startDate": "2026-11-05T18:20:20Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000029",
+          "slug": "marco-rubio-out-as-secretary-of-state-by-march-31-2027",
+          "question": "Marco Rubio out as Secretary of State by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.175\", \"0.825\"]",
+          "clobTokenIds": "[\"tok41y\",\"tok41n\"]",
+          "volumeNum": 305331.625559,
+          "startDate": "2026-11-05T18:20:20Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1432092",
+      "slug": "anthropic-closes-below-ipo-price-by",
+      "title": "Anthropic closes below IPO price ($83) by...?",
+      "startDate": "2026-11-20T15:17:13Z",
+      "volume": 830890.365954,
+      "tags": [
+        {
+          "slug": "ai",
+          "label": "AI"
+        },
+        {
+          "slug": "ipo",
+          "label": "IPO"
+        },
+        {
+          "slug": "ipos",
+          "label": "IPOs"
+        },
+        {
+          "slug": "claude",
+          "label": "Claude"
+        },
+        {
+          "slug": "stocks",
+          "label": "Stocks"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "equities",
+          "label": "Equities"
+        },
+        {
+          "slug": "anthropic",
+          "label": "Anthropic"
+        },
+        {
+          "slug": "anthropic-ipo",
+          "label": "Anthropic IPO"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000002a",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-november-20-2026",
+          "question": "Will Anthropic close below its IPO price by November 20, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok42y\",\"tok42n\"]",
+          "volumeNum": 28025.362735000002,
+          "startDate": "2026-11-20T15:17:13Z",
+          "closed": true,
+          "closedTime": "2026-11-23 16:15:37.018211+00"
+        },
+        {
+          "conditionId": "0x000000000000002b",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-december-15-2026",
+          "question": "Will Anthropic close below its IPO price by December 15, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok43y\",\"tok43n\"]",
+          "volumeNum": 46226.414446,
+          "startDate": "2026-11-20T15:17:13Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.633417+00"
+        },
+        {
+          "conditionId": "0x000000000000002c",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-december-31-2026",
+          "question": "Will Anthropic close below its IPO price by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok44y\",\"tok44n\"]",
+          "volumeNum": 53557.193525999995,
+          "startDate": "2026-11-20T15:17:15Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.662225+00"
+        },
+        {
+          "conditionId": "0x000000000000002d",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-march-31-2027",
+          "question": "Will Anthropic close below its IPO price by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok45y\",\"tok45n\"]",
+          "volumeNum": 156620.72551900003,
+          "startDate": "2026-11-20T15:17:15Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.691935+00"
+        },
+        {
+          "conditionId": "0x000000000000002e",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-november-23-2026",
+          "question": "Will Anthropic close below its IPO price by November 23, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok46y\",\"tok46n\"]",
+          "volumeNum": 144047.331048,
+          "startDate": "2026-11-20T21:18:59Z",
+          "closed": true,
+          "closedTime": "2026-11-24 15:31:51.193528+00"
+        },
+        {
+          "conditionId": "0x000000000000002f",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-november-25-2026",
+          "question": "Will Anthropic close below its IPO price by November 25, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok47y\",\"tok47n\"]",
+          "volumeNum": 203049.18569,
+          "startDate": "2026-11-20T21:22:01Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.720652+00"
+        },
+        {
+          "conditionId": "0x0000000000000030",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-december-4-2026",
+          "question": "Will Anthropic close below its IPO price by December 4, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok48y\",\"tok48n\"]",
+          "volumeNum": 47255.139189,
+          "startDate": "2026-11-20T21:59:23Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.750676+00"
+        },
+        {
+          "conditionId": "0x0000000000000031",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-november-27-2026",
+          "question": "Will Anthropic close below its IPO price by November 27, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok49y\",\"tok49n\"]",
+          "volumeNum": 130597.99948199998,
+          "startDate": "2026-11-20T21:59:23Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.780212+00"
+        },
+        {
+          "conditionId": "0x0000000000000032",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-november-30-2026",
+          "question": "Will Anthropic close below its IPO price by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok50y\",\"tok50n\"]",
+          "volumeNum": 8111.574332,
+          "startDate": "2026-11-24T15:39:59Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.604819+00"
+        },
+        {
+          "conditionId": "0x0000000000000033",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-december-1-2026",
+          "question": "Will Anthropic close below its IPO price by December 1, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok51y\",\"tok51n\"]",
+          "volumeNum": 5125.598625,
+          "startDate": "2026-11-24T15:40:14Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.810849+00"
+        },
+        {
+          "conditionId": "0x0000000000000034",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-december-3-2026",
+          "question": "Will Anthropic close below its IPO price by December 3, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok52y\",\"tok52n\"]",
+          "volumeNum": 4548.348999,
+          "startDate": "2026-11-24T15:44:04Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.840371+00"
+        },
+        {
+          "conditionId": "0x0000000000000035",
+          "slug": "will-anthropic-close-below-its-ipo-price-by-december-2-2026",
+          "question": "Will Anthropic close below its IPO price by December 2, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok53y\",\"tok53n\"]",
+          "volumeNum": 3725.492363,
+          "startDate": "2026-11-24T15:44:05Z",
+          "closed": true,
+          "closedTime": "2026-11-25 15:31:29.871156+00"
+        }
+      ]
+    },
+    {
+      "id": "1360126",
+      "slug": "russia-x-ukraine-energy-ceasefire-agreement-by",
+      "title": "Russia x Ukraine energy ceasefire agreement by...?",
+      "startDate": "2026-11-11T00:12:56Z",
+      "volume": 706505.439567,
+      "tags": [
+        {
+          "slug": "trump",
+          "label": "Trump"
+        },
+        {
+          "slug": "putin",
+          "label": "putin"
+        },
+        {
+          "slug": "russia",
+          "label": "Russia"
+        },
+        {
+          "slug": "energy",
+          "label": "energy"
+        },
+        {
+          "slug": "ukraine",
+          "label": "Ukraine"
+        },
+        {
+          "slug": "zelensky",
+          "label": "zelensky"
+        },
+        {
+          "slug": "zelenskyy",
+          "label": "zelenskyy"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        },
+        {
+          "slug": "ukraine-peace-deal",
+          "label": "Ukraine Peace Deal"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000036",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-november-15-2026",
+          "question": "Russia x Ukraine energy ceasefire agreement by November 15, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok54y\",\"tok54n\"]",
+          "volumeNum": 142605.50628100004,
+          "startDate": "2026-11-11T00:12:56Z",
+          "closed": true,
+          "closedTime": "2026-11-16 00:03:20.312841+00"
+        },
+        {
+          "conditionId": "0x0000000000000037",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-november-30-2026",
+          "question": "Russia x Ukraine energy ceasefire agreement by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok55y\",\"tok55n\"]",
+          "volumeNum": 221683.98791999999,
+          "startDate": "2026-11-11T00:12:56Z",
+          "closed": true,
+          "closedTime": "2026-12-01 00:05:07.122922+00"
+        },
+        {
+          "conditionId": "0x0000000000000038",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-december-31-2026",
+          "question": "Russia x Ukraine energy ceasefire agreement by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.065\", \"0.935\"]",
+          "clobTokenIds": "[\"tok56y\",\"tok56n\"]",
+          "volumeNum": 279375.008324,
+          "startDate": "2026-11-11T00:12:56Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000039",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-march-31-2027",
+          "question": "Russia x Ukraine energy ceasefire agreement by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.225\", \"0.775\"]",
+          "clobTokenIds": "[\"tok57y\",\"tok57n\"]",
+          "volumeNum": 13388.566947,
+          "startDate": "2026-11-26T16:53:22Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000003a",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-june-30-2027",
+          "question": "Russia x Ukraine energy ceasefire agreement by June 30, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok58y\",\"tok58n\"]",
+          "volumeNum": 19967.947841,
+          "startDate": "2026-11-26T16:53:22Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000003b",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-december-31-2027",
+          "question": "Russia x Ukraine energy ceasefire agreement by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.7\", \"0.3\"]",
+          "clobTokenIds": "[\"tok59y\",\"tok59n\"]",
+          "volumeNum": 15131.071556,
+          "startDate": "2026-11-27T15:09:27Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000003c",
+          "slug": "russia-x-ukraine-energy-ceasefire-agreement-by-january-31-2027",
+          "question": "Russia x Ukraine energy ceasefire agreement by January 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.135\", \"0.865\"]",
+          "clobTokenIds": "[\"tok60y\",\"tok60n\"]",
+          "volumeNum": 14353.350697999998,
+          "startDate": "2026-11-27T15:09:27Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1367271",
+      "slug": "nvidia-vp-kimberly-powell-announced-resignation-or-removal-byptptpt",
+      "title": "NVIDIA VP Kimberly Powell announced resignation or removal by...?",
+      "startDate": "2026-11-11T22:36:46Z",
+      "volume": 649589.6834199999,
+      "tags": [
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "resign",
+          "label": "resign"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000003d",
+          "slug": "kimberly-powell-announced-resignation-or-removal-by-november-30-2026",
+          "question": "Kimberly Powell announced resignation or removal by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok61y\",\"tok61n\"]",
+          "volumeNum": 179208.28880700003,
+          "startDate": "2026-11-11T22:36:46Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:21:51.130839+00"
+        },
+        {
+          "conditionId": "0x000000000000003e",
+          "slug": "kimberly-powell-announced-resignation-or-removal-by-december-31-2026",
+          "question": "Kimberly Powell announced resignation or removal by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.205\", \"0.795\"]",
+          "clobTokenIds": "[\"tok62y\",\"tok62n\"]",
+          "volumeNum": 470381.3946129999,
+          "startDate": "2026-11-11T22:36:46Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1373540",
+      "slug": "jensen-huang-publicly-testifies-before-congress-byptptpt",
+      "title": "Jensen Huang publicly testifies before Congress by...?",
+      "startDate": "2026-11-12T19:34:33Z",
+      "volume": 645839.949521,
+      "tags": [
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "hearing",
+          "label": "hearing"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        },
+        {
+          "slug": "nvidia-earnings",
+          "label": "NVIDIA Earnings"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000003f",
+          "slug": "will-jensen-huang-publicly-testify-before-congress-by-december-31-2026",
+          "question": "Will Jensen Huang publicly testify before Congress by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok63y\",\"tok63n\"]",
+          "volumeNum": 413797.68196700007,
+          "startDate": "2026-11-12T19:34:33Z",
+          "closed": true,
+          "closedTime": "2026-12-03 17:15:33.603329+00"
+        },
+        {
+          "conditionId": "0x0000000000000040",
+          "slug": "will-jensen-huang-publicly-testify-before-congress-by-march-31-2027",
+          "question": "Will Jensen Huang publicly testify before Congress by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok64y\",\"tok64n\"]",
+          "volumeNum": 90686.952281,
+          "startDate": "2026-11-12T19:34:35Z",
+          "closed": true,
+          "closedTime": "2026-12-03 17:15:33.632138+00"
+        },
+        {
+          "conditionId": "0x0000000000000041",
+          "slug": "will-jensen-huang-publicly-testify-before-congress-by-june-30-2027",
+          "question": "Will Jensen Huang publicly testify before Congress by June 30, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok65y\",\"tok65n\"]",
+          "volumeNum": 86520.42355100001,
+          "startDate": "2026-11-12T19:34:35Z",
+          "closed": true,
+          "closedTime": "2026-12-03 17:15:33.660478+00"
+        },
+        {
+          "conditionId": "0x0000000000000042",
+          "slug": "will-jensen-huang-publicly-testify-before-congress-by-december-3-2026",
+          "question": "Will Jensen Huang publicly testify before Congress by December 3, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok66y\",\"tok66n\"]",
+          "volumeNum": 30313.794985,
+          "startDate": "2026-11-24T19:37:03Z",
+          "closed": true,
+          "closedTime": "2026-12-03 17:15:33.715183+00"
+        },
+        {
+          "conditionId": "0x0000000000000043",
+          "slug": "will-jensen-huang-publicly-testify-before-congress-by-december-7-2026",
+          "question": "Will Jensen Huang publicly testify before Congress by December 7, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok67y\",\"tok67n\"]",
+          "volumeNum": 24521.096737,
+          "startDate": "2026-11-24T19:37:08Z",
+          "closed": true,
+          "closedTime": "2026-12-03 17:15:33.687865+00"
+        }
+      ]
+    },
+    {
+      "id": "1373408",
+      "slug": "another-nvidia-board-member-announced-resignation-or-removal-byptptpt",
+      "title": "Another NVIDIA board member announced resignation or removal by...?",
+      "startDate": "2026-11-12T19:14:29Z",
+      "volume": 526779.911196,
+      "tags": [
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "resign",
+          "label": "resign"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000044",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-november-30-2026",
+          "question": "Another NVIDIA board member announced resignation or removal by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok68y\",\"tok68n\"]",
+          "volumeNum": 104811.434823,
+          "startDate": "2026-11-12T19:14:29Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:15:53.53717+00"
+        },
+        {
+          "conditionId": "0x0000000000000045",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-december-31-2026",
+          "question": "Another NVIDIA board member announced resignation or removal by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.155\", \"0.845\"]",
+          "clobTokenIds": "[\"tok69y\",\"tok69n\"]",
+          "volumeNum": 307018.47424799995,
+          "startDate": "2026-11-12T19:14:31Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000046",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-december-31-2027",
+          "question": "Another NVIDIA board member announced resignation or removal by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.735\", \"0.265\"]",
+          "clobTokenIds": "[\"tok70y\",\"tok70n\"]",
+          "volumeNum": 27265.838780000002,
+          "startDate": "2026-11-27T21:39:18Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000047",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-june-30-2027",
+          "question": "Another NVIDIA board member announced resignation or removal by June 30, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.66\", \"0.34\"]",
+          "clobTokenIds": "[\"tok71y\",\"tok71n\"]",
+          "volumeNum": 3443.81771,
+          "startDate": "2026-11-27T21:39:18Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000048",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-march-31-2027",
+          "question": "Another NVIDIA board member announced resignation or removal by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.595\", \"0.405\"]",
+          "clobTokenIds": "[\"tok72y\",\"tok72n\"]",
+          "volumeNum": 7451.379602,
+          "startDate": "2026-11-27T21:39:18Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000049",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-january-31-2027",
+          "question": "Another NVIDIA board member announced resignation or removal by January 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.445\", \"0.555\"]",
+          "clobTokenIds": "[\"tok73y\",\"tok73n\"]",
+          "volumeNum": 3487.240985,
+          "startDate": "2026-11-27T21:39:16Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000004a",
+          "slug": "another-nvidia-board-member-announced-resignation-or-removal-by-december-15-2026",
+          "question": "Another NVIDIA board member announced resignation or removal by December 15, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.075\", \"0.925\"]",
+          "clobTokenIds": "[\"tok74y\",\"tok74n\"]",
+          "volumeNum": 73301.725048,
+          "startDate": "2026-11-27T21:42:53Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1470179",
+      "slug": "next-general-secretary-of-the-chinese-communist-party",
+      "title": "Next General Secretary of the Chinese Communist Party?",
+      "startDate": "2026-11-27T22:04:08Z",
+      "volume": 506519.776728,
+      "tags": [
+        {
+          "slug": "xi",
+          "label": "Xi"
+        },
+        {
+          "slug": "china",
+          "label": "China"
+        },
+        {
+          "slug": "world",
+          "label": "World"
+        },
+        {
+          "slug": "purges",
+          "label": "purges"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000004b",
+          "slug": "will-xi-jinping-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Xi Jinping be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.9065\", \"0.0935\"]",
+          "clobTokenIds": "[\"tok75y\",\"tok75n\"]",
+          "volumeNum": 176950.024622,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000004c",
+          "slug": "will-li-qiang-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Li Qiang be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0785\", \"0.9215\"]",
+          "clobTokenIds": "[\"tok76y\",\"tok76n\"]",
+          "volumeNum": 84675.523931,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000004d",
+          "slug": "will-zhao-leji-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Zhao Leji be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok77y\",\"tok77n\"]",
+          "volumeNum": 8886.197131,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000004e",
+          "slug": "will-wang-huning-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Wang Huning be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0015\", \"0.9985\"]",
+          "clobTokenIds": "[\"tok78y\",\"tok78n\"]",
+          "volumeNum": 45474.469666000005,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000004f",
+          "slug": "will-cai-qi-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Cai Qi be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok79y\",\"tok79n\"]",
+          "volumeNum": 23750.059834,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000050",
+          "slug": "will-ding-xuexiang-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Ding Xuexiang be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0075\", \"0.9925\"]",
+          "clobTokenIds": "[\"tok80y\",\"tok80n\"]",
+          "volumeNum": 62043.888376,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000051",
+          "slug": "will-li-xi-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Li Xi be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok81y\",\"tok81n\"]",
+          "volumeNum": 5819.276303000001,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000052",
+          "slug": "will-chen-miner-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Chen Min’er be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0015\", \"0.9985\"]",
+          "clobTokenIds": "[\"tok82y\",\"tok82n\"]",
+          "volumeNum": 24544.347,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000053",
+          "slug": "will-yin-li-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Yin Li be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok83y\",\"tok83n\"]",
+          "volumeNum": 4265.009,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000054",
+          "slug": "will-zhang-guoqing-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Zhang Guoqing be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok84y\",\"tok84n\"]",
+          "volumeNum": 4731.093000000001,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000055",
+          "slug": "will-liu-guozhong-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Liu Guozhong be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok85y\",\"tok85n\"]",
+          "volumeNum": 2356.428,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000056",
+          "slug": "will-li-shulei-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Li Shulei be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0005\", \"0.9995\"]",
+          "clobTokenIds": "[\"tok86y\",\"tok86n\"]",
+          "volumeNum": 3408.369,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000057",
+          "slug": "will-person-a-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person A be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok87y\",\"tok87n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:19.426158Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000058",
+          "slug": "will-person-b-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person B be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok88y\",\"tok88n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:19.98009Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000059",
+          "slug": "will-person-c-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person C be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok89y\",\"tok89n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:20.581991Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000005a",
+          "slug": "will-person-d-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person D be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok90y\",\"tok90n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:21.156514Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000005b",
+          "slug": "will-person-e-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person E be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok91y\",\"tok91n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:21.75378Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000005c",
+          "slug": "will-person-f-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person F be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok92y\",\"tok92n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:22.379196Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000005d",
+          "slug": "will-person-g-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person G be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok93y\",\"tok93n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:22.971005Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000005e",
+          "slug": "will-person-h-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person H be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok94y\",\"tok94n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:23.544131Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000005f",
+          "slug": "will-person-i-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person I be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok95y\",\"tok95n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:24.075137Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000060",
+          "slug": "will-person-j-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person J be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok96y\",\"tok96n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:24.759622Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000061",
+          "slug": "will-person-k-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person K be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok97y\",\"tok97n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:25.372949Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000062",
+          "slug": "will-person-l-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person L be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok98y\",\"tok98n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:26.021531Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000063",
+          "slug": "will-person-m-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person M be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok99y\",\"tok99n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:26.690734Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000064",
+          "slug": "will-person-n-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person N be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok100y\",\"tok100n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:27.330555Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000065",
+          "slug": "will-person-o-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person O be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok101y\",\"tok101n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:27.894153Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000066",
+          "slug": "will-person-p-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person P be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok102y\",\"tok102n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:28.481502Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000067",
+          "slug": "will-person-q-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person Q be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok103y\",\"tok103n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:29.208386Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000068",
+          "slug": "will-person-r-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person R be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok104y\",\"tok104n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:29.778259Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000069",
+          "slug": "will-person-s-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person S be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok105y\",\"tok105n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:30.490226Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000006a",
+          "slug": "will-person-t-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person T be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok106y\",\"tok106n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:31.088061Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000006b",
+          "slug": "will-person-u-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person U be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok107y\",\"tok107n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:31.98306Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000006c",
+          "slug": "will-person-v-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person V be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok108y\",\"tok108n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:32.650477Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000006d",
+          "slug": "will-person-w-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person W be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok109y\",\"tok109n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:33.356228Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000006e",
+          "slug": "will-person-x-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person X be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok110y\",\"tok110n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:34.009242Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000006f",
+          "slug": "will-person-y-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person Y be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok111y\",\"tok111n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:34.771969Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000070",
+          "slug": "will-person-z-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person Z be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok112y\",\"tok112n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:35.368845Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000071",
+          "slug": "will-person-aa-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AA be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok113y\",\"tok113n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:35.948129Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000072",
+          "slug": "will-person-ab-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AB be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok114y\",\"tok114n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:36.654627Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000073",
+          "slug": "will-person-ac-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AC be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok115y\",\"tok115n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:37.325281Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000074",
+          "slug": "will-person-ad-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AD be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok116y\",\"tok116n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:37.919695Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000075",
+          "slug": "will-person-ae-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AE be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok117y\",\"tok117n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:38.599448Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000076",
+          "slug": "will-person-af-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AF be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok118y\",\"tok118n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:39.278944Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000077",
+          "slug": "will-person-ag-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AG be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok119y\",\"tok119n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:39.940895Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000078",
+          "slug": "will-person-ah-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AH be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok120y\",\"tok120n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:40.606549Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000079",
+          "slug": "will-person-ai-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AI be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok121y\",\"tok121n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:41.180939Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000007a",
+          "slug": "will-person-aj-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AJ be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok122y\",\"tok122n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:41.738353Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000007b",
+          "slug": "will-person-ak-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AK be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok123y\",\"tok123n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:42.323874Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000007c",
+          "slug": "will-person-al-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AL be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok124y\",\"tok124n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:42.939163Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000007d",
+          "slug": "will-person-am-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AM be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok125y\",\"tok125n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:43.565534Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000007e",
+          "slug": "will-person-an-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AN be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok126y\",\"tok126n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:44.19952Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000007f",
+          "slug": "will-person-ao-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AO be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok127y\",\"tok127n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:44.841374Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000080",
+          "slug": "will-person-ap-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AP be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok128y\",\"tok128n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:45.489897Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000081",
+          "slug": "will-person-aq-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AQ be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok129y\",\"tok129n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:46.267134Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000082",
+          "slug": "will-person-ar-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AR be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok130y\",\"tok130n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:47.031507Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000083",
+          "slug": "will-person-as-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AS be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok131y\",\"tok131n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:47.65287Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000084",
+          "slug": "will-person-at-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AT be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok132y\",\"tok132n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:48.304574Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000085",
+          "slug": "will-person-au-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AU be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok133y\",\"tok133n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:48.912094Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000086",
+          "slug": "will-person-av-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AV be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok134y\",\"tok134n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:49.560855Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000087",
+          "slug": "will-person-aw-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AW be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok135y\",\"tok135n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:50.323624Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000088",
+          "slug": "will-person-ax-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will Person AX be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok136y\",\"tok136n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:50.960644Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000089",
+          "slug": "will-no-one-be-elected-general-secretary-of-the-chinese-communist-party-by-december-31-2027",
+          "question": "Will no one be elected General Secretary of the Chinese Communist Party by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.003\", \"0.997\"]",
+          "clobTokenIds": "[\"tok137y\",\"tok137n\"]",
+          "volumeNum": 59615.090865000006,
+          "startDate": "2026-11-27T22:04:08Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000008a",
+          "slug": "will-anyone-other-than-the-listed-individuals-be-the-next-general-secretary-of-the-chinese-communist-party",
+          "question": "Will anyone other than the listed individuals be the next General Secretary of the Chinese Communist Party?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.5\", \"0.5\"]",
+          "clobTokenIds": "[\"tok138y\",\"tok138n\"]",
+          "volumeNum": 0,
+          "startDate": "2026-11-27T22:02:52.193886Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1486517",
+      "slug": "us-iran-effective-ceasefire-continues-throughptptpt-20261130",
+      "title": "US-Iran effective ceasefire continues through...?",
+      "startDate": "2026-11-30T21:22:52Z",
+      "volume": 474759.040759,
+      "tags": [
+        {
+          "slug": "iran",
+          "label": "Iran"
+        },
+        {
+          "slug": "trump",
+          "label": "Trump"
+        },
+        {
+          "slug": "israel",
+          "label": "Israel"
+        },
+        {
+          "slug": "military",
+          "label": "Military"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        },
+        {
+          "slug": "middle-east",
+          "label": "Middle East"
+        },
+        {
+          "slug": "trump-iran",
+          "label": "U.S. x Iran"
+        },
+        {
+          "slug": "israel-x-iran",
+          "label": "Israel x Iran"
+        },
+        {
+          "slug": "diplomacy-ceasefire",
+          "label": "Iran Ceasefire"
+        },
+        {
+          "slug": "military-action",
+          "label": "Military Actions"
+        },
+        {
+          "slug": "military-strikes",
+          "label": "Military Strikes"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000008b",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-december-15-20261130",
+          "question": "US x Iran effective ceasefire continues through December 15, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.535\", \"0.465\"]",
+          "clobTokenIds": "[\"tok139y\",\"tok139n\"]",
+          "volumeNum": 122421.26303600002,
+          "startDate": "2026-11-30T21:22:52Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000008c",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-december-31-20261130",
+          "question": "US x Iran effective ceasefire continues through December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.265\", \"0.735\"]",
+          "clobTokenIds": "[\"tok140y\",\"tok140n\"]",
+          "volumeNum": 53655.318393999994,
+          "startDate": "2026-11-30T21:22:54Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000008d",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-january-31-2027-20261130",
+          "question": "US x Iran effective ceasefire continues through January 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.165\", \"0.835\"]",
+          "clobTokenIds": "[\"tok141y\",\"tok141n\"]",
+          "volumeNum": 82928.449239,
+          "startDate": "2026-11-30T21:22:54Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000008e",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-december-7-20261130",
+          "question": "US x Iran effective ceasefire continues through December 7, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.735\", \"0.265\"]",
+          "clobTokenIds": "[\"tok142y\",\"tok142n\"]",
+          "volumeNum": 111575.48559,
+          "startDate": "2026-11-30T21:49:32Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000008f",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-december-3-20261130",
+          "question": "US x Iran effective ceasefire continues through December 3, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.959\", \"0.041\"]",
+          "clobTokenIds": "[\"tok143y\",\"tok143n\"]",
+          "volumeNum": 93740.432849,
+          "startDate": "2026-12-01T15:29:01Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000090",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-january-15-2027-20261130",
+          "question": "US x Iran effective ceasefire continues through January 15, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.23\", \"0.77\"]",
+          "clobTokenIds": "[\"tok144y\",\"tok144n\"]",
+          "volumeNum": 1291.583427,
+          "startDate": "2026-12-01T15:29:01Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000091",
+          "slug": "us-x-iran-effective-ceasefire-continues-through-december-22-20261130",
+          "question": "US x Iran effective ceasefire continues through December 22, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.34\", \"0.66\"]",
+          "clobTokenIds": "[\"tok145y\",\"tok145n\"]",
+          "volumeNum": 9146.508224,
+          "startDate": "2026-12-01T15:29:01Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1367767",
+      "slug": "jensen-huang-arrested-byptptpt",
+      "title": "Jensen Huang arrested by...?",
+      "startDate": "2026-11-12T00:10:20Z",
+      "volume": 459042.951831,
+      "tags": [
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "arrest",
+          "label": "arrest"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "arrested",
+          "label": "arrested"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000092",
+          "slug": "will-jensen-huang-be-arrested-by-november-30-2026",
+          "question": "Will Jensen Huang be arrested by November 30, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok146y\",\"tok146n\"]",
+          "volumeNum": 98981.76968600001,
+          "startDate": "2026-11-12T00:10:20Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:22.613747+00"
+        },
+        {
+          "conditionId": "0x0000000000000093",
+          "slug": "will-jensen-huang-be-arrested-by-december-31-2026",
+          "question": "Will Jensen Huang be arrested by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.108\", \"0.892\"]",
+          "clobTokenIds": "[\"tok147y\",\"tok147n\"]",
+          "volumeNum": 360061.182145,
+          "startDate": "2026-11-12T00:10:20Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1487278",
+      "slug": "kim-jong-un-visits-china-by",
+      "title": "Kim Jong Un visits China by...?",
+      "startDate": "2026-12-01T00:59:54Z",
+      "volume": 420854.38160399994,
+      "tags": [
+        {
+          "slug": "china",
+          "label": "China"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        },
+        {
+          "slug": "kim-jong-un",
+          "label": "Kim Jong Un"
+        },
+        {
+          "slug": "north-korea",
+          "label": "North Korea"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000094",
+          "slug": "kim-jong-un-visits-china-by-december-31-2026",
+          "question": "Kim Jong Un visits China by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.026\", \"0.974\"]",
+          "clobTokenIds": "[\"tok148y\",\"tok148n\"]",
+          "volumeNum": 375123.95514599996,
+          "startDate": "2026-12-01T00:59:54Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000095",
+          "slug": "kim-jong-un-visits-china-by-january-31-2027",
+          "question": "Kim Jong Un visits China by January 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.098\", \"0.902\"]",
+          "clobTokenIds": "[\"tok149y\",\"tok149n\"]",
+          "volumeNum": 45730.426458,
+          "startDate": "2026-12-01T00:59:54Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x0000000000000096",
+          "slug": "kim-jong-un-visits-china-by-december-15-2026",
+          "question": "Kim Jong Un visits China by December 15, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.455\", \"0.545\"]",
+          "clobTokenIds": "[\"tok150y\",\"tok150n\"]",
+          "volumeNum": null,
+          "startDate": "2026-12-01T09:02:36Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1382473",
+      "slug": "what-technical-failure-caused-the-faas-nationwide-ground-stop",
+      "title": "What technical failure caused the FAA's nationwide ground stop?",
+      "startDate": "2026-11-13T22:27:49Z",
+      "volume": 385763.09601800004,
+      "tags": [
+        {
+          "slug": "faa",
+          "label": "FAA"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "hack",
+          "label": "hack"
+        },
+        {
+          "slug": "outage",
+          "label": "outage"
+        },
+        {
+          "slug": "flights",
+          "label": "Flights"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "aviation",
+          "label": "aviation"
+        },
+        {
+          "slug": "ground-stop",
+          "label": "Ground Stop"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x0000000000000097",
+          "slug": "faa-ground-stop-cause-equipment-or-system-failure",
+          "question": "Will it be confirmed that an equipment, software, power or telecommunications failure caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok151y\",\"tok151n\"]",
+          "volumeNum": 5369.9290089999995,
+          "startDate": "2026-11-13T22:27:50Z",
+          "closed": true,
+          "closedTime": "2026-11-15 02:23:18.319211+00"
+        },
+        {
+          "conditionId": "0x0000000000000098",
+          "slug": "faa-ground-stop-cause-maintenance-or-upgrade-work",
+          "question": "Will it be confirmed that maintenance, an upgrade or another planned change to an FAA or contractor system caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok152y\",\"tok152n\"]",
+          "volumeNum": 21951.856083,
+          "startDate": "2026-11-13T22:27:50Z",
+          "closed": true,
+          "closedTime": "2026-11-15 02:46:44.580979+00"
+        },
+        {
+          "conditionId": "0x0000000000000099",
+          "slug": "faa-ground-stop-cause-cable-cut-or-physical-damage",
+          "question": "Will it be confirmed that accidental damage to a cable, line or other physical equipment caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok153y\",\"tok153n\"]",
+          "volumeNum": 22739.311923999998,
+          "startDate": "2026-11-13T22:27:49Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:39.934957+00"
+        },
+        {
+          "conditionId": "0x000000000000009a",
+          "slug": "faa-ground-stop-cause-software-or-configuration-error",
+          "question": "Will it be confirmed that a software or configuration error caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok154y\",\"tok154n\"]",
+          "volumeNum": 307449.61819000007,
+          "startDate": "2026-11-13T22:27:49Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:01.422508+00"
+        },
+        {
+          "conditionId": "0x000000000000009b",
+          "slug": "faa-ground-stop-cause-telecom-carrier-or-contractor-fault",
+          "question": "Will it be confirmed that a failure at a telecommunications carrier or other FAA contractor caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok155y\",\"tok155n\"]",
+          "volumeNum": 7136.762443,
+          "startDate": "2026-11-13T22:27:49Z",
+          "closed": true,
+          "closedTime": "2026-11-15 02:57:25.672545+00"
+        },
+        {
+          "conditionId": "0x000000000000009c",
+          "slug": "faa-ground-stop-cause-smart-ai-system",
+          "question": "Will it be confirmed that a problem with the FAA's SMART air traffic management system caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok156y\",\"tok156n\"]",
+          "volumeNum": 19689.737608,
+          "startDate": "2026-11-13T22:27:49Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:40.341124+00"
+        },
+        {
+          "conditionId": "0x000000000000009d",
+          "slug": "faa-ground-stop-cause-emp",
+          "question": "Will it be confirmed that an electromagnetic pulse (EMP) caused the FAA's nationwide ground stop on November 13?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok157y\",\"tok157n\"]",
+          "volumeNum": 1425.8807610000001,
+          "startDate": "2026-11-13T22:27:51Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:57.035478+00"
+        }
+      ]
+    },
+    {
+      "id": "1367610",
+      "slug": "jensen-huang-resigned-or-removed-and-nvidia-market-cap-above-4t-end-of-2026",
+      "title": "Jensen Huang resigned or removed & Nvidia above $4T end of 2026?",
+      "startDate": "2026-11-11T23:47:26Z",
+      "volume": 374884.41825700004,
+      "tags": [
+        {
+          "slug": "ceo",
+          "label": "ceo"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "resign",
+          "label": "resign"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "midterm-conditionals",
+          "label": "Conditionals"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x000000000000009e",
+          "slug": "jensen-huang-resigned-or-removed-and-nvidia-4t-end-of-2026-resigned-over",
+          "question": "Will Jensen Huang's resignation or removal be announced and Nvidia's market cap be above $4T at the end of 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.185\", \"0.815\"]",
+          "clobTokenIds": "[\"tok158y\",\"tok158n\"]",
+          "volumeNum": 153240.12880200002,
+          "startDate": "2026-11-11T23:47:26Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x000000000000009f",
+          "slug": "jensen-huang-resigned-or-removed-and-nvidia-4t-end-of-2026-resigned-under",
+          "question": "Will Jensen Huang's resignation or removal be announced and Nvidia's market cap be below $4T at the end of 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.81\", \"0.19\"]",
+          "clobTokenIds": "[\"tok159y\",\"tok159n\"]",
+          "volumeNum": 154108.779401,
+          "startDate": "2026-11-11T23:47:26Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000a0",
+          "slug": "jensen-huang-resigned-or-removed-and-nvidia-4t-end-of-2026-not-resigned-over",
+          "question": "Will Jensen Huang's resignation or removal not be announced and Nvidia's market cap be above $4T at the end of 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok160y\",\"tok160n\"]",
+          "volumeNum": 25733.683225999997,
+          "startDate": "2026-11-11T23:47:26Z",
+          "closed": true,
+          "closedTime": "2026-11-12 16:38:54.125672+00"
+        },
+        {
+          "conditionId": "0x00000000000000a1",
+          "slug": "jensen-huang-resigned-or-removed-and-nvidia-4t-end-of-2026-not-resigned-under",
+          "question": "Will Jensen Huang's resignation or removal not be announced and Nvidia's market cap be below $4T at the end of 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok161y\",\"tok161n\"]",
+          "volumeNum": 41801.826828000005,
+          "startDate": "2026-11-11T23:47:26Z",
+          "closed": true,
+          "closedTime": "2026-11-12 16:38:54.122021+00"
+        }
+      ]
+    },
+    {
+      "id": "1384925",
+      "slug": "anthropic-opening-share-price-on-ipo-day",
+      "title": "Anthropic opening share price on IPO day?",
+      "startDate": "2026-11-14T06:20:16Z",
+      "volume": 367378.903012,
+      "tags": [
+        {
+          "slug": "ai",
+          "label": "AI"
+        },
+        {
+          "slug": "ipo",
+          "label": "IPO"
+        },
+        {
+          "slug": "ipos",
+          "label": "IPOs"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "anthropic",
+          "label": "Anthropic"
+        },
+        {
+          "slug": "anthropic-ipo",
+          "label": "Anthropic IPO"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000a2",
+          "slug": "anthropic-ipo-opening-price-under-70",
+          "question": "Will Anthropic open below $70 on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok162y\",\"tok162n\"]",
+          "volumeNum": 10275.986643,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.844579+00"
+        },
+        {
+          "conditionId": "0x00000000000000a3",
+          "slug": "anthropic-ipo-opening-price-70-80",
+          "question": "Will Anthropic open between $70 and $80 on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok163y\",\"tok163n\"]",
+          "volumeNum": 20848.019653000003,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.870815+00"
+        },
+        {
+          "conditionId": "0x00000000000000a4",
+          "slug": "anthropic-ipo-opening-price-80-90",
+          "question": "Will Anthropic open between $80 and $90 on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok164y\",\"tok164n\"]",
+          "volumeNum": 44711.187752,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.855007+00"
+        },
+        {
+          "conditionId": "0x00000000000000a5",
+          "slug": "anthropic-ipo-opening-price-90-100",
+          "question": "Will Anthropic open between $90 and $100 on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok165y\",\"tok165n\"]",
+          "volumeNum": 34362.797189,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.860156+00"
+        },
+        {
+          "conditionId": "0x00000000000000a6",
+          "slug": "anthropic-ipo-opening-price-100-110",
+          "question": "Will Anthropic open between $100 and $110 on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok166y\",\"tok166n\"]",
+          "volumeNum": 62905.202151000005,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.86551+00"
+        },
+        {
+          "conditionId": "0x00000000000000a7",
+          "slug": "anthropic-ipo-opening-price-110-120",
+          "question": "Will Anthropic open between $110 and $120 on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok167y\",\"tok167n\"]",
+          "volumeNum": 153488.22913800002,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.839381+00"
+        },
+        {
+          "conditionId": "0x00000000000000a8",
+          "slug": "anthropic-ipo-opening-price-120-plus",
+          "question": "Will Anthropic open at $120 or more on its first trading day?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok168y\",\"tok168n\"]",
+          "volumeNum": 38054.513486,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.833928+00"
+        },
+        {
+          "conditionId": "0x00000000000000a9",
+          "slug": "anthropic-ipo-opening-price-no-ipo-by-2027",
+          "question": "No Anthropic IPO by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok169y\",\"tok169n\"]",
+          "volumeNum": 2732.967,
+          "startDate": "2026-11-14T06:20:16Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:52:44.849784+00"
+        }
+      ]
+    },
+    {
+      "id": "1455365",
+      "slug": "open-source-model-ranked-1-on-arena-by",
+      "title": "Open-source model ranked #1 on Arena by...?",
+      "startDate": "2026-11-24T22:00:43Z",
+      "volume": 358695.10683299997,
+      "tags": [
+        {
+          "slug": "ai",
+          "label": "AI"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "ai-rankings",
+          "label": "AI Rankings"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000aa",
+          "slug": "open-source-model-ranked-1-on-arena-by-march-31-2027",
+          "question": "Will an open-source model be ranked #1 on Arena by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.065\", \"0.935\"]",
+          "clobTokenIds": "[\"tok170y\",\"tok170n\"]",
+          "volumeNum": 106760.638818,
+          "startDate": "2026-11-24T22:00:43Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000ab",
+          "slug": "open-source-model-ranked-1-on-arena-by-june-30-2027",
+          "question": "Will an open-source model be ranked #1 on Arena by June 30, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.115\", \"0.885\"]",
+          "clobTokenIds": "[\"tok171y\",\"tok171n\"]",
+          "volumeNum": 119936.93022499999,
+          "startDate": "2026-11-24T22:00:44Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000ac",
+          "slug": "open-source-model-ranked-1-on-arena-by-december-31-2027",
+          "question": "Will an open-source model be ranked #1 on Arena by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.195\", \"0.805\"]",
+          "clobTokenIds": "[\"tok172y\",\"tok172n\"]",
+          "volumeNum": 103065.41947299999,
+          "startDate": "2026-11-24T22:00:43Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000ad",
+          "slug": "open-source-model-ranked-1-on-arena-by-december-31-2026",
+          "question": "Will an open-source model be ranked #1 on Arena by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0055\", \"0.9945\"]",
+          "clobTokenIds": "[\"tok173y\",\"tok173n\"]",
+          "volumeNum": 28932.118316999993,
+          "startDate": "2026-11-25T00:00:09Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1450601",
+      "slug": "gpu-compute-futures-traded-in-the-us-by",
+      "title": "GPU compute futures trading in the US by...?",
+      "startDate": "2026-11-24T01:51:19Z",
+      "volume": 355678.79853499995,
+      "tags": [
+        {
+          "slug": "ai",
+          "label": "AI"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "compute",
+          "label": "Compute"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000ae",
+          "slug": "gpu-compute-futures-traded-in-the-us-by-december-31-2026",
+          "question": "Will a GPU compute futures contract trade on a US exchange by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.01\", \"0.99\"]",
+          "clobTokenIds": "[\"tok174y\",\"tok174n\"]",
+          "volumeNum": 138425.32151399995,
+          "startDate": "2026-11-24T01:51:19Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000af",
+          "slug": "gpu-compute-futures-traded-in-the-us-by-march-31-2027",
+          "question": "Will a GPU compute futures contract trade on a US exchange by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.565\", \"0.435\"]",
+          "clobTokenIds": "[\"tok175y\",\"tok175n\"]",
+          "volumeNum": 91560.464629,
+          "startDate": "2026-11-24T01:51:19Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000b0",
+          "slug": "gpu-compute-futures-traded-in-the-us-by-june-30-2027",
+          "question": "Will a GPU compute futures contract trade on a US exchange by June 30, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.675\", \"0.325\"]",
+          "clobTokenIds": "[\"tok176y\",\"tok176n\"]",
+          "volumeNum": 125693.012392,
+          "startDate": "2026-11-24T01:51:19Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1382231",
+      "slug": "faa-outage-attributed-to-iran",
+      "title": "FAA outage attributed to Iran?",
+      "startDate": "2026-11-13T21:35:34Z",
+      "volume": 318939.878913,
+      "tags": [
+        {
+          "slug": "faa",
+          "label": "FAA"
+        },
+        {
+          "slug": "iran",
+          "label": "Iran"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "hack",
+          "label": "hack"
+        },
+        {
+          "slug": "outage",
+          "label": "outage"
+        },
+        {
+          "slug": "flights",
+          "label": "Flights"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "aviation",
+          "label": "aviation"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        },
+        {
+          "slug": "ground-stop",
+          "label": "Ground Stop"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000b1",
+          "slug": "faa-outage-attributed-to-iran",
+          "question": "FAA outage attributed to Iran?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok177y\",\"tok177n\"]",
+          "volumeNum": 318939.878913,
+          "startDate": "2026-11-13T21:35:34Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:22.374976+00"
+        }
+      ]
+    },
+    {
+      "id": "1382398",
+      "slug": "faa-outage-attributed-to-hack",
+      "title": "FAA outage attributed to hack?",
+      "startDate": "2026-11-13T22:07:52Z",
+      "volume": 304713.729373,
+      "tags": [
+        {
+          "slug": "faa",
+          "label": "FAA"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "hack",
+          "label": "hack"
+        },
+        {
+          "slug": "outage",
+          "label": "outage"
+        },
+        {
+          "slug": "flights",
+          "label": "Flights"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "aviation",
+          "label": "aviation"
+        },
+        {
+          "slug": "ground-stop",
+          "label": "Ground Stop"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000b2",
+          "slug": "faa-outage-attributed-to-hack",
+          "question": "FAA outage attributed to hack?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok178y\",\"tok178n\"]",
+          "volumeNum": 304713.729373,
+          "startDate": "2026-11-13T22:07:52Z",
+          "closed": true,
+          "closedTime": "2026-12-01 07:02:22.405265+00"
+        }
+      ]
+    },
+    {
+      "id": "1461200",
+      "slug": "will-anthropic-ant-q4-revenue-be-above",
+      "title": "Will Anthropic (ANT) Q4 revenue be above __?",
+      "startDate": "2026-11-26T00:47:38Z",
+      "volume": 262373.657253,
+      "tags": [
+        {
+          "slug": "ai",
+          "label": "AI"
+        },
+        {
+          "slug": "kpis",
+          "label": "KPIs"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "finance",
+          "label": "Finance"
+        },
+        {
+          "slug": "anthropic",
+          "label": "Anthropic"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000b3",
+          "slug": "will-anthropic-ant-q4-revenue-be-above-20pt5b",
+          "question": "Will Anthropic (ANT) Q4 revenue be above $20.5B?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.909\", \"0.091\"]",
+          "clobTokenIds": "[\"tok179y\",\"tok179n\"]",
+          "volumeNum": 52624.639369000004,
+          "startDate": "2026-11-26T00:47:39Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000b4",
+          "slug": "will-anthropic-ant-q4-revenue-be-above-21b",
+          "question": "Will Anthropic (ANT) Q4 revenue be above $21B?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.665\", \"0.335\"]",
+          "clobTokenIds": "[\"tok180y\",\"tok180n\"]",
+          "volumeNum": 37976.476430999996,
+          "startDate": "2026-11-26T00:47:38Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000b5",
+          "slug": "will-anthropic-ant-q4-revenue-be-above-21pt5b",
+          "question": "Will Anthropic (ANT) Q4 revenue be above $21.5B?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.525\", \"0.475\"]",
+          "clobTokenIds": "[\"tok181y\",\"tok181n\"]",
+          "volumeNum": 38271.80485300001,
+          "startDate": "2026-11-26T00:47:38Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000b6",
+          "slug": "will-anthropic-ant-q4-revenue-be-above-22b",
+          "question": "Will Anthropic (ANT) Q4 revenue be above $22B?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.385\", \"0.615\"]",
+          "clobTokenIds": "[\"tok182y\",\"tok182n\"]",
+          "volumeNum": 47772.24244000001,
+          "startDate": "2026-11-26T00:47:39Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000b7",
+          "slug": "will-anthropic-ant-q4-revenue-be-above-22pt5b",
+          "question": "Will Anthropic (ANT) Q4 revenue be above $22.5B?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.21\", \"0.79\"]",
+          "clobTokenIds": "[\"tok183y\",\"tok183n\"]",
+          "volumeNum": 36726.719456,
+          "startDate": "2026-11-26T00:47:38Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000b8",
+          "slug": "will-anthropic-ant-q4-revenue-be-above-23b",
+          "question": "Will Anthropic (ANT) Q4 revenue be above $23B?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.145\", \"0.855\"]",
+          "clobTokenIds": "[\"tok184y\",\"tok184n\"]",
+          "volumeNum": 49001.774703999996,
+          "startDate": "2026-11-26T00:47:38Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    },
+    {
+      "id": "1353338",
+      "slug": "how-long-will-xi-and-takaichi-shake-hands-20261118",
+      "title": "How long will Xi and Takaichi shake hands?",
+      "startDate": "2026-11-10T02:15:00Z",
+      "volume": 254273.69093200003,
+      "tags": [
+        {
+          "slug": "china",
+          "label": "China"
+        },
+        {
+          "slug": "japan",
+          "label": "Japan"
+        },
+        {
+          "slug": "world",
+          "label": "World"
+        },
+        {
+          "slug": "politics",
+          "label": "Politics"
+        },
+        {
+          "slug": "takaichi",
+          "label": "Takaichi"
+        },
+        {
+          "slug": "xi-jinping",
+          "label": "xi jinping"
+        },
+        {
+          "slug": "geopolitics",
+          "label": "Geopolitics"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000b9",
+          "slug": "xi-takaichi-apec-handshake-none",
+          "question": "Will Xi and Takaichi not shake hands during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok185y\",\"tok185n\"]",
+          "volumeNum": 55172.74574700001,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-18 17:16:58.927138+00"
+        },
+        {
+          "conditionId": "0x00000000000000ba",
+          "slug": "xi-takaichi-apec-handshake-under-2s",
+          "question": "Will the Xi and Takaichi handshake last less than 2 seconds during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok186y\",\"tok186n\"]",
+          "volumeNum": 32657.219526,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-19 07:30:43.815247+00"
+        },
+        {
+          "conditionId": "0x00000000000000bb",
+          "slug": "xi-takaichi-apec-handshake-2-6s",
+          "question": "Will the Xi and Takaichi handshake last 2–6 seconds during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok187y\",\"tok187n\"]",
+          "volumeNum": 37999.882034,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-19 07:30:43.820611+00"
+        },
+        {
+          "conditionId": "0x00000000000000bc",
+          "slug": "xi-takaichi-apec-handshake-6-10s",
+          "question": "Will the Xi and Takaichi handshake last 6–10 seconds during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok188y\",\"tok188n\"]",
+          "volumeNum": 53295.02588200001,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-20 15:14:37.780567+00"
+        },
+        {
+          "conditionId": "0x00000000000000bd",
+          "slug": "xi-takaichi-apec-handshake-10-15s",
+          "question": "Will the Xi and Takaichi handshake last 10–15 seconds during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "clobTokenIds": "[\"tok189y\",\"tok189n\"]",
+          "volumeNum": 36309.085219,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-20 15:36:36.915509+00"
+        },
+        {
+          "conditionId": "0x00000000000000be",
+          "slug": "xi-takaichi-apec-handshake-15s-plus",
+          "question": "Will the Xi and Takaichi handshake last 15 seconds or longer during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok190y\",\"tok190n\"]",
+          "volumeNum": 9959.234472,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-19 18:13:43.474633+00"
+        },
+        {
+          "conditionId": "0x00000000000000bf",
+          "slug": "xi-takaichi-apec-handshake-photo-only",
+          "question": "Will Xi and Takaichi only be photographed shaking hands during the summit?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "clobTokenIds": "[\"tok191y\",\"tok191n\"]",
+          "volumeNum": 28880.498052000003,
+          "startDate": "2026-11-10T02:15:00Z",
+          "closed": true,
+          "closedTime": "2026-11-18 17:16:58.932465+00"
+        }
+      ]
+    },
+    {
+      "id": "1367884",
+      "slug": "will-jensen-huang-join-spacex-by-december-31-2026",
+      "title": "Will Jensen Huang join SpaceX by...?",
+      "startDate": "2026-11-12T00:26:06Z",
+      "volume": 252621.440548,
+      "tags": [
+        {
+          "slug": "ai",
+          "label": "AI"
+        },
+        {
+          "slug": "tech",
+          "label": "Tech"
+        },
+        {
+          "slug": "nvidia",
+          "label": "NVIDIA"
+        },
+        {
+          "slug": "big-tech",
+          "label": "Big Tech"
+        },
+        {
+          "slug": "business",
+          "label": "Business"
+        },
+        {
+          "slug": "elon-musk",
+          "label": "Elon Musk"
+        },
+        {
+          "slug": "jensen-huang",
+          "label": "Jensen Huang"
+        }
+      ],
+      "markets": [
+        {
+          "conditionId": "0x00000000000000c0",
+          "slug": "will-jensen-huang-join-spacex-by-december-31-2026",
+          "question": "Will Jensen Huang join SpaceX by December 31, 2026?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.0105\", \"0.9895\"]",
+          "clobTokenIds": "[\"tok192y\",\"tok192n\"]",
+          "volumeNum": 190065.360269,
+          "startDate": "2026-11-12T00:26:06Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000c1",
+          "slug": "will-jensen-huang-join-spacex-by-march-31-2027",
+          "question": "Will Jensen Huang join SpaceX by March 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.04\", \"0.96\"]",
+          "clobTokenIds": "[\"tok193y\",\"tok193n\"]",
+          "volumeNum": 50720.5455,
+          "startDate": "2026-11-13T16:34:27Z",
+          "closed": false,
+          "closedTime": null
+        },
+        {
+          "conditionId": "0x00000000000000c2",
+          "slug": "will-jensen-huang-join-spacex-by-december-31-2027",
+          "question": "Will Jensen Huang join SpaceX by December 31, 2027?",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0.09\", \"0.91\"]",
+          "clobTokenIds": "[\"tok194y\",\"tok194n\"]",
+          "volumeNum": 11835.534779000001,
+          "startDate": "2026-11-13T16:34:31Z",
+          "closed": false,
+          "closedTime": null
+        }
+      ]
+    }
+  ]
+}

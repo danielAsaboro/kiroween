@@ -18,6 +18,7 @@ import { epitaph } from '../src/ui/haunt.js';
 import { keeperLine } from '../src/ui/keeper.js';
 import { SETTLED } from '../src/ui/replay.js';
 import { quietRelays } from '../src/nostr/forward.js';
+import { foundLine, ruleLines } from '../src/month/lines.js';
 import { parseMonth } from '../src/month/parse.js';
 import { BANNED, notable, walletHeader, walletsOf } from '../src/month/trades.js';
 import { findAdvice } from './no-advice.js';
@@ -72,26 +73,25 @@ describe('the words the board writes about itself', () => {
 });
 
 describe('the words about wallets on the month board', () => {
-  it('no line about a fill or a wallet says what the wallet is or knew, or tells anyone what to do', () => {
-    const month = parseMonth(
-      JSON.parse(
-        readFileSync(
-          join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/omens/month.json'),
-          'utf8',
-        ),
-      ) as unknown,
-    );
-    const texts = [
-      month.rules.freshTrades ?? '',
-      ...month.stories.flatMap((s) => notable(s, month).map((n) => n.text)),
-      ...walletsOf(month).map((w) => walletHeader(month, w) ?? ''),
-    ];
-    expect(texts.length).toBeGreaterThan(50);
-    for (const t of texts) {
-      expect(findAdvice(t), t).toBeUndefined();
-      expect(BANNED.test(t), t).toBe(false);
-    }
-  });
+  const dir = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/omens');
+  // The file the board shows now, and the hand-picked one it replaced, which stays tested.
+  for (const file of ['month.json', 'month.hand-picked.json']) {
+    it(`no line about a fill or a wallet in ${file} says what the wallet is or knew, or tells anyone what to do`, () => {
+      const month = parseMonth(JSON.parse(readFileSync(join(dir, file), 'utf8')) as unknown);
+      const texts = [
+        month.rules.freshTrades ?? '',
+        ...ruleLines(month),
+        foundLine(month) ?? '',
+        ...month.stories.flatMap((s) => notable(s, month).map((n) => n.text)),
+        ...walletsOf(month).map((w) => walletHeader(month, w) ?? ''),
+      ];
+      if (file === 'month.hand-picked.json') expect(texts.length).toBeGreaterThan(50);
+      for (const t of texts) {
+        expect(findAdvice(t), t).toBeUndefined();
+        expect(BANNED.test(t), t).toBe(false);
+      }
+    });
+  }
 });
 
 describe('the Omens power', () => {

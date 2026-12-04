@@ -1,0 +1,61 @@
+name: Month refresh
+
+# Run by hand only. It finds this month's stories by rule, rewrites
+# fixtures/omens/month.json and opens a pull request. It never pushes to main.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days of events to look at
+        default: '30'
+      until:
+        description: End date, YYYY-MM-DD (blank for today)
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: month-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Raw answers (which hold wallet addresses) stay in this cache, never in the repository.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/month
+          key: month-cache-${{ github.run_id }}
+          restore-keys: month-cache-
+      - name: Find the stories
+        env:
+          DAYS: ${{ inputs.days }}
+          UNTIL: ${{ inputs.until }}
+        run: pnpm month:refresh --days "$DAYS" ${UNTIL:+--until "$UNTIL"}
+      - name: Check what the refresh wrote
+        run: |
+          pnpm exec vitest run scripts skeleton/src/month
+          if grep -Eq '0x[0-9a-fA-F]{40}' fixtures/omens/month.json; then echo "an address is in month.json"; exit 1; fi
+      - name: Open a pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          add-paths: fixtures/omens/month.json
+          branch: month-refresh/${{ github.run_id }}
+          base: main
+          delete-branch: true
+          commit-message: 'Month refresh: stories found by rule (written by Kiro)'
+          title: 'Month refresh: stories found by rule'
+          body: |
+            Written by `pnpm month:refresh` (run ${{ github.run_id }}). The rules it applied are in `rules` in the file.
+            Check the diff for stories and markets that are new or gone, and that the board's tests still pass on it.

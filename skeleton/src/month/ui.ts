@@ -21,6 +21,8 @@ import {
   beforeNewsLine,
   clock,
   coverageLines,
+  foundLine,
+  ruleLines,
   dayLabel,
   fmtUsd,
   monthSummary,
@@ -176,13 +178,36 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     b.type = 'button';
     const settled = s.markets.filter((m) => settledBy(m, Infinity)).length;
     b.append(
-      el('span', 'lbl', storyName(s.title)),
+      el('span', 'lbl', storyName(s)),
       el('span', 'g', `${settled.toString()} of ${s.markets.length.toString()} settled`),
     );
     b.addEventListener('click', () => select(s.id));
     tree.appendChild(b);
     storyButtons.set(s.id, b);
   });
+  // How the stories were found, when a rule found them: one line and a "?" for the rules.
+  const found = foundLine(data);
+  const railTexts: string[] = [];
+  const foundBox = el('div', 'month-found');
+  if (found !== null) {
+    const line = el('p', 'month-found-line', found);
+    const help = el('button', 'month-help', '?');
+    help.type = 'button';
+    help.setAttribute('aria-label', 'How were these stories found?');
+    help.setAttribute('aria-expanded', 'false');
+    help.setAttribute('aria-controls', 'month-rules');
+    line.append(' ', help);
+    const rules = el('div', 'month-rules');
+    rules.id = 'month-rules';
+    rules.hidden = true;
+    for (const r of ruleLines(data)) rules.appendChild(el('p', undefined, r));
+    help.addEventListener('click', () => {
+      rules.hidden = !rules.hidden;
+      help.setAttribute('aria-expanded', rules.hidden ? 'false' : 'true');
+    });
+    foundBox.append(line, rules);
+    railTexts.push(found, ...ruleLines(data));
+  }
   const coverage = coverageLines(data);
   const cov = el('div', 'month-coverage');
   if (coverage !== null)
@@ -197,7 +222,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   asHead.append(el('h2', undefined, 'Asserts'), aok);
   const al = el('ul', 'al');
   asserts.append(asHead, al);
-  index.append(web, tree, cov, asserts);
+  index.append(web, tree, foundBox, cov, asserts);
 
   // ── Story page ───────────────────────────────────────────────────────────
   const main = el('main', 'board month-board');
@@ -309,8 +334,11 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     const s = span();
     for (const n of story.news) {
       if (n.firstSeen === null) continue;
+      // A news item before the first hour or after the last one of the story has no place on the bar.
+      const at = ms(n.firstSeen);
+      if (at < s.start || at > s.end) continue;
       const i = el('i');
-      i.style.left = `${(((ms(n.firstSeen) - s.start) / (s.end - s.start)) * 100).toString()}%`;
+      i.style.left = `${(((at - s.start) / (s.end - s.start)) * 100).toString()}%`;
       ticks.appendChild(i);
     }
   }
@@ -837,7 +865,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
                 el('td', 'r w-usd', fmtUsd(x.usd)),
                 el('td', 'month-quiet w-toward', `→ ${x.side}`),
                 el('td', 'w-time', utc(ms(x.t))),
-                el('td', 'w-story', storyName(st.title)),
+                el('td', 'w-story', storyName(st)),
                 el('td', 'w-market', x.question),
                 el('td', 'w-age', ageLabel(x.walletAgeHours)),
                 el(
@@ -867,7 +895,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   function paintStory(): MonthShown {
     const t = now();
     page.textContent = '';
-    const texts: string[] = [];
+    const texts: string[] = [...railTexts];
     const say = (e: HTMLElement, text: string): HTMLElement => {
       e.textContent = text;
       texts.push(text);

@@ -11,6 +11,15 @@ export interface MonthRules {
   anchor: string;
   /** In words: what one row of `freshTrades` is. Absent in older files. */
   freshTrades?: string;
+  /** The rules the refresh applied, each as a plain sentence. Absent in files that were picked by hand. */
+  candidates?: string;
+  notNews?: string;
+  stories?: string;
+  markets?: string;
+  news?: string;
+  privacy?: string;
+  /** The numbers of the refresh, for the line above the stories. */
+  refresh?: { days: number; minEventUsd: number; maxStories: number };
 }
 
 export interface NewsSource {
@@ -94,6 +103,8 @@ export interface MonthMarket {
 export interface MonthStory {
   id: string;
   title: string;
+  /** The story's short name, from its most common rare tag. Absent in older files. */
+  name?: string;
   news: NewsItem[];
   markets: MonthMarket[];
 }

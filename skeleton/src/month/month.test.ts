@@ -9,6 +9,7 @@ import {
   LEAN_SHARE,
   beforeNewsLine,
   coverageLines,
+  foundLine,
   fmtP,
   fmtUsd,
   landingLink,
@@ -19,6 +20,7 @@ import {
   movedFirstLine,
   ms,
   recomputeBefore,
+  ruleLines,
   settledAfterData,
   storyName,
   storyRecord,
@@ -31,7 +33,7 @@ import type { MonthData, MonthMarket, MonthStory } from './types.js';
 
 const raw: unknown = JSON.parse(
   readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.json'),
+    join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.hand-picked.json'),
     'utf8',
   ),
 );
@@ -350,7 +352,7 @@ describe('storyRecord', () => {
 
 describe('names and coverage', () => {
   it('short titles and the landing link come from the story titles', () => {
-    expect(data.stories.map((s) => storyName(s.title))).toEqual([
+    expect(data.stories.map((s) => storyName(s))).toEqual([
       "Nvidia's CEO",
       'FAA outage',
       'RSA-2048',
@@ -363,6 +365,70 @@ describe('names and coverage', () => {
       why: data.coverage.why,
     });
     expect(coverageLines({ ...data, coverage: { missing: [], why: '' } })).toBeNull();
+  });
+});
+
+/** The hand-picked file dressed as a refreshed one: names, the numbers of the refresh and the rule sentences. */
+function refreshed(names: string[]): MonthData {
+  const d = structuredClone(data);
+  d.generated = '2026-12-04T06:00:00+00:00';
+  d.rules = {
+    ...d.rules,
+    candidates: 'Candidates are Polymarket events opened in the last 30 days.',
+    notNews: 'Scheduled or price-ladder markets are dropped.',
+    stories: 'Two events are one story when they share a rare tag.',
+    markets: 'Each story shows up to 4 Yes/No markets.',
+    news: 'News times come from GDELT coverage spikes.',
+    privacy: 'Wallets are labelled W1, W2…; no address is stored.',
+    refresh: { days: 30, minEventUsd: 250_000, maxStories: 6 },
+  };
+  d.stories.forEach((st, i) => {
+    st.name = names[i] ?? st.title;
+  });
+  return d;
+}
+
+describe('a refreshed file', () => {
+  it('names a story from its data, and falls back to the title for an older file', () => {
+    const d = refreshed(['Jensen Huang', 'Ground Stop', 'Rubio']);
+    expect(d.stories.map((s) => storyName(s))).toEqual(['Jensen Huang', 'Ground Stop', 'Rubio']);
+    expect(storyName({ title: 'The FAA outage: hack, Iran or AI?' })).toBe('FAA outage');
+    expect(storyName({ title: 'x', name: '' })).toBe('x');
+  });
+  it('says how the stories were found, from the numbers in the file', () => {
+    expect(foundLine(refreshed([]))).toBe(
+      'Stories found by rule on Dec 4: events opened in the last 30 days, $250k+, grouped by shared tags',
+    );
+    const other = refreshed([]);
+    if (other.rules.refresh !== undefined)
+      other.rules.refresh = { days: 14, minEventUsd: 500_000, maxStories: 6 };
+    expect(foundLine(other)).toContain('in the last 14 days, $500k+,');
+  });
+  it('says nothing about it for a file that was picked by hand', () => {
+    expect(foundLine(data)).toBeNull();
+    expect(ruleLines(data)).toEqual([data.rules.freshTrades]);
+  });
+  it('lists the rules it carries, in the order they apply', () => {
+    const lines = ruleLines(refreshed([]));
+    expect(lines).toHaveLength(7);
+    expect(lines[0]).toMatch(/^Candidates/);
+    expect(lines.at(-1)).toMatch(/no address is stored/);
+  });
+  it('names the first three stories on the landing page and counts the rest', () => {
+    const d = refreshed(['A', 'B', 'C']);
+    d.stories.push(
+      structuredClone(d.stories[0] as MonthStory),
+      structuredClone(d.stories[0] as MonthStory),
+    );
+    expect(landingLink(d)).toBe('This month: A, B, C, and 2 more');
+    expect(landingLink(refreshed(['A', 'B', 'C']))).toBe('This month: A, B, C');
+  });
+  it('speaks of the story by its name in the Keeper’s opening line', () => {
+    const d = refreshed(['Jensen Huang', 'Ground Stop', 'Rubio']);
+    const st = d.stories[1] as MonthStory;
+    expect(monthKeeperLine(st, storySpan(st).start)).toContain(
+      'Ground Stop: who moved money before the news?',
+    );
   });
 });
 
@@ -456,5 +522,32 @@ describe('monthAsserts', () => {
     if (m.beforeNews !== null) m.beforeNews.freshNo72h += 5;
     const r = monthAsserts(bad, Infinity, { news: [], settledShown: [], texts: [] });
     expect(r[2]?.pass).toBe(false);
+  });
+});
+
+describe('the file the board shows now (fixtures/omens/month.json)', () => {
+  const live: unknown = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.json'),
+      'utf8',
+    ),
+  );
+  const d = parseMonth(live);
+
+  it('is a valid month with 1 to 6 stories and no address', () => {
+    expect(d.stories.length).toBeGreaterThanOrEqual(1);
+    expect(d.stories.length).toBeLessThanOrEqual(6);
+    expect(JSON.stringify(live)).not.toMatch(/0x[0-9a-fA-F]{40}/);
+    for (const m of d.stories.flatMap((s) => s.markets)) {
+      for (const t of m.freshTrades) expect(t.wallet).toMatch(/^W\d+$/);
+    }
+  });
+  it('passes every assert the board makes about itself', () => {
+    const results = monthAsserts(d, Infinity, { news: [], settledShown: [], texts: [] });
+    expect(results.filter((r) => !r.pass)).toEqual([]);
+  });
+  it('has every number in its summary and its lines come from its own rows', () => {
+    expect(monthSummary(d)).toMatch(/^This month: /);
+    for (const s of d.stories) expect(storyName(s).length).toBeGreaterThan(0);
   });
 });

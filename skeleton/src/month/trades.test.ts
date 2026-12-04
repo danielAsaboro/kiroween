@@ -23,7 +23,7 @@ import {
 import type { FreshTrade, MonthData, MonthMarket, MonthStory } from './types.js';
 
 const text = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.json'),
+  join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.hand-picked.json'),
   'utf8',
 );
 const data: MonthData = parseMonth(JSON.parse(text) as unknown);
@@ -320,7 +320,7 @@ describe('a wallet’s header', () => {
 
 describe('story names in a table', () => {
   it('are in one style: no leading "the", first letter kept as in the title', () => {
-    expect(data.stories.map((s) => storyName(s.title))).toEqual([
+    expect(data.stories.map((s) => storyName(s))).toEqual([
       "Nvidia's CEO",
       'FAA outage',
       'RSA-2048',

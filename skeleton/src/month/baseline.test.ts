@@ -18,7 +18,7 @@ import { BANNED } from './trades.js';
 import type { MonthData, MonthMarket } from './types.js';
 
 const text = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.json'),
+  join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.hand-picked.json'),
   'utf8',
 );
 const data: MonthData = parseMonth(JSON.parse(text) as unknown);

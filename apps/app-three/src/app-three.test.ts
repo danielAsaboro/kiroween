@@ -9,7 +9,7 @@ import {
   parseMonth,
   storySpan,
 } from '@kiroween/skeleton';
-import monthData from '../../../fixtures/omens/month.json';
+import monthData from '../../../fixtures/omens/month.hand-picked.json';
 import { mountAppThree } from './main.js';
 
 const data = parseMonth(monthData);
@@ -34,7 +34,7 @@ describe('app-three, the month board', () => {
   });
 
   it('lists the three stories in the rail and the coverage under them', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     expect(all('.tree button .lbl')).toEqual(["Nvidia's CEO", 'FAA outage', 'RSA-2048']);
     expect(all('.tree button .g')).toEqual(['1 of 3 settled', '4 of 4 settled', '0 of 2 settled']);
     expect(text('.month-cov-missing')).toBe('Not covered: CIA, North Korea.');
@@ -42,8 +42,110 @@ describe('app-three, the month board', () => {
     expect(document.querySelector('.tree button[aria-current]')?.textContent).toContain('Nvidia');
   });
 
+  /** The hand-picked file dressed as a refreshed one. */
+  const refreshed = (
+    names: string[],
+    count = names.length,
+  ): ReturnType<typeof structuredClone<typeof monthData>> => {
+    const d = structuredClone(monthData);
+    Object.assign(d, { generated: '2026-12-04T06:00:00+00:00' });
+    Object.assign(d.rules, {
+      candidates: 'Candidates are Polymarket events opened in the last 30 days.',
+      notNews: 'Scheduled or price-ladder markets are dropped.',
+      stories: 'Two events are one story when they share a rare tag.',
+      markets: 'Each story shows up to 4 Yes/No markets.',
+      news: 'News times come from GDELT coverage spikes.',
+      privacy: 'Wallets are labelled W1, W2…; no address is stored.',
+      refresh: { days: 30, minEventUsd: 250_000, maxStories: 6 },
+    });
+    const base = d.stories.slice(0, 3);
+    d.stories = Array.from({ length: count }, (_, i) => {
+      const st = structuredClone(base[i % 3] as (typeof base)[number]);
+      return Object.assign(st, {
+        id: `s${i.toString()}`,
+        name: names[i] ?? `Story ${(i + 1).toString()}`,
+      });
+    });
+    return d;
+  };
+
+  it('says how the stories were found, with a ? that shows the rules', () => {
+    mountAppThree(root(), refreshed(['Jensen Huang', 'Ground Stop', 'Rubio']));
+    expect(text('.month-found-line')).toContain(
+      'Stories found by rule on Dec 4: events opened in the last 30 days, $250k+, grouped by shared tags',
+    );
+    const help = document.querySelector('.month-found .month-help') as HTMLButtonElement;
+    const rules = document.getElementById('month-rules') as HTMLElement;
+    expect(help.getAttribute('aria-label')).toBe('How were these stories found?');
+    expect(help.getAttribute('aria-controls')).toBe('month-rules');
+    expect(help.getAttribute('aria-expanded')).toBe('false');
+    expect(rules.hidden).toBe(true);
+    help.click();
+    expect(rules.hidden).toBe(false);
+    expect(help.getAttribute('aria-expanded')).toBe('true');
+    expect(all('#month-rules p')).toHaveLength(7);
+    expect(text('#month-rules')).toContain('Scheduled or price-ladder markets are dropped.');
+    help.click();
+    expect(rules.hidden).toBe(true);
+  });
+
+  it('says nothing of the sort for a file that was picked by hand', () => {
+    mountAppThree(root(), monthData);
+    expect(document.querySelector('.month-found-line')).toBeNull();
+  });
+
+  it('names the stories in the rail from the data, in the Keeper’s line and in the drawer', () => {
+    const board = mountAppThree(root(), refreshed(['Jensen Huang', 'Ground Stop', 'Rubio']));
+    expect(all('.tree button .lbl')).toEqual(['Jensen Huang', 'Ground Stop', 'Rubio']);
+    board.select('s1');
+    board.play();
+    expect(text('.month-keeper')).toContain('Ground Stop: who moved money before the news?');
+    board.pause();
+    (document.querySelector('.month-wallet') as HTMLButtonElement | null)?.click();
+    expect(document.querySelector('.month-found-line')).not.toBeNull();
+  });
+
+  it('shows one story, and six, and passes its asserts in both', () => {
+    const one = mountAppThree(root(), refreshed(['Only one'], 1));
+    expect(all('.tree button .lbl')).toEqual(['Only one']);
+    expect(text('.asserts .rd')).toBe('7 / 7');
+    expect(one.story()).toBe('s0');
+    document.body.innerHTML = '<div id="app"></div>';
+    const six = mountAppThree(root(), refreshed(['One', 'Two', 'Three', 'Four', 'Five', 'Six']));
+    expect(all('.tree button .lbl')).toEqual(['One', 'Two', 'Three', 'Four', 'Five', 'Six']);
+    for (const id of ['s0', 's1', 's2', 's3', 's4', 's5']) {
+      six.select(id);
+      expect(six.story()).toBe(id);
+      expect(text('.asserts .rd')).toBe('7 / 7');
+      expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+    }
+  });
+
+  it('leaves a news item outside the story’s hours off the replay bar, so the page does not grow sideways', () => {
+    const d = refreshed(['A', 'B', 'C']);
+    const st = d.stories[0] as (typeof d.stories)[number];
+    const inside = st.news.filter((n) => n.firstSeen !== null).length;
+    const src = { domain: 'x.example', title: 't', url: 'https://x.example/t' };
+    st.news.push(
+      { id: 'late', label: 'Much later', firstSeen: '2026-12-30T00:00:00+00:00', source: src },
+      { id: 'early', label: 'Much earlier', firstSeen: '2026-01-02T00:00:00+00:00', source: src },
+    );
+    mountAppThree(root(), d);
+    const lefts = [...document.querySelectorAll<HTMLElement>('.ticks i')].map((i) =>
+      parseFloat(i.style.left),
+    );
+    expect(lefts).toHaveLength(inside);
+    expect(lefts.every((x) => x >= 0 && x <= 100)).toBe(true);
+  });
+
+  it('opens a story named in the hash, by id, in a refreshed file', () => {
+    history.replaceState(null, '', '/#story=s2');
+    const board = mountAppThree(root(), refreshed(['A', 'B', 'C', 'D']));
+    expect(board.story()).toBe('s2');
+  });
+
   it('opens the story at its end: every market’s price, the bars and the news marks', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     expect(text('.month-title')).toBe("Nvidia's CEO and the alleged spy");
     const svg = document.querySelector('svg.month-chart') as SVGElement;
     expect(svg.getAttribute('role')).toBe('img');
@@ -63,7 +165,7 @@ describe('app-three, the month board', () => {
   });
 
   it('says a market moved before the press, with both times, once the press has seen it', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     expect(text('.month-finding')).toContain(
       'The market moved before the press: the price jumped at 14:00 UTC, GDELT first saw the news at 21:30.',
     );
@@ -71,7 +173,7 @@ describe('app-three, the month board', () => {
   });
 
   it('gives each market its before-the-news line and a plain verdict', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     const lines = all('.month-before');
     expect(lines).toContain(
       'In the 72 h before the price jump, new-wallet fills moved $25k toward YES and $26k toward NO. The price went from 10% to 18%.',
@@ -87,7 +189,7 @@ describe('app-three, the month board', () => {
   });
 
   it('scores the story honestly: no lean to count, too few to grade, Collecting with the candle', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     expect(all('.month-record-line')).toEqual([
       'No settled market has a lean to score.',
       'Not counted: 1 split.',
@@ -99,7 +201,7 @@ describe('app-three, the month board', () => {
   });
 
   it('the FAA story: opened 21 h before the first report, all four leaned NO and settled NO, one test', () => {
-    const board = mountAppThree(root());
+    const board = mountAppThree(root(), monthData);
     board.select('faa');
     expect(location.hash).toBe('#story=faa');
     expect(all('.month-before')).toContain(
@@ -117,7 +219,7 @@ describe('app-three, the month board', () => {
   });
 
   it('the RSA story: one news mark, opened 18 h before the report, and nothing has settled', () => {
-    const board = mountAppThree(root());
+    const board = mountAppThree(root(), monthData);
     board.select('rsa');
     const rsaNews = data.stories.find((x) => x.id === 'rsa')?.news[0];
     expect(all('.month-news text')).toEqual([rsaNews?.label]);
@@ -156,7 +258,7 @@ describe('app-three, the month board', () => {
   });
 
   it('puts one line above the story title that sums up the month', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     const summary = text('.month-summary');
     expect(summary).toBe(monthSummary(data));
     expect(summary).toContain(
@@ -169,7 +271,7 @@ describe('app-three, the month board', () => {
   });
 
   it('draws the FAA chart over its data only, and says at the right edge that the markets settled later', () => {
-    const board = mountAppThree(root());
+    const board = mountAppThree(root(), monthData);
     board.select('faa');
     const axis = all('.month-axis');
     expect(axis).toContain('Nov 13');
@@ -188,7 +290,7 @@ describe('app-three, the month board', () => {
   });
 
   it('the chart’s text is at least 11 px, and the legend wraps', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     const css = document.getElementById('omens-styles')?.textContent ?? '';
     for (const sel of [
       '\\.month-axis',
@@ -205,13 +307,13 @@ describe('app-three, the month board', () => {
 
   it('opens a story named in the hash', () => {
     history.replaceState(null, '', '/#story=faa');
-    const board = mountAppThree(root());
+    const board = mountAppThree(root(), monthData);
     expect(board.story()).toBe('faa');
     expect(text('.month-title')).toContain('FAA');
   });
 
   it('shows a news item’s source when its mark is pressed, by click or by key, and hides it again', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     const mark = document.querySelector('.month-news[data-news="resigns"]') as SVGElement;
     expect(mark.getAttribute('role')).toBe('button');
     expect(mark.getAttribute('tabindex')).toBe('0');
@@ -244,7 +346,7 @@ describe('app-three, the month board', () => {
       ) as HTMLElement;
 
     it('puts a collapsed "Show the n trades" toggle under each market that has trades', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       const toggles = [...document.querySelectorAll<HTMLButtonElement>('.month-trades-toggle')];
       expect(toggles.map((b) => b.textContent)).toEqual([
         'Show the 126 new-wallet fills',
@@ -261,7 +363,7 @@ describe('app-three, the month board', () => {
     });
 
     it('lists the trades oldest first, with a before-the-news heading and a quiet marker', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       const toggle = document.querySelector('.month-trades-toggle') as HTMLButtonElement;
       toggle.click();
       const open = document.querySelector('.month-trades-toggle') as HTMLButtonElement;
@@ -303,7 +405,7 @@ describe('app-three, the month board', () => {
     });
 
     it('opens a wallet’s drawer with every fill it made on the board, and a plain header', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       const board = document.querySelector('.month-board') as HTMLElement;
       expect(board).not.toBeNull();
       const b = mountAppThree;
@@ -338,7 +440,7 @@ describe('app-three, the month board', () => {
     });
 
     it('traps focus in the drawer and keeps the board behind it still', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       board.select('faa');
       (document.querySelector('.month-wallet[data-wallet="W73"]') as HTMLButtonElement).click();
       const dlg = document.querySelector('.evx-dlg') as HTMLElement;
@@ -358,17 +460,17 @@ describe('app-three, the month board', () => {
 
     it('opens the drawer named in #wallet=W73, on the story that wallet traded in', () => {
       history.replaceState(null, '', '/#wallet=W73');
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       expect(board.story()).toBe('faa');
       expect(text('.evx-dlg h2')).toBe('Wallet W73');
       history.replaceState(null, '', '/#wallet=W99999');
       document.body.innerHTML = '<div id="app"></div>';
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       expect(document.querySelector('.evx-dlg')).toBeNull();
     });
 
     it('says what stands out under the markets, each line linked to a wallet', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       expect(all('.month-notable li > span')).toEqual([
         '3 h before the price jump, a 4-day-old wallet sold $16k of NO it had bought on Nov 18, under an hour after its first activity.',
         'A wallet under an hour old bought $5k of YES 8 h before the price jump.',
@@ -389,7 +491,7 @@ describe('app-three, the month board', () => {
     });
 
     it('shows nothing about the news in these lines before it is first seen', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       board.setPlayhead(0);
       expect(document.querySelector('.month-notable')).toBeNull();
       expect(document.querySelectorAll('.month-trade-group')).toHaveLength(0);
@@ -397,7 +499,7 @@ describe('app-three, the month board', () => {
     });
 
     it('says what was done on each row, with the side as a quiet second cue', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       (document.querySelector('.month-trades-toggle') as HTMLButtonElement).click();
       const rows = [...document.querySelectorAll('.month-trades tbody tr.month-trade')];
       const cells = rows.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
@@ -411,7 +513,7 @@ describe('app-three, the month board', () => {
     });
 
     it('shows W36’s sale of NO in its drawer and in the notable line', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       (
         document.querySelector(
           '.month-notable .month-wallet[data-wallet="W36"]',
@@ -430,7 +532,7 @@ describe('app-three, the month board', () => {
     });
 
     it('explains “toward YES” from a ? by the totals, and in the footer', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       const line = 'Buying YES or selling NO both move money toward YES.';
       const note = document.getElementById('month-explain') as HTMLElement;
       expect(note.hidden).toBe(true);
@@ -450,7 +552,7 @@ describe('app-three, the month board', () => {
     });
 
     it('says what a card’s fill count covers, and how many came from new wallets', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       const meta = all('.month-market .meta, .month-market .month-meta');
       expect(meta.join('\n')).toContain(
         '1,015 fills of $500+ in these weeks · 126 from new wallets',
@@ -461,7 +563,7 @@ describe('app-three, the month board', () => {
     });
 
     it('lays each drawer row out as cells a phone can stack, with the story named in one style', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       board.select('faa');
       (document.querySelector('.month-wallet[data-wallet="W73"]') as HTMLButtonElement).click();
       const rows = [...document.querySelectorAll('.month-wallet-table tbody tr')];
@@ -494,7 +596,7 @@ describe('app-three, the month board', () => {
     });
 
     it('puts the baseline under the before-the-news line, once the news is seen', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       const lines = all('.month-market .month-baseline');
       expect(lines).toEqual([
         'That was more than in 82 of its 137 earlier 72-hour windows (median $43k; the busiest, $79k, ended Nov 18). Ordinary for this market.',
@@ -513,14 +615,14 @@ describe('app-three, the month board', () => {
     });
 
     it('says in the footer that no address is stored', () => {
-      mountAppThree(root());
+      mountAppThree(root(), monthData);
       expect(text('.foot')).toContain(
         'Wallets are labelled W1, W2…; no address is stored. Times are rounded to the hour and dollars to $10.',
       );
     });
 
     it('never uses a word that says what a wallet is or knew, on any story, with trades open', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       for (const id of ['nvidia', 'faa', 'rsa']) {
         board.select(id);
         for (const b of document.querySelectorAll<HTMLButtonElement>('.month-trades-toggle'))
@@ -537,7 +639,7 @@ describe('app-three, the month board', () => {
 
   describe('replay', () => {
     it('shows nothing of a news item before it is first seen, and nothing of an outcome before it settles', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       board.setPlayhead(0);
       expect(document.querySelectorAll('.month-news')).toHaveLength(0);
       expect(document.querySelector('.month-finding')).toBeNull();
@@ -555,7 +657,7 @@ describe('app-three, the month board', () => {
     });
 
     it('does not reveal the press time of a price jump before GDELT has seen it', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       // After the jump (14:00) and before GDELT (21:30).
       board.setPlayhead(posAt('nvidia', Date.parse('2026-11-23T15:00:00Z')));
       expect(document.querySelector('.month-anchor')).not.toBeNull();
@@ -564,7 +666,7 @@ describe('app-three, the month board', () => {
     });
 
     it('the asserts pass at every position', () => {
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       for (const id of ['nvidia', 'faa', 'rsa']) {
         board.select(id);
         for (const p of [0, 40, 100, 160, SETTLED]) {
@@ -581,7 +683,7 @@ describe('app-three, the month board', () => {
 
     it('plays from the start, narrates with the Keeper, and ends on its closing line', () => {
       vi.useFakeTimers();
-      const board = mountAppThree(root());
+      const board = mountAppThree(root(), monthData);
       board.select('faa');
       expect(document.querySelector('.month-keeper')).toBeNull();
       board.play();
@@ -601,7 +703,7 @@ describe('app-three, the month board', () => {
   });
 
   it('reads no advice anywhere on the page, for any story or position', () => {
-    const board = mountAppThree(root());
+    const board = mountAppThree(root(), monthData);
     for (const id of ['nvidia', 'faa', 'rsa']) {
       board.select(id);
       for (const p of [0, 100, SETTLED]) {
@@ -615,7 +717,7 @@ describe('app-three, the month board', () => {
   });
 
   it('has a replay bar with a name on every control', () => {
-    mountAppThree(root());
+    mountAppThree(root(), monthData);
     expect(document.querySelector('.play')?.getAttribute('aria-label')).toBe('Play replay');
     expect(document.querySelector('.scrub input')?.getAttribute('aria-label')).toBe('Replay time');
     expect(all('.scrub .seg button')).toEqual(['1×', '5×', '20×']);

@@ -1,0 +1,39 @@
+{
+  "articles": [
+    {
+      "url": "https://old.example/a",
+      "title": "Marco Rubio in a briefing, weeks earlier",
+      "seendate": "20261118T101500Z",
+      "domain": "old.example",
+      "language": "English"
+    },
+    {
+      "url": "https://news.example/nvidia",
+      "title": "Nvidia shares fall as chip curbs widen",
+      "seendate": "20261119T201500Z",
+      "domain": "news.example",
+      "language": "English"
+    },
+    {
+      "url": "https://wire.example/rubio-1",
+      "title": "Rubio expected to leave State Department, sources say - Wire",
+      "seendate": "20261119T231000Z",
+      "domain": "wire.example",
+      "language": "English"
+    },
+    {
+      "url": "https://late.example/rubio",
+      "title": "MARCO RUBIO resigns as Secretary of State",
+      "seendate": "20261120T093000Z",
+      "domain": "late.example",
+      "language": "English"
+    },
+    {
+      "url": "https://later.example/rubio",
+      "title": "What Rubio's exit means for the cabinet",
+      "seendate": "20261120T150000Z",
+      "domain": "later.example",
+      "language": "English"
+    }
+  ]
+}

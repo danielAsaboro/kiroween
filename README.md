@@ -15,7 +15,20 @@ Each odd public signal (a "tell") is a lane on the board, drawn under the market
 
 The verdict in the data: 96 settled markets and 318 forecasts graded. Fresh wallets are Killed and tankers are Killed. The fused line (market plus both tells) scores Brier 0.2258 against 0.1975 for the market alone, a Brier skill of −0.143 [−0.233, −0.068]. The pizza index is still collecting and is not graded. The Layoffs board is ungraded. Every number on the boards comes from `fixtures/omens/board-data.json`.
 
-A third board, **This month**, asks the same question of three stories people are arguing about now (`fixtures/omens/month.json`): did new wallets put money down before the news? Each story has a replay in which no news item appears before GDELT first saw it, a plain line per market on what fresh wallets did in the 72 h before the news, and an honest record ("too few to grade"). Under each market a toggle shows the trades behind the totals (wallet labels W1, W2…, no address), and a wallet label opens a drawer with every trade it made (`#wallet=W73`). Rows say what was done ("Sold NO $16k") and totals say "toward YES", because selling NO moves money toward YES. Under each before-the-news line, a baseline line sets the total against the market's own earlier 72-hour windows ("more than in 82 of its 137 earlier windows … Ordinary for this market"), or says there is too little history.
+A third board, **This month**, asks the same question of the stories people are arguing about now (`fixtures/omens/month.json`, found by rule: see below): did new wallets put money down before the news? Each story has a replay in which no news item appears before GDELT first saw it, a plain line per market on what fresh wallets did in the 72 h before the news, and an honest record ("too few to grade"). Under each market a toggle shows the trades behind the totals (wallet labels W1, W2…, no address), and a wallet label opens a drawer with every trade it made (`#wallet=W73`). Rows say what was done ("Sold NO $16k") and totals say "toward YES", because selling NO moves money toward YES. Under each before-the-news line, a baseline line sets the total against the market's own earlier 72-hour windows ("more than in 82 of its 137 earlier windows … Ordinary for this market"), or says there is too little history.
+
+### This month finds its own stories
+
+`pnpm month:refresh [--days 30] [--until YYYY-MM-DD]` rewrites `fixtures/omens/month.json` by rule, with nothing typed in. The rules are written into the file under `rules` and shown on the board behind a "?" under the stories:
+
+- **Candidates:** Polymarket events opened in the last 30 days with at least $250k volume, minus scheduled and price-ladder markets (sports, crypto prices, weather, mentions and the like).
+- **Stories:** events that share a rare tag (one carried by at most 25 of the 2,000 fetched events) are one story; the top 6 by volume are examined, each named after its most common rare tag.
+- **News times:** from GDELT coverage of the story's top two tags. A day is a spike at 4 times the median of the 7 days before and at least 20 articles; the hour is the earliest article whose headline holds every word of the query. A story GDELT does not answer for is said to be unanswered, never "no spike".
+- **Privacy:** raw answers and wallet addresses stay in `.cache/month/` (not committed). Before writing, the script fails on an address or a time finer than the hour. Wallets are W1, W2…
+
+GDELT allows one request per 5 s and throttles hard, so a run is slow; every answer is cached and a rerun only fetches what is missing. Delete `.cache/month/` to start over. The spec is in [`.kiro/specs/month-refresh/`](.kiro/specs/month-refresh/). A manual workflow, `month-refresh.yml`, runs it and opens a pull request; it never pushes to main.
+
+`fixtures/omens/month.hand-picked.json` is the file the board showed before the refresh (stories and headlines chosen by hand). It is kept as it was so the board's tests, which pin its numbers (82 of 137 earlier windows, $25k toward YES and $26k toward NO), keep checking them.
 
 ## Why this is a Frankenstein entry
 
@@ -38,7 +51,7 @@ Everything under [`.kiro/`](.kiro/).
   - `grader-tests-on-save`: on saving anything under `skeleton/src/grader/` or a `tell-*` spec, runs `pnpm test`.
   - `no-advice`: before any file write, blocks text that uses the four advice words from the honesty rules as advice.
 - **MCP server** ([`skeleton/mcp/`](skeleton/mcp/), registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): one tool, `what_is_lining_up`, returns for each question the gap between the fused tells and the market, the lead source, and every tell's verdict and n.
-- **Tests:** 627 tests in 35 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
+- **Tests:** 744 tests in 43 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
 - **Use Omens in your own Kiro:** the folder [`power/omens/`](power/omens/) is a Kiro Power (Agent Plugins format).
   1. Clone this repo, run `pnpm install`, and set `OMENS_REPO` to the clone's path.
   2. In Kiro: Powers panel, Add Custom Power, Import power from a repository URL, and enter `https://github.com/danielasaboro/kiroween/tree/main/power/omens`.
@@ -51,6 +64,7 @@ skeleton/        tell contract, grader, fusion, Nostr publisher, board UI kit, M
 apps/app-one/    Geopolitics: US strikes Iran
 apps/app-two/    Layoffs: Microsoft, Meta
 apps/app-three/  This month: did new wallets put money down before the news?
+scripts/month/   the refresh that finds the stories and writes month.json
 site/            landing page and the share image
 fixtures/omens/  board data and score cards written by the grader (never edited by hand)
 .kiro/           specs, steering, hooks, MCP settings
@@ -69,7 +83,7 @@ pnpm typecheck
 pnpm build
 ```
 
-`pnpm grade <tell>` rewrites a score card. `pnpm og` redraws the share image (needs Chrome).
+`pnpm month:refresh` finds this month's stories (slow: it waits on GDELT). `pnpm grade <tell>` rewrites a score card. `pnpm og` redraws the share image (needs Chrome).
 
 ## Honesty rules
 

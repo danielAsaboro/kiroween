@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc -b",
     "grade": "tsx skeleton/scripts/grade.ts",
-    "og": "tsx skeleton/scripts/og-image.ts"
+    "og": "tsx skeleton/scripts/og-image.ts",
+    "month:refresh": "tsx scripts/month/refresh.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

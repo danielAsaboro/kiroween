@@ -142,6 +142,30 @@ function market(v: unknown, where: string): MonthMarket {
 }
 
 /** Check the shape of a parsed month.json. Throws `month.json invalid: ...` on any problem. */
+/** The rule sentences a refreshed file carries; each is kept only when it is text. */
+function optionalText<K extends string>(r: Rec, keys: readonly K[]): Partial<Record<K, string>> {
+  const out: Partial<Record<K, string>> = {};
+  for (const k of keys) {
+    const v = r[k];
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
+function refreshOf(v: unknown): {
+  refresh?: { days: number; minEventUsd: number; maxStories: number };
+} {
+  if (v === null || v === undefined) return {};
+  const r = rec(v, 'rules.refresh');
+  return {
+    refresh: {
+      days: num(r['days'], 'rules.refresh.days'),
+      minEventUsd: num(r['minEventUsd'], 'rules.refresh.minEventUsd'),
+      maxStories: num(r['maxStories'], 'rules.refresh.maxStories'),
+    },
+  };
+}
+
 export function parseMonth(raw: unknown): MonthData {
   const root = rec(raw, 'root');
   const rules = rec(root['rules'], 'rules');
@@ -161,6 +185,7 @@ export function parseMonth(raw: unknown): MonthData {
     return {
       id: str(st['id'], `${w}.id`),
       title: str(st['title'], `${w}.title`),
+      ...(typeof st['name'] === 'string' && st['name'] !== '' ? { name: st['name'] } : {}),
       news: ns,
       markets: ms,
     };
@@ -173,6 +198,8 @@ export function parseMonth(raw: unknown): MonthData {
       windowHours: num(rules['windowHours'], 'rules.windowHours'),
       anchor: str(rules['anchor'], 'rules.anchor'),
       ...(typeof rules['freshTrades'] === 'string' ? { freshTrades: rules['freshTrades'] } : {}),
+      ...optionalText(rules, ['candidates', 'notNews', 'stories', 'markets', 'news', 'privacy']),
+      ...refreshOf(rules['refresh']),
     },
     stories,
     coverage: {

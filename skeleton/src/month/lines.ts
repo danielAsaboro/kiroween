@@ -323,9 +323,34 @@ export function shortTitle(title: string, first = true): string {
   return first || !/^The /.test(cut) ? cut : `the ${cut.slice(4)}`;
 }
 
-/** A story's name for a table cell, in one style: title-like, with no leading "the". */
-export function storyName(title: string): string {
-  return shortTitle(title, true).replace(/^The /, '');
+/**
+ * A story's name for a rail, a table cell or a caption, in one style. A
+ * refreshed file carries the name the rule found; an older one gets one from the
+ * title (title-like, with no leading "the").
+ */
+export function storyName(story: { title: string; name?: string }): string {
+  return story.name !== undefined && story.name !== ''
+    ? story.name
+    : shortTitle(story.title, true).replace(/^The /, '');
+}
+
+/**
+ * The line above the stories when they were found by rule: "Stories found by
+ * rule on Dec 4: events opened in the last 30 days, $250k+, grouped by shared
+ * tags". Null for a file that was picked by hand.
+ */
+export function foundLine(data: MonthData): string | null {
+  const r = data.rules.refresh;
+  if (r === undefined) return null;
+  return `Stories found by rule on ${dayLabel(ms(data.generated))}: events opened in the last ${r.days.toString()} days, ${fmtUsd(r.minEventUsd)}+, grouped by shared tags`;
+}
+
+/** The rules a refreshed file carries, as plain sentences, in the order they apply. */
+export function ruleLines(data: MonthData): string[] {
+  const r = data.rules;
+  return [r.candidates, r.notNews, r.stories, r.markets, r.news, r.freshTrades, r.privacy].filter(
+    (x): x is string => typeof x === 'string' && x !== '',
+  );
 }
 
 /**
@@ -341,7 +366,9 @@ export function fillsLine(market: MonthMarket): string {
 
 /** "This month: Nvidia's CEO, the FAA outage, RSA-2048" for the landing page. */
 export function landingLink(data: MonthData): string {
-  return `This month: ${data.stories.map((s) => storyName(s.title)).join(', ')}`;
+  const names = data.stories.map(storyName);
+  const more = names.length - 3;
+  return `This month: ${names.slice(0, 3).join(', ')}${more > 0 ? `, and ${more.toString()} more` : ''}`;
 }
 
 /** The coverage note: "Not covered: CIA, North Korea." and why. */

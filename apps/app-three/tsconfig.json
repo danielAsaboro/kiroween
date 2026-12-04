@@ -6,6 +6,10 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src", "../../fixtures/omens/month.json"],
+  "include": [
+    "src",
+    "../../fixtures/omens/month.json",
+    "../../fixtures/omens/month.hand-picked.json"
+  ],
   "references": [{ "path": "../../skeleton" }]
 }
