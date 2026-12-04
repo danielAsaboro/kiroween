@@ -473,8 +473,8 @@
       ]
     },
     {
-      "id": "anthropic",
-      "name": "Anthropic",
+      "id": "anthropic-ipo",
+      "name": "Anthropic IPO",
       "title": "Anthropic closes below IPO price ($83) by...?",
       "events": 3,
       "volumeUsd": 1461480,
@@ -663,8 +663,8 @@
       ]
     },
     {
-      "id": "energy",
-      "name": "Energy",
+      "id": "russia-x-ukraine-energy-ceasefire",
+      "name": "Russia x Ukraine energy ceasefire",
       "title": "Russia x Ukraine energy ceasefire agreement by...?",
       "events": 1,
       "volumeUsd": 706804,

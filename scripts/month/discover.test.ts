@@ -10,7 +10,9 @@ import {
   keepEvents,
   normalizeEvent,
   pickMarkets,
+  storyName,
   storyQuery,
+  titleHead,
   tagCounts,
   titleCase,
   topStories,
@@ -128,21 +130,21 @@ describe('groupStories', () => {
   it('names a story after its most common rare tag, in title case, and its title is the top event’s', () => {
     const list = [
       ev('1', 1e6, ['jensen-huang', 'resign'], 'Jensen Huang announced resignation'),
-      ev('2', 4e6, ['jensen-huang', 'ceo'], 'New CEO named'),
+      ev('2', 4e6, ['jensen-huang', 'ceo'], 'Jensen Huang out as CEO?'),
       ev('3', 2e6, ['jensen-huang'], 'Huang again'),
     ];
     list[0]?.tags.splice(0, 1, { slug: 'jensen-huang', label: 'Jensen Huang' });
     const [story] = groupStories(list, tagCounts(list));
     expect(story?.name).toBe('Jensen Huang');
     expect(story?.id).toBe('jensen-huang');
-    expect(story?.title).toBe('New CEO named');
+    expect(story?.title).toBe('Jensen Huang out as CEO?');
     expect(story?.tags.map((t) => [t.slug, t.events])).toEqual([
       ['jensen-huang', 3],
       ['ceo', 1],
       ['resign', 1],
     ]);
   });
-  it('breaks a tie by the tag whose words are in the top event’s title, then the rarer tag', () => {
+  it('names a story by the tag in its title, and by the title when no tag is in it', () => {
     const list = [ev('1', 1e6, ['zeta', 'rubio', 'shakeup'], 'Marco Rubio out by...?')];
     list[0]?.tags.splice(
       0,
@@ -161,7 +163,56 @@ describe('groupStories', () => {
           ['b-tag', 3],
         ]),
       )[0]?.name,
-    ).toBe('B-tag');
+    ).toBe('Event 1');
+  });
+  it('names a story by the tag whose words are all in the title, the longest one, or else by the title', () => {
+    const tag = (slug: string, label: string): { slug: string; label: string; events: number } => ({
+      slug,
+      label,
+      events: 1,
+    });
+    expect(
+      storyName(
+        [tag('anthropic', 'Anthropic'), tag('anthropic-ipo', 'Anthropic IPO')],
+        'Anthropic closes below IPO price ($83) by...?',
+      ),
+    ).toBe('Anthropic IPO');
+    expect(
+      storyName(
+        [tag('faa', 'FAA'), tag('ground-stop', 'Ground Stop')],
+        'Nationwide ground stop lifted by...?',
+      ),
+    ).toBe('Ground Stop');
+    expect(
+      storyName(
+        [tag('rubio', 'rubio'), tag('cabinet-shakeup', 'Cabinet Shakeup')],
+        'Marco Rubio out as Secretary of State by...?',
+      ),
+    ).toBe('Rubio');
+    // Two one-word tags tie, so neither names it alone: the title does.
+    expect(
+      storyName(
+        [tag('energy', 'energy'), tag('ukraine', 'Ukraine')],
+        'Russia x Ukraine energy ceasefire agreement by...?',
+      ),
+    ).toBe('Russia x Ukraine energy ceasefire');
+    // No tag is in the title.
+    expect(storyName([tag('resign', 'resign')], 'Who will be the next CEO?')).toBe(
+      'Who will be the next CEO',
+    );
+  });
+  it('cuts a title at its first by, before or ?, and to 40 characters at a word', () => {
+    expect(titleHead('Russia x Ukraine energy ceasefire agreement by...?')).toBe(
+      'Russia x Ukraine energy ceasefire',
+    );
+    expect(titleHead('Jensen Huang out before 2027?')).toBe('Jensen Huang out');
+    expect(titleHead('Bystander effect?')).toBe('Bystander effect');
+    expect(titleHead('One two three four five six seven eight nine ten?')).toBe(
+      'One two three four five six seven eight',
+    );
+    expect(
+      titleHead('One two three four five six seven eight nine ten?').length,
+    ).toBeLessThanOrEqual(40);
   });
   it('title-cases a label and leaves FAA and IPO as they are', () => {
     expect(titleCase('jensen huang')).toBe('Jensen Huang');
@@ -185,17 +236,17 @@ describe('what the rules found on Dec 4 (recorded)', () => {
       ['jensen-huang', 10, 54.6],
       ['iran-ceasefire', 2, 4.9],
       ['ground-stop', 4, 2.7],
-      ['anthropic', 3, 1.5],
+      ['anthropic-ipo', 3, 1.5],
       ['rubio', 1, 1.1],
-      ['energy', 1, 0.7],
+      ['russia-x-ukraine-energy-ceasefire', 1, 0.7],
     ]);
     expect(top.map((s) => s.name)).toEqual([
       'Jensen Huang',
       'Iran Ceasefire',
       'Ground Stop',
-      'Anthropic',
+      'Anthropic IPO',
       'Rubio',
-      'Energy',
+      'Russia x Ukraine energy ceasefire',
     ]);
     expect(top.map((s) => s.title)).toEqual([
       'Jensen Huang announced resignation or removal by...?',

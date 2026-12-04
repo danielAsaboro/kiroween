@@ -99,9 +99,9 @@ describe('month:refresh --no-news', () => {
       ['jensen-huang', 'Jensen Huang', 10],
       ['iran-ceasefire', 'Iran Ceasefire', 2],
       ['ground-stop', 'Ground Stop', 4],
-      ['anthropic', 'Anthropic', 3],
+      ['anthropic-ipo', 'Anthropic IPO', 3],
       ['rubio', 'Rubio', 1],
-      ['energy', 'Energy', 1],
+      ['russia-x-ukraine-energy-ceasefire', 'Russia x Ukraine energy ceasefire', 1],
     ]);
     expect(d.stories.map((s) => s.markets.length)).toEqual([4, 4, 4, 4, 3, 3]);
     expect(d.stories[0]?.volumeUsd).toBe(54_625_234);

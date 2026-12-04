@@ -59,6 +59,23 @@ const BOARD_KEYS = new Set([
 const typing = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
+/** At least this far from each side of the screen. */
+export const EDGE = 12;
+
+/** Keep a popover inside the screen, EDGE pixels from each side. driver.js places it; this only nudges. */
+export function keepInside(el: HTMLElement, win: Window = window): void {
+  const r = el.getBoundingClientRect();
+  const vw = win.innerWidth;
+  if (r.width === 0) return;
+  let left = r.left;
+  if (r.right > vw - EDGE) left -= r.right - (vw - EDGE);
+  if (left < EDGE) left = EDGE;
+  if (left !== r.left) {
+    el.style.left = `${left.toString()}px`;
+    el.style.right = 'auto';
+  }
+}
+
 /** What the tour does with a key it keeps from the board. */
 export interface TourKeys {
   next?: () => void;
@@ -195,6 +212,7 @@ export function runTour(o: TourOptions): RunningTour | null {
       }
       popover.nextButton.focus({ preventScroll: true });
     },
+    onPopoverPositioned: (popover) => keepInside(popover.wrapper, doc.defaultView ?? window),
     onDestroyed: end,
   };
   const d = (o.create ?? driver)(config);
@@ -253,6 +271,7 @@ export function highlightAnswer(o: HighlightOptions): void {
       popover.description.textContent = o.text;
       popover.closeButton.focus({ preventScroll: true });
     },
+    onPopoverPositioned: (popover) => keepInside(popover.wrapper, doc.defaultView ?? window),
     onDestroyed: () => {
       unblock();
       o.returnFocus?.focus();

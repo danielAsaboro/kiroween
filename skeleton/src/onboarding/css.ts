@@ -29,7 +29,7 @@ export const ONBOARDING_CSS = `
 .tour-panel .tour-go { background: ${COLORS.pumpkin}; border-color: ${COLORS.pumpkin}; color: ${COLORS.onPumpkin}; font-weight: 600; text-align: center; margin-bottom: 12px; }
 .tour-panel .tour-go:hover { background: ${COLORS.pumpkinLight}; }
 
-.driver-popover.omens-tour { box-sizing: border-box; min-width: 0; width: min(340px, calc(100vw - 24px)); max-width: min(340px, calc(100vw - 24px)); padding: 14px 16px; background: ${COLORS.raised}; color: ${COLORS.fg}; border: 1px solid ${HAIR2}; border-radius: 12px; box-shadow: none; font-family: system-ui, -apple-system, "SF Pro Text", sans-serif; }
+.driver-popover.omens-tour { box-sizing: border-box; min-width: 0; width: min(340px, calc(100vw - 24px)); max-width: min(340px, calc(100vw - 24px)); padding: 14px 16px; box-sizing: border-box; background: ${COLORS.raised}; color: ${COLORS.fg}; border: 1px solid ${HAIR2}; border-radius: 12px; box-shadow: none; font-family: system-ui, -apple-system, "SF Pro Text", sans-serif; }
 .omens-tour .driver-popover-arrow { display: none; }
 .omens-tour .driver-popover-title { margin: 0 24px 0 0; font: 600 15px/1.35 system-ui, -apple-system, "SF Pro Text", sans-serif; color: ${COLORS.fg}; }
 .omens-tour .driver-popover-description { margin-top: 6px; font: 400 13.5px/1.55 system-ui, -apple-system, "SF Pro Text", sans-serif; color: ${COLORS.fg2}; }

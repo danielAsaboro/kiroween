@@ -225,9 +225,7 @@ export function groupStories(
         (counts.get(a.slug) ?? 0) - (counts.get(b.slug) ?? 0) ||
         a.slug.localeCompare(b.slug),
     );
-    const first = tags[0];
-    const name =
-      first !== undefined ? titleCase(first.label) : titleCase(top.title.replace(/\?$/, ''));
+    const name = storyName(tags, top.title);
     return {
       id: slugify(name),
       name,
@@ -246,6 +244,33 @@ export function groupStories(
     if (n > 1) s.id = `${s.id}-${n.toString()}`;
   }
   return stories;
+}
+
+/**
+ * A short name that reads without the title. The rare tag whose words all
+ * appear in the top event's title, preferring the one with more words. Two tags
+ * that tie name the story no better than each other, so then, or when no tag
+ * fits, the title is used up to its first "by", "before" or "?", cut to 40
+ * characters at a word.
+ */
+export function storyName(tags: readonly StoryTag[], title: string): string {
+  const titleWords = new Set(wordsOf(title));
+  const fit = tags
+    .filter((t) => wordsOf(t.label).length > 0 && wordsOf(t.label).every((w) => titleWords.has(w)))
+    .map((t) => ({ t, n: wordsOf(t.label).length }))
+    .sort((a, b) => b.n - a.n);
+  const best = fit[0];
+  if (best !== undefined && fit.filter((f) => f.n === best.n).length === 1)
+    return titleCase(best.t.label);
+  return titleHead(title);
+}
+
+/** "Russia x Ukraine energy ceasefire agreement by...?" → "Russia x Ukraine energy ceasefire". */
+export function titleHead(title: string, max = 40): string {
+  const head = (title.split(/\s(?:by|before)\b|\?/i)[0] ?? title).trim();
+  if (head.length <= max) return head;
+  const cut = head.slice(0, max + 1).replace(/\s+\S*$/, '');
+  return cut === '' ? head.slice(0, max) : cut;
 }
 
 /** The stories that are examined: the top MAX_STORIES by volume. */

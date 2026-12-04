@@ -137,7 +137,10 @@ try {
             inView(s.el, s.vw, s.vh),
             `${tag}: step ${i + 1} "${s.title}" highlights a visible element ${JSON.stringify(s.el)} in ${s.vw}x${s.vh}`,
           );
-          check(popInView(s.pop, s.vw, s.vh), `${tag}: step ${i + 1} popover fits the screen`);
+          check(
+            popInView(s.pop, s.vw, s.vh),
+            `${tag}: step ${i + 1} popover fits the screen, 12 px from each side (${Math.round(s.pop?.l ?? -1)}..${Math.round(s.pop?.r ?? -1)} of ${s.vw})`,
+          );
           check(await sideways(page), `${tag}: step ${i + 1} does not scroll sideways`);
           if (board.id === 'geopolitics') {
             // The call card waits for its step: hidden before it, shown on it.
@@ -224,6 +227,10 @@ try {
             `${tag}: example "${id}" states an answer: ${s.text}`,
           );
           check(inView(s.el, s.vw, s.vh), `${tag}: example "${id}" highlights its answer`);
+          check(
+            popInView(s.pop, s.vw, s.vh),
+            `${tag}: example "${id}" popover is 12 px from each side`,
+          );
           check(await sideways(page), `${tag}: example "${id}" does not scroll sideways`);
           await page.click('.driver-popover-close-btn');
           await page.waitForTimeout(150);

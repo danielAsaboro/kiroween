@@ -769,7 +769,14 @@ describe('found by rule', () => {
     );
     expect(
       Array.from(document.querySelectorAll('.month-trend-btn .lbl')).map((e) => e.textContent),
-    ).toEqual(['Jensen Huang', 'Iran Ceasefire', 'Ground Stop', 'Anthropic', 'Rubio', 'Energy']);
+    ).toEqual([
+      'Jensen Huang',
+      'Iran Ceasefire',
+      'Ground Stop',
+      'Anthropic IPO',
+      'Rubio',
+      'Russia x Ukraine energy ceasefire',
+    ]);
     expect(text('.month-trend-btn .g')).toBe('10 events · $54.8M');
   });
 
