@@ -46,8 +46,65 @@ const hoursWord = (n: number): string => `${n.toString()} ${n === 1 ? 'hour' : '
 
 /** "p < 1e-17" or "p = 0.45". */
 export function formatP(p: number): string {
-  if (p >= 0.001) return `p = ${p.toFixed(2)}`;
+  if (p >= 0.01) return `p = ${p.toFixed(2)}`;
   return `p < 1e-${Math.max(1, -Math.ceil(Math.log10(p))).toString()}`;
+}
+
+/** "p<1e-17" or "p=0.45", the compact form the card line uses. */
+function pCompact(p: number): string {
+  return p >= 0.01
+    ? `p=${p.toFixed(2)}`
+    : `p<1e-${Math.max(1, -Math.ceil(Math.log10(p))).toString()}`;
+}
+
+/** A lagged correlation with an ASCII minus, as the card line writes it: "-0.06". */
+const r2 = (v: number): string => v.toFixed(2);
+
+/** Is the wallets' lead real? The leader's Granger test passes and the other direction's does not. */
+function isReal(w: LeadLagWallets, walletsFirst: boolean): boolean {
+  const [leaderP, otherP] = walletsFirst
+    ? [w.grangerWalletToPrice, w.grangerPriceToWallet]
+    : [w.grangerPriceToWallet, w.grangerWalletToPrice];
+  return leaderP < REAL_P && otherP > OTHER_WAY_P;
+}
+
+/**
+ * How many hours the wallets lead the price, when they do: the strongest lag is
+ * positive and the Granger tests agree. Null otherwise. Computed from the lags.
+ */
+export function leadHours(data: BoardData, tell: string): number | null {
+  const w = data.leadLag?.['fresh-wallets'];
+  if (tell !== 'fresh-wallets' || w === undefined) return null;
+  const peak = peakOf(w.xcorr);
+  return peak !== undefined && peak.lag > 0 && isReal(w, true) ? peak.lag : null;
+}
+
+/** True when the data says the tell leads the price. */
+export const hasLead = (data: BoardData, tell: string): boolean => leadHours(data, tell) !== null;
+
+/**
+ * The card's "Leads the price" line, built from the lead-lag numbers and not from
+ * the tell's stored string: "about 1 h (Granger p<1e-17, reverse p=0.45)" or
+ * "no (lagged corr -0.06 forward, -0.08 back, n=215)". Null when the data has none.
+ */
+export function leadsPriceText(data: BoardData, tell: string): string | null {
+  const ll = data.leadLag;
+  if (ll === undefined) return null;
+  const w = ll['fresh-wallets'];
+  if (tell === 'fresh-wallets' && w !== undefined) {
+    const lead = leadHours(data, tell);
+    if (lead !== null) {
+      return `about ${lead.toString()} h (Granger ${pCompact(w.grangerWalletToPrice)}, reverse ${pCompact(w.grangerPriceToWallet)})`;
+    }
+    const peak = peakOf(w.xcorr);
+    return `no (Granger ${pCompact(w.grangerWalletToPrice)}, reverse ${pCompact(w.grangerPriceToWallet)}${peak === undefined ? '' : `, peak correlation ${r2(peak.r)} at ${peak.lag.toString()} h`})`;
+  }
+  const t = ll.tankers;
+  if (tell === 'tankers' && t !== undefined) {
+    const none = Math.abs(t.forward) < NO_LEAD_BELOW && Math.abs(t.backward) < NO_LEAD_BELOW;
+    return `${none ? 'no' : 'some'} (lagged corr ${r2(t.forward)} forward, ${r2(t.backward)} back, n=${t.n.toString()})`;
+  }
+  return null;
 }
 
 /** The strongest correlation away from lag 0: recomputed from the lags, never trusted from a summary field. */
@@ -90,10 +147,7 @@ function walletStory(data: BoardData, w: LeadLagWallets): LeadStory | null {
   const lead = Math.abs(peak.lag);
   const walletsFirst = peak.lag > 0;
   // "Real" asks the leader's Granger test to pass and the other direction's not to.
-  const [leaderP, otherP] = walletsFirst
-    ? [w.grangerWalletToPrice, w.grangerPriceToWallet]
-    : [w.grangerPriceToWallet, w.grangerWalletToPrice];
-  const real = leaderP < REAL_P && otherP > OTHER_WAY_P;
+  const real = isReal(w, walletsFirst);
   const r = peak.r.toFixed(2);
   const link = real
     ? `The link is real${strength(peak.r) === 'weak' ? ' but' : ' and'} ${strength(peak.r)}: correlation ${r} at its peak.`

@@ -11,6 +11,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { leadsPriceText } from '../src/evidence/lead.js';
 import { tellCard } from '../src/grader/card.js';
 import { loadBoardData } from '../src/grader/load.js';
 import type { TellCard } from '../src/grader/types.js';
@@ -85,7 +86,7 @@ const f2 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2
 const f3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3)}`;
 
 /** Plain-text score card for the terminal. */
-export function formatCard(c: TellCard): string {
+export function formatCard(c: TellCard, leads: string | null = null): string {
   const lines = [
     `${c.tell} · ${c.state} · verdict ${c.verdict} · weight ${c.weight.toString()}`,
     c.rows === null
@@ -112,7 +113,8 @@ export function formatCard(c: TellCard): string {
       const [d, lo, hi] = c.deltaBrier;
       lines.push(`ΔBrier ${f3(d)} [${f3(lo)}, ${f3(hi)}] vs the market with a base-rate shift`);
     }
-    if (c.leadsPrice !== null) lines.push(`leads the price: ${c.leadsPrice}`);
+    // The line comes from the lead-lag numbers, not from the card's stored string.
+    if (leads !== null) lines.push(`leads the price: ${leads}`);
   }
   if (c.verdict === 'ungraded') lines.push('ungraded: no settled history, weight stays 0');
   if (c.verdict === 'killed')
@@ -153,7 +155,10 @@ async function main(argv: string[]): Promise<number> {
   }
   try {
     const card = await grade(name);
-    process.stdout.write(`${formatCard(card)}\nwrote fixtures/omens/cards/${name}.json\n`);
+    const data = loadBoardData(join(REPO_ROOT, 'fixtures/omens/board-data.json'));
+    process.stdout.write(
+      `${formatCard(card, leadsPriceText(data, name))}\nwrote fixtures/omens/cards/${name}.json\n`,
+    );
     return 0;
   } catch (e) {
     process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);

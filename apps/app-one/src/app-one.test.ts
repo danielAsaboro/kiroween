@@ -4,7 +4,7 @@ import { ADVICE, DEFAULT_PLAYHEAD, LASTH, SETTLED } from '@kiroween/skeleton';
 import type { ForwardSource, ForwardState } from '@kiroween/skeleton';
 import { layoutTree } from '@kiroween/skeleton';
 import { buildAppOneTree } from './seed.js';
-import { CALL_KEY, callVerdict, parseBoardData } from '@kiroween/skeleton';
+import { CALL_KEY, callVerdict, leadsPriceText, parseBoardData } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
 import { mountAppOne as mountWithFeed } from './main.js';
 
@@ -339,12 +339,21 @@ describe('app-one smoke', () => {
       expect(location.hash).toBe('#tell=fresh-wallets&view=lead');
     });
 
-    it('the card says it in words, from the same story', () => {
+    it('the "Leads the price" line is the computed one, and never the stored string', () => {
+      const data = parseBoardData(boardData);
       mountAppOne(document.getElementById('app') as HTMLElement);
-      expect(card('fresh-wallets').textContent).toContain(
-        'New-wallet money comes first, by about 1 hour.',
+      for (const tell of ['fresh-wallets', 'tankers']) {
+        const shown = card(tell).querySelector('.lead-line')?.textContent;
+        expect(shown, tell).toBe(`Leads the price: ${leadsPriceText(data, tell)}`);
+      }
+      expect(card('fresh-wallets').querySelector('.lead-line')?.textContent).toBe(
+        'Leads the price: about 1 h (Granger p<1e-17, reverse p=0.45)',
       );
-      expect(card('fresh-wallets').textContent).not.toContain('Granger');
+      expect(card('tankers').querySelector('.lead-line')?.textContent).toBe(
+        'Leads the price: no (lagged corr -0.06 forward, -0.08 back, n=215)',
+      );
+      // The older run's number must not be on the board anywhere.
+      expect(document.getElementById('app')?.textContent).not.toContain('0.47');
     });
 
     it('#tell=fresh-wallets&view=lead opens the panel on load', () => {
@@ -519,7 +528,7 @@ describe('app-one smoke', () => {
         'vs the market with a base-rate shift',
         '+0.000',
         '[−0.005, +0.005]',
-        'No lead: tanker counts and the price move together or not at all.',
+        'Leads the price: no (lagged corr -0.06 forward, -0.08 back, n=215)',
       ]) {
         expect(t).toContain(v);
       }

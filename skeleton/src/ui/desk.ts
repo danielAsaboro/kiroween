@@ -51,7 +51,7 @@ import type { ValOf } from './mount.js';
 import type { EvidenceApi } from './evidence-ui.js';
 import { evidenceTells, KINDS, KIND_WORD, weekCounts } from '../evidence/evidence.js';
 import type { Kind } from '../evidence/evidence.js';
-import { leadStory } from '../evidence/lead.js';
+import { leadStory, leadsPriceText } from '../evidence/lead.js';
 import { whyItDied } from '../evidence/why.js';
 import { shareText } from '../evidence/share.js';
 
@@ -1098,17 +1098,11 @@ export function createDesk(ctx: DeskContext): Desk {
       r.appendChild(span(`[${f3(lo)}, ${f3(hi)}] ${DELTA_VS}`));
       card.appendChild(r);
     }
-    if (c.leadsPrice !== null) {
-      // In words from the study's own numbers, so the card and the panel say the same thing.
-      const story = data === undefined ? null : leadStory(data, c.tell);
-      const lp = h('div', 'hl');
-      lp.appendChild(
-        span(
-          story === null
-            ? `Leads the price: ${c.leadsPrice}`
-            : (story.headline.split('. ')[0]?.replace(/\.$/, '').concat('.') ?? ''),
-        ),
-      );
+    // Computed from the lead-lag numbers, never the stored string, so what shows is what the data says.
+    const leads = data === undefined ? null : leadsPriceText(data, c.tell);
+    if (c.leadsPrice !== null && leads !== null) {
+      const lp = h('div', 'hl lead-line');
+      lp.appendChild(span(`Leads the price: ${leads}`));
       card.appendChild(lp);
     }
     // Share the verdict: plain text on the clipboard, and a link that reopens this card.

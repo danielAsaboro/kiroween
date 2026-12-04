@@ -38,3 +38,4 @@ export {
   labelOf,
 } from './landing/verdict.js';
 export type { Verdict, VerdictRow } from './landing/verdict.js';
+export { leadStory, leadsPriceText, leadHours, hasLead } from './evidence/lead.js';

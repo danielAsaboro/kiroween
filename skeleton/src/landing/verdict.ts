@@ -1,3 +1,4 @@
+import { leadHours } from '../evidence/lead.js';
 import type { BoardData, TellRecord } from '../grader/types.js';
 
 /**
@@ -138,19 +139,12 @@ export function brierStat(headline: { value: number; ci95: readonly [number, num
 /** A tell's own noun for one firing. */
 const FIRING: Readonly<Record<string, string>> = { tankers: 'surge' };
 
-/** "about 1 h (Granger…)" as "within the hour"; null when the record gives no lead time. */
-function leadWithin(text: string): string | null {
-  const m = /about\s+(\d+(?:\.\d+)?)\s*h/i.exec(text);
-  const n = m?.[1] === undefined ? NaN : Number(m[1]);
-  if (!Number.isFinite(n)) return null;
-  return n <= 1 ? 'within the hour' : `within ${n.toString()} hours`;
-}
-
-const isLead = (text: string | undefined): text is string =>
-  text !== undefined && !/^\s*no\b/i.test(text);
-
 /** The plain-words headline and body of a row, from that tell's own record. */
-function plainOf(id: string, t: TellRecord): { headline: string; body: string } {
+function plainOf(
+  id: string,
+  t: TellRecord,
+  lead: number | null,
+): { headline: string; body: string } {
   const label = labelOf(id);
   if (t.verdict !== 'killed') {
     return {
@@ -162,10 +156,11 @@ function plainOf(id: string, t: TellRecord): { headline: string; body: string } 
   const d = t.deltaBrier?.[0];
   const worse = d !== undefined && d <= -WORSE_BY;
   const parts: string[] = [];
-  if (isLead(t.leadsPrice)) {
-    const within = leadWithin(t.leadsPrice);
+  if (lead !== null) {
+    // How long the lead is comes from the lead-lag numbers, not from a stored string.
+    const within = lead <= 1 ? 'within the hour' : `within ${lead.toString()} hours`;
     parts.push(
-      `${plural ? 'They move' : 'It moves'} before the price, but the price catches up ${within ?? 'by the next forecast'}.`,
+      `${plural ? 'They move' : 'It moves'} before the price, but the price catches up ${within}.`,
     );
     parts.push(
       worse
@@ -210,7 +205,7 @@ export function verdictOf(data: BoardData): Verdict {
     label: labelOf(id),
     state: STATE_WORD[t.verdict],
     verdict: t.verdict,
-    ...plainOf(id, t),
+    ...plainOf(id, t, leadHours(data, id)),
     stats: statsOf(t),
     detail:
       t.verdict === 'killed' ? (killDetail(t)?.text ?? '') : isGraded(t) ? '' : 'not graded yet',

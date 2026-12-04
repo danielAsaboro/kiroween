@@ -244,7 +244,6 @@ describe('whyItDied', () => {
     expect(w).toBe(
       'The wallets move before the price (about 1 h, correlation 0.10 at its peak), but by the weekly forecast the price has already caught up, so adding them made forecasts worse by 0.007 (ΔBrier −0.007 vs the market with a base-rate shift).',
     );
-    expect(data.tells['fresh-wallets']?.leadsPrice).toContain('about 1 h');
   });
 
   it('counts the tankers firing, the false alarms and P(YES | fired) against the base rate', () => {
@@ -260,8 +259,9 @@ describe('whyItDied', () => {
     expect(whyItDied(d, 'tankers')).toBe(
       'It fired 61 times on 14 separate weeks; 47 were false alarms.',
     );
-    const w = d.tells['fresh-wallets'];
-    if (w !== undefined) w.leadsPrice = 'no (lagged corr 0.0)';
+    // The data no longer says they lead: the Granger test now points the other way.
+    const ll = d.leadLag?.['fresh-wallets'];
+    if (ll !== undefined) ll.grangerPriceToWallet = 0.001;
     expect(whyItDied(d, 'fresh-wallets')).toMatch(
       /^It fired 34 times on 9 separate weeks; 18 were false alarms/,
     );

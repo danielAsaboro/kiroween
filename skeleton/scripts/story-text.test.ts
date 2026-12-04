@@ -82,3 +82,26 @@ describe('the Omens power', () => {
     for (const f of files) expect(findAdvice(readFileSync(f, 'utf8')), f).toBeUndefined();
   });
 });
+
+describe('no stale lead-lag figure is left in the repository', () => {
+  it('the older run’s "reverse p=0.47" appears only in the fixtures it came from', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+    const skip = new Set(['node_modules', 'dist', 'dist-site', '.git', 'hackathon', 'fixtures']);
+    const hits: string[] = [];
+    const walk = (d: string): void => {
+      for (const f of readdirSync(d)) {
+        if (skip.has(f)) continue;
+        const p = join(d, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(ts|md|html|css|json|png)$/.test(f) && !f.endsWith('.png')) {
+          const text = readFileSync(p, 'utf8');
+          // lead.test.ts names the old string to prove it is not what is shown.
+          if (/reverse p\s*=\s*0\.47/.test(text) && !/(story-text|lead)\.test\.ts$/.test(p))
+            hits.push(p);
+        }
+      }
+    };
+    walk(root);
+    expect(hits).toEqual([]);
+  });
+});

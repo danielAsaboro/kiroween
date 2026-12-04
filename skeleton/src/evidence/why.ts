@@ -1,19 +1,11 @@
 import type { BoardData } from '../grader/types.js';
 import { weekCounts } from './evidence.js';
-import { leadStory } from './lead.js';
+import { hasLead, leadStory } from './lead.js';
 import { DELTA_VS, WORSE_BY } from '../landing/verdict.js';
 
 export { DELTA_VS };
 
 const signed3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3)}`;
-
-/** True when the tell's record says it led the price ("no (...)" means it did not). */
-function leadsPrice(text: string | undefined): text is string {
-  return text !== undefined && !/^\s*no\b/i.test(text);
-}
-
-/** "about 1 h (Granger p<1e-17, reverse p=0.47)" as "about 1 h; Granger p<1e-17, reverse p=0.47". */
-const leadText = (text: string): string => text.replace(/\s*\((.*)\)\s*$/, '; $1');
 
 /**
  * One plain sentence on why a Killed tell died, from that tell's own numbers.
@@ -29,12 +21,18 @@ export function whyItDied(data: BoardData, tell: string): string | null {
   if (t === undefined || t.verdict !== 'killed') return null;
   const delta = t.deltaBrier?.[0];
 
-  if (tell === 'fresh-wallets' && leadsPrice(t.leadsPrice) && delta !== undefined) {
+  const story = leadStory(data, tell);
+  if (
+    tell === 'fresh-wallets' &&
+    hasLead(data, tell) &&
+    story?.brief != null &&
+    delta !== undefined
+  ) {
     const effect =
       delta <= -WORSE_BY
         ? `adding them made forecasts worse by ${Math.abs(delta).toFixed(3)}`
         : 'adding them did not improve forecasts';
-    return `The wallets move before the price (${leadStory(data, tell)?.brief ?? leadText(t.leadsPrice)}), but by the weekly forecast the price has already caught up, so ${effect} (ΔBrier ${signed3(delta)} ${DELTA_VS}).`;
+    return `The wallets move before the price (${story.brief}), but by the weekly forecast the price has already caught up, so ${effect} (ΔBrier ${signed3(delta)} ${DELTA_VS}).`;
   }
 
   if (t.hits === undefined || t.falseAlarms === undefined) return null;

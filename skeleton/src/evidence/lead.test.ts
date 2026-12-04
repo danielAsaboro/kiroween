@@ -8,7 +8,10 @@ import {
   SHORT_FRACTION,
   forecastHorizonHours,
   formatP,
+  hasLead,
+  leadHours,
   leadStory,
+  leadsPriceText,
   peakOf,
 } from './lead.js';
 import { hashFor, parseHash, shareText } from './share.js';
@@ -140,6 +143,7 @@ describe('leadStory for fresh wallets', () => {
     expect(formatP(1.74e-18)).toBe('p < 1e-17');
     expect(formatP(0.4459)).toBe('p = 0.45');
     expect(formatP(0.0004)).toBe('p < 1e-3');
+    expect(formatP(0.03)).toBe('p = 0.03');
   });
 
   it('SHORT_FRACTION and the bands are named, not buried', () => {
@@ -176,6 +180,54 @@ describe('leadStory for tankers', () => {
     const bare = structuredClone(data);
     delete bare.leadLag;
     expect(leadStory(bare, 'tankers')).toBeNull();
+  });
+});
+
+describe('the "Leads the price" line', () => {
+  const rawTells = raw as unknown as { tells: Record<string, { leadsPrice: string }> };
+
+  it('is computed from the lead-lag numbers: the newest run, not the stored string', () => {
+    const w = leadsPriceText(data, 'fresh-wallets');
+    expect(w).toBe(
+      `about ${T2['peak_lag_excl0']} h (Granger p<1e-17, reverse p=${(T2['granger_price_to_wallet_p'] as number).toFixed(2)})`,
+    );
+    expect(w).toBe('about 1 h (Granger p<1e-17, reverse p=0.45)');
+    // The stored string is from an older run; it must not be what is shown.
+    expect(rawTells.tells['fresh-wallets']?.leadsPrice).toContain('reverse p=0.47');
+    expect(w).not.toBe(rawTells.tells['fresh-wallets']?.leadsPrice);
+  });
+
+  it('writes the tanker line in the stored format, from the correlations', () => {
+    expect(leadsPriceText(data, 'tankers')).toBe(
+      `no (lagged corr ${(T1['corr_forward'] as number).toFixed(2)} forward, ${(T1['corr_backward'] as number).toFixed(2)} back, n=${T1['n']})`,
+    );
+    expect(leadsPriceText(data, 'tankers')).toBe(rawTells.tells['tankers']?.leadsPrice);
+  });
+
+  it('follows the data, and is null when there is none', () => {
+    const d = structuredClone(data);
+    const w = d.leadLag?.['fresh-wallets'];
+    if (w !== undefined) {
+      w.grangerPriceToWallet = 0.2;
+      w.xcorr = w.xcorr.map((x) => (x.lag === 3 ? { ...x, r: 0.3 } : x));
+    }
+    expect(leadsPriceText(d, 'fresh-wallets')).toBe('about 3 h (Granger p<1e-17, reverse p=0.20)');
+    expect(leadHours(d, 'fresh-wallets')).toBe(3);
+    if (w !== undefined) w.grangerPriceToWallet = 0.001;
+    expect(leadsPriceText(d, 'fresh-wallets')).toMatch(
+      /^no \(Granger p<1e-17, reverse p<1e-3, peak correlation 0\.30 at 3 h\)$/,
+    );
+    expect(hasLead(d, 'fresh-wallets')).toBe(false);
+    expect(leadsPriceText(data, 'pizza')).toBeNull();
+    const bare = structuredClone(data);
+    delete bare.leadLag;
+    expect(leadsPriceText(bare, 'tankers')).toBeNull();
+  });
+
+  it('a tanker correlation of 0.1 or more is not called "no"', () => {
+    const d = structuredClone(data);
+    if (d.leadLag?.tankers !== undefined) d.leadLag.tankers.forward = 0.2;
+    expect(leadsPriceText(d, 'tankers')).toMatch(/^some \(lagged corr 0\.20 forward/);
   });
 });
 

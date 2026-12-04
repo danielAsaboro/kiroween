@@ -42,7 +42,7 @@ Clicking a square in the Record grid, or a row in a drawer, opens a case file: q
 
 Every Killed tell card carries one plain sentence from `whyItDied(tell)`, built from that tell's own numbers:
 
-- Fresh wallets: the wallets move before the price (the lead-lag field), but by the weekly forecast the price has caught up, so adding them made forecasts worse by the ΔBrier figure.
+- Fresh wallets: the wallets move before the price (the peak lag in `scoreTable.leadlag_T2`), but by the weekly forecast the price has caught up, so adding them made forecasts worse by the ΔBrier figure.
 - Tankers: how many times it fired, how many were false alarms, and that P(YES | fired) was below the base rate when it is.
 
 ## R5 Share
@@ -60,3 +60,7 @@ The landing page keeps the Layoffs link as a secondary text link that names its 
 ## R8 Keyboard and accessibility
 
 Drawers and case files are modal dialogs: they trap focus, close on Esc and on a close button, and return focus to where they were opened from. Every button has an accessible name. Motion respects `prefers-reduced-motion`.
+
+## R9 Lead-lag evidence
+
+The card's "Leads the price" line and every sentence about who moves first are built from `scoreTable.leadlag_T2` (wallets) and `scoreTable.leadlag_T1` (tankers), never from the tell's stored `leadsPrice` string, which can come from an older run of the study. A test fails if what is shown differs from what is computed.
