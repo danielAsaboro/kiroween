@@ -261,9 +261,78 @@ h1 {
 .primary:hover {
   background: var(--pumpkin2);
 }
-.more {
+.act {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.blurb {
+  max-width: 34em;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg3);
+}
+.tour-link {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 8px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.tour-link:hover {
+  border-color: var(--pumpkin);
+}
+.tour-link:focus-visible {
+  outline: 2px solid var(--pumpkin);
+  outline-offset: 2px;
+}
+.start {
+  margin-top: 28px;
+  max-width: 44em;
+}
+.start h2 {
+  margin: 0 0 8px;
+  font: 600 12px / 1.4 var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.start ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
   display: grid;
   gap: 8px;
+}
+.start li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 32px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg2);
+}
+.start li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  text-align: center;
+  font: 600 11px / 18px var(--sans);
+  color: var(--pumpkin);
+}
+.more {
+  display: grid;
+  gap: 14px;
 }
 .secondary {
   color: var(--fg2);

@@ -30,6 +30,10 @@ GDELT allows one request per 5 s and throttles hard, so a run is slow; every ans
 
 `fixtures/omens/month.hand-picked.json` is the file the board showed before the refresh (stories and headlines chosen by hand). It is kept as it was so the board's tests, which pin its numbers (82 of 137 earlier windows, $25k toward YES and $26k toward NO), keep checking them.
 
+### A guide on every page
+
+The landing page opens with "Start here" in three lines and one line under each board link, built from the data. Each board has a **Tour** button in its top bar: a 5 to 7 step tour (driver.js, styled in the board's palette) that starts on a first visit and on `?tour=1`, and a "Try this" panel of three worked examples, each a question with one click and an answer from the data. Terms such as Killed, Brier, base rate, fill and toward YES get a dotted underline the first time they appear in a cell, with a one-sentence definition on hover, focus or tap. The definitions live in one module, [`skeleton/src/onboarding/glossary.ts`](skeleton/src/onboarding/glossary.ts). The spec is in [`.kiro/specs/onboarding/`](.kiro/specs/onboarding/). `SITE_BASE=/ pnpm build && pnpm e2e:onboarding` runs the tour on each board in Chrome at 1440×900 and 390×844.
+
 ## Why this is a Frankenstein entry
 
 Parts that normally never meet, stitched into one static page:
@@ -51,7 +55,7 @@ Everything under [`.kiro/`](.kiro/).
   - `grader-tests-on-save`: on saving anything under `skeleton/src/grader/` or a `tell-*` spec, runs `pnpm test`.
   - `no-advice`: before any file write, blocks text that uses the four advice words from the honesty rules as advice.
 - **MCP server** ([`skeleton/mcp/`](skeleton/mcp/), registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): one tool, `what_is_lining_up`, returns for each question the gap between the fused tells and the market, the lead source, and every tell's verdict and n.
-- **Tests:** 744 tests in 43 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
+- **Tests:** 829 tests in 50 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
 - **Use Omens in your own Kiro:** the folder [`power/omens/`](power/omens/) is a Kiro Power (Agent Plugins format).
   1. Clone this repo, run `pnpm install`, and set `OMENS_REPO` to the clone's path.
   2. In Kiro: Powers panel, Add Custom Power, Import power from a repository URL, and enter `https://github.com/danielasaboro/kiroween/tree/main/power/omens`.

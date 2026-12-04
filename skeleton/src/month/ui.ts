@@ -93,6 +93,8 @@ export interface MonthBoard {
   isPlaying(): boolean;
   /** The id of the story on the page. */
   story(): string;
+  /** Open the drawer of a wallet label, as a click on it does. */
+  openWallet(wallet: string): void;
 }
 
 function injectStyles(root: HTMLElement): void {
@@ -1159,5 +1161,8 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     pause: stop,
     isPlaying: () => timer !== 0,
     story: () => story.id,
+    openWallet: (wallet) => {
+      if (walletsOf(data).includes(wallet)) openWallet(wallet, null);
+    },
   };
 }

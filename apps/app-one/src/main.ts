@@ -1,4 +1,12 @@
-import { mountBoard, parseBoardData, parseTellCard } from '@kiroween/skeleton';
+import {
+  attachOnboarding,
+  geopoliticsExamples,
+  geopoliticsSteps,
+  glossary,
+  mountBoard,
+  parseBoardData,
+  parseTellCard,
+} from '@kiroween/skeleton';
 import { ForwardFeed } from '@kiroween/skeleton';
 import type { BoardUI, ForwardSource } from '@kiroween/skeleton';
 import boardData from '../../../fixtures/omens/board-data.json';
@@ -54,5 +62,27 @@ export function mountAppOne(
   });
 }
 
+/** The tour, the "Try this" panel and the underlined terms of the Geopolitics board. */
+export function guideAppOne(root: HTMLElement): void {
+  const deps = {
+    root,
+    data: parseBoardData(boardData),
+    cards: Object.values(cardFiles).map(parseTellCard),
+  };
+  attachOnboarding({
+    board: 'geopolitics',
+    root,
+    steps: () => geopoliticsSteps(deps),
+    examples: () =>
+      geopoliticsExamples(deps, {
+        play: () => root.querySelector<HTMLElement>('.scrub .play')?.click(),
+      }),
+  });
+  glossary(root);
+}
+
 const root = document.getElementById('app');
-if (root !== null) mountAppOne(root);
+if (root !== null) {
+  mountAppOne(root);
+  guideAppOne(root);
+}

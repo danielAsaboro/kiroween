@@ -1,7 +1,8 @@
-import { mountBoard } from '@kiroween/skeleton';
+import { attachOnboarding, glossary, mountBoard } from '@kiroween/skeleton';
 import type { BoardUI } from '@kiroween/skeleton';
 import { hydrateAppTwo } from './hydrate.js';
 import { buildAppTwoTree } from './seed.js';
+import { layoffsExamples, layoffsSteps } from './onboarding.js';
 import { UNGRADED_NOTE, waitingOf } from './status.js';
 
 export { UNGRADED_NOTE } from './status.js';
@@ -21,5 +22,20 @@ export function mountAppTwo(root: HTMLElement): BoardUI {
   });
 }
 
+/** The tour, the "Try this" panel and the underlined terms of the Layoffs board. */
+export function guideAppTwo(root: HTMLElement): void {
+  const tree = buildAppTwoTree();
+  attachOnboarding({
+    board: 'layoffs',
+    root,
+    steps: () => layoffsSteps(root, tree),
+    examples: () => layoffsExamples(tree),
+  });
+  glossary(root);
+}
+
 const root = document.getElementById('app');
-if (root !== null) mountAppTwo(root);
+if (root !== null) {
+  mountAppTwo(root);
+  guideAppTwo(root);
+}

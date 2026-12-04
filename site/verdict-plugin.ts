@@ -3,7 +3,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
+import { geopoliticsLine, layoffsLine, monthLine } from '../skeleton/src/landing/boards.ts';
 import { landingLink } from '../skeleton/src/month/lines.ts';
+import { LAYOFFS } from '../apps/app-two/src/status.ts';
 import { parseMonth } from '../skeleton/src/month/parse.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,12 +30,15 @@ export function verdictMeta(): Plugin {
         const { sentence } = landingFigures(
           JSON.parse(readFileSync(BOARD_DATA, 'utf8')) as unknown,
         ).verdict;
-        const month = landingLink(
-          parseMonth(JSON.parse(readFileSync(MONTH_DATA, 'utf8')) as unknown),
-        );
+        const boardRaw = JSON.parse(readFileSync(BOARD_DATA, 'utf8')) as unknown;
+        const monthRaw = JSON.parse(readFileSync(MONTH_DATA, 'utf8')) as unknown;
+        const month = landingLink(parseMonth(monthRaw));
         return html
           .replaceAll('{{verdict}}', escape(sentence))
-          .replaceAll('{{month}}', escape(month));
+          .replaceAll('{{month}}', escape(month))
+          .replaceAll('{{line-geo}}', escape(geopoliticsLine(boardRaw)))
+          .replaceAll('{{line-month}}', escape(monthLine(monthRaw)))
+          .replaceAll('{{line-layoffs}}', escape(layoffsLine(LAYOFFS.settled, LAYOFFS.floor)));
       },
     },
   };

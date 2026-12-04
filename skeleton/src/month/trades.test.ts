@@ -45,7 +45,7 @@ describe('the trades in the file', () => {
       stories: Array<{ markets: Array<{ freshTrades: Array<{ wallet: string }> }> }>;
     };
     const first = bad.stories[0]?.markets[0]?.freshTrades[0];
-    if (first !== undefined) first.wallet = '0x52908400098527886E0F7030069857D2E4169EE7';
+    if (first !== undefined) first.wallet = `0x${'ab'.repeat(20)}`;
     expect(() => parseMonth(bad)).toThrow(/never an address/);
   });
   it('the trades inside each window add up to the market’s dollars within $10 a fill', () => {

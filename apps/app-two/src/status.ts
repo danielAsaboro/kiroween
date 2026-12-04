@@ -16,13 +16,13 @@ export const UNGRADED_NOTE = `${LAYOFFS.settled.toString()} settled · floor ${L
 export const LAYOFFS_LINK = `Second board: Layoffs, collecting (${LAYOFFS.settled.toString()} of ${LAYOFFS.floor.toString()} settled markets needed)`;
 
 /** The distinct source names under a question, for example "WARN filings". */
-function sourceNames(q: BoardNode): string[] {
+export function sourceNames(q: BoardNode): string[] {
   const names = (q.children ?? []).filter((c) => c.kind === 'source').map((c) => c.name);
   return Array.from(new Set(names));
 }
 
 /** "WARN filings, EDGAR 8-K Item 2.05 and Job boards" */
-function joinNames(names: string[]): string {
+export function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
 }

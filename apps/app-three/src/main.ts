@@ -1,4 +1,11 @@
-import { mountMonth, parseMonth } from '@kiroween/skeleton';
+import {
+  attachOnboarding,
+  glossary,
+  monthExamples,
+  monthSteps,
+  mountMonth,
+  parseMonth,
+} from '@kiroween/skeleton';
 import type { MonthBoard } from '@kiroween/skeleton';
 import monthData from '../../../fixtures/omens/month.json';
 
@@ -7,5 +14,21 @@ export function mountAppThree(root: HTMLElement, data: unknown = monthData): Mon
   return mountMonth(root, parseMonth(data));
 }
 
+/** The tour, the "Try this" panel and the underlined terms of the This month board. */
+export function guideAppThree(
+  root: HTMLElement,
+  board: MonthBoard,
+  raw: unknown = monthData,
+): void {
+  const data = parseMonth(raw);
+  attachOnboarding({
+    board: 'month',
+    root,
+    steps: () => monthSteps({ root, data, board }),
+    examples: () => monthExamples({ root, data, board }),
+  });
+  glossary(root);
+}
+
 const root = document.getElementById('app');
-if (root !== null) mountAppThree(root);
+if (root !== null) guideAppThree(root, mountAppThree(root));

@@ -11,6 +11,7 @@
   "include": [
     "./*.ts",
     "../fixtures/omens/board-data.json",
+    "../fixtures/omens/month.json",
     "../skeleton/src/**/*.ts",
     "../skeleton/scripts/og-image.ts",
     "../apps/app-two/src/status.ts"

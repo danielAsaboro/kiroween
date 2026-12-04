@@ -162,11 +162,33 @@
         already settled.
       </p>
 
+      <section class="start" aria-labelledby="start-h">
+        <h2 id="start-h">Start here</h2>
+        <ol>
+          <li>
+            An omen is a pattern people swear called the news: tanker flights, new betting wallets,
+            the pizza index.
+          </li>
+          <li>Omens checks each one against what actually happened, and gives it a grade.</li>
+          <li>Open a board. The tour shows you how to read it.</li>
+        </ol>
+      </section>
+
       <nav class="actions" aria-label="Boards">
-        <a class="primary" href="./app-one/">Open the Feb 28 board</a>
+        <span class="act">
+          <a class="primary" href="./app-one/">Open the Feb 28 board</a>
+          <span class="blurb" id="b-geo">{{line-geo}}</span>
+          <a class="tour-link" id="tour-link" href="./app-one/?tour=1">Take the tour</a>
+        </span>
         <span class="more">
-          <a class="secondary" id="l-layoffs" href="./app-two/">Second board: Layoffs</a>
-          <a class="secondary" id="l-month" href="./app-three/">{{month}}</a>
+          <span class="act">
+            <a class="secondary" id="l-layoffs" href="./app-two/">Second board: Layoffs</a>
+            <span class="blurb" id="b-layoffs">{{line-layoffs}}</span>
+          </span>
+          <span class="act">
+            <a class="secondary" id="l-month" href="./app-three/">{{month}}</a>
+            <span class="blurb" id="b-month">{{line-month}}</span>
+          </span>
         </span>
       </nav>
 

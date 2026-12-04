@@ -16,7 +16,8 @@
     "typecheck": "tsc -b",
     "grade": "tsx skeleton/scripts/grade.ts",
     "og": "tsx skeleton/scripts/og-image.ts",
-    "month:refresh": "tsx scripts/month/refresh.ts"
+    "month:refresh": "tsx scripts/month/refresh.ts",
+    "e2e:onboarding": "node scripts/e2e/onboarding.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -29,6 +30,7 @@
     "eslint-config-prettier": "^10.1.8",
     "fast-check": "^4.10.3",
     "jsdom": "^31.0.1",
+    "playwright-core": "^1.65.2",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

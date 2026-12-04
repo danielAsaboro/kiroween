@@ -5,6 +5,10 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { landingFigures } from '../skeleton/src/landing/figures.ts';
+import { geopoliticsLine, layoffsLine, monthLine } from '../skeleton/src/landing/boards.ts';
+import { ADVICE } from '../skeleton/src/grader/desk.ts';
+import { BANNED } from '../skeleton/src/month/trades.ts';
+import { LAYOFFS } from '../apps/app-two/src/status.ts';
 import { landingLink } from '../skeleton/src/month/lines.ts';
 import { parseMonth } from '../skeleton/src/month/parse.ts';
 import { appBase } from './base.ts';
@@ -180,6 +184,32 @@ describe('verdict', () => {
     expect(pngSize(BOARD_PATH)).toEqual({ width: 1440, height: 900 });
   });
 
+  it('starts with "Start here": three one-line steps above the board links, and a tour button', () => {
+    const doc = new DOMParser().parseFromString(
+      readFileSync(join(ROOT, 'site/index.html'), 'utf8'),
+      'text/html',
+    );
+    const start = doc.querySelector('section.start') as HTMLElement;
+    expect(start.querySelector('h2')?.textContent).toBe('Start here');
+    const steps = Array.from(start.querySelectorAll('ol > li')).map((li) =>
+      (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(steps).toEqual([
+      'An omen is a pattern people swear called the news: tanker flights, new betting wallets, the pizza index.',
+      'Omens checks each one against what actually happened, and gives it a grade.',
+      'Open a board. The tour shows you how to read it.',
+    ]);
+    for (const l of steps) expect(l.length).toBeLessThan(120);
+    const nav = doc.querySelector('nav.actions') as HTMLElement;
+    expect(start.compareDocumentPosition(nav) & 4).toBeTruthy();
+    const tour = doc.getElementById('tour-link') as HTMLAnchorElement;
+    expect(tour.textContent).toBe('Take the tour');
+    expect(tour.getAttribute('href')).toBe('./app-one/?tour=1');
+    // A line under each board link.
+    for (const id of ['b-geo', 'b-layoffs', 'b-month'])
+      expect(doc.getElementById(id)).not.toBeNull();
+  });
+
   it('puts the sentence in the title and the meta descriptions at build time, with no figure typed into the page', async () => {
     const html = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
     expect(html).not.toMatch(/\b96\b|−0\.143/);
@@ -202,6 +232,18 @@ describe('verdict', () => {
       }
       expect(built).not.toContain('{{verdict}}');
       expect(built).not.toContain('{{month}}');
+      expect(built).not.toContain('{{line-');
+      // One line under each board link, from that board's data.
+      const lines = {
+        'b-geo': geopoliticsLine(raw),
+        'b-layoffs': layoffsLine(LAYOFFS.settled, LAYOFFS.floor),
+        'b-month': monthLine(monthRaw),
+      };
+      for (const [id, line] of Object.entries(lines)) {
+        expect(built).toContain(`id="${id}">${line.replace("'", "'")}</span>`);
+        expect(ADVICE.test(line)).toBe(false);
+        expect(BANNED.test(line)).toBe(false);
+      }
       // The third board's link names its stories from the data.
       expect(built).toContain(
         `id="l-month" href="./app-three/">${landingLink(parseMonth(monthRaw)).replace("'", "'")}</a>`,

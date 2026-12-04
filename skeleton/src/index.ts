@@ -71,3 +71,14 @@ export {
   baselineLine,
   baselineSummary,
 } from './month/baseline.js';
+export { annotate, define, findTerm, glossary, TERMS } from './onboarding/glossary.js';
+export type { TermId } from './onboarding/glossary.js';
+export { attachOnboarding } from './onboarding/attach.js';
+export { liveSteps, runTour, blockBoardKeys } from './onboarding/tour.js';
+export type { TourStep } from './onboarding/tour.js';
+export { showAnswer } from './onboarding/examples.js';
+export type { Example } from './onboarding/examples.js';
+export { firstSentence, textOf, dayOf } from './onboarding/text.js';
+export { geopoliticsExamples, geopoliticsSteps, tellAnswer } from './onboarding/geopolitics.js';
+export { monthExamples, monthSteps } from './month/onboarding.js';
+export { geopoliticsLine, layoffsLine, monthLine } from './landing/boards.js';

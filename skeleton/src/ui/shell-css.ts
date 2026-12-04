@@ -362,6 +362,8 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 
 /* evidence: the drawer and the case file */
 .evx { position: fixed; inset: 0; z-index: 60; }
+/* The host stays after the last drawer closes; empty, it must not sit over the page. */
+.evx:empty { display: none; }
 .evx-back { position: absolute; inset: 0; display: flex; background: color-mix(in srgb, var(--rail) 72%, transparent); }
 .evx-back--drawer { justify-content: flex-end; }
 .evx-back--case { justify-content: center; align-items: center; padding: 24px; }
