@@ -83,7 +83,7 @@ describe('buildCommands', () => {
     expect(c.setFeed).toHaveBeenCalledWith('press');
     by('Speed 20×')?.run();
     expect(c.setSpeed).toHaveBeenCalledWith(20);
-    by('Jump to the max gap')?.run();
+    by('Jump to the biggest disagreement')?.run();
     expect(c.seek).toHaveBeenCalledWith(183);
     by('Jump to the settle')?.run();
     expect(c.seek).toHaveBeenCalledWith(200);

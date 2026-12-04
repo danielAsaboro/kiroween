@@ -296,7 +296,7 @@ export function movingList(
       fire: false,
     },
     {
-      title: 'Tells',
+      title: 'With the tells',
       value: dt !== 0 ? `${arrow(dt)}${Math.abs(dt).toString()} pts` : '—',
       rel: Math.abs(dt) / Math.max(1, then.fused * 100),
       direction: sign(dt),
@@ -320,7 +320,7 @@ export function movingList(
       fire: tankerFire,
     },
     {
-      title: 'Gap',
+      title: 'Difference',
       value: Math.abs(dg) >= 0.05 ? `${arrow(dg)}${r1(Math.abs(dg))} pts` : '—',
       rel: Math.abs(dg) / 5,
       direction: sign(dg),
@@ -451,7 +451,7 @@ export function wireRows(opts: {
         h,
         order: 2,
         kind: 'Fused',
-        name: `Tells · ${cur.model}`,
+        name: `With the tells · ${cur.model}`,
         operator: 'Board',
         value: `${Math.round(cur.fused * 100).toString()}%`,
         line: `${r1(cur.market * 100)}%`,

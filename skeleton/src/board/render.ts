@@ -40,6 +40,23 @@ function countsEl(c: NonNullable<CellNode['counts']>, name: string): HTMLElement
   return row;
 }
 
+/** The chart key: the market line, the line with the tells, and what the shading is. */
+function legendEl(): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'cell-legend';
+  for (const [cls, text] of [
+    ['lg lg--market', 'Market'],
+    ['lg lg--tells', 'With the tells'],
+    ['lg lg--band', 'shaded: the difference'],
+  ] as const) {
+    const s = document.createElement('span');
+    s.className = cls;
+    s.textContent = text;
+    row.appendChild(s);
+  }
+  return row;
+}
+
 function keeperEl(text: string, link?: string, tell = 'tankers'): HTMLElement {
   const p = document.createElement('p');
   p.className = 'cell-keeper';
@@ -236,6 +253,7 @@ export function renderCell(
   });
   hd.appendChild(slotsEl);
 
+  if (node.legend === true) hd.appendChild(legendEl());
   const strip = document.createElement('div');
   strip.className = 'cell-strip';
   strip.appendChild(document.createElement('canvas'));

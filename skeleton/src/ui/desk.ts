@@ -220,7 +220,7 @@ export function createDesk(ctx: DeskContext): Desk {
         },
         {
           label: 'Biggest disagreement',
-          tip: 'The widest gap so far between our forecast and the market price, in percentage points.',
+          tip: 'The widest difference so far between the forecast with the tells and the market price, in percentage points.',
           // Two decimals: +4.97 must not read as +5, the lit line.
           value: fmtSigned(t.maxGapPts, 2),
           small: when(t.maxGapHour).replace(' UTC', ''),
@@ -599,7 +599,8 @@ export function createDesk(ctx: DeskContext): Desk {
 
   function readoutEvent(q: BoardNode, gradedQ: boolean, hr2: number | null): void {
     if (!gradedQ || hr2 === null) {
-      readout(span(ctx.valOf(q.id, ctx.getPlayhead()).gap));
+      const gap = ctx.valOf(q.id, ctx.getPlayhead()).gap;
+      readout(span(gradedQ ? `Difference ${gap}` : gap));
       return;
     }
     const row = hours[hr2];
@@ -607,8 +608,8 @@ export function createDesk(ctx: DeskContext): Desk {
     readout(
       span(when(hr2)),
       span(`Market ${fmtPct(row.market)}`, sw('m')),
-      span(`Tells ${fmtPct(row.fused)}`, sw('t')),
-      span(`Gap ${fmtSigned((row.fused - row.market) * 100)} pts`),
+      span(`With the tells ${fmtPct(row.fused)}`, sw('t')),
+      span(`Difference ${fmtSigned((row.fused - row.market) * 100)} pts`),
       span(`Wallets ${fmtUsd(row.fresh_wallet_usd_72h)}`),
     );
   }

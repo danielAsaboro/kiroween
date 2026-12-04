@@ -41,6 +41,8 @@ export interface FitContent {
   sourceLine?: string;
   /** The Keeper's answer has a link line under it. */
   keeperLink?: boolean;
+  /** The cell shows a one-line chart key above its chart. */
+  legend?: boolean;
   /** The counts line ("16 hits · 18 false alarms · 82 misses"), shown as buttons when it fits on one line. */
   counts?: string;
   /** Six-hour change shown beside the card's primary value, and beside slots A and B. */
@@ -98,14 +100,28 @@ export function wrapLines(text: string, font: string, width: number, measure: Me
   return lines;
 }
 
-/** A full-tier slot is as wide as the wider of its value and its label. */
-function slotW(value: string, label: string | undefined, measure: Measure): number {
-  const v = measure(value, FONTS.num);
-  return label === undefined ? v : Math.max(v, measure(label, FONTS.small));
+/** Height of the chart key, and of the link line under the Keeper's answer. */
+export const LEGEND_LINE = 22;
+/** The key is about 400 px wide in one piece; narrower than that it wraps to a second line. */
+const LEGEND_WIDTH = 400;
+function extraNeed(c: FitContent, recLines: number, iw: number): number {
+  const legend = c.legend !== true ? 0 : iw >= LEGEND_WIDTH ? LEGEND_LINE : 2 * LEGEND_LINE - 4;
+  return (recLines > 0 && c.keeperLink === true ? 24 : 0) + legend;
 }
 
-function deltaW(d: string | undefined, measure: Measure): number {
-  return d ? measure(d, FONTS.small) + 8 : 0;
+/** A full-tier slot is as wide as the wider of its value and its label. */
+function slotW(
+  value: string,
+  label: string | undefined,
+  delta: string | undefined,
+  measure: Measure,
+): number {
+  // The label and the six-hour change are stacked above and below the value.
+  return Math.max(
+    measure(value, FONTS.num),
+    label === undefined ? 0 : measure(label, FONTS.small),
+    delta === undefined || delta === '' ? 0 : measure(delta, FONTS.small),
+  );
 }
 
 /** How a chip lays out its name and state, or null when even the name is clipped. */
@@ -155,13 +171,11 @@ export function fitsTier(
   return (
     n <= 2 &&
     rl < 99 &&
-    hh >= 146 + n * f.line + rl * rf.line + (rl > 0 && c.keeperLink === true ? 24 : 0) &&
-    slotW(c.a, c.labels?.[0], measure) +
-      slotW(c.b, c.labels?.[1], measure) +
-      slotW(c.c, c.labels?.[2], measure) +
+    hh >= 146 + n * f.line + rl * rf.line + extraNeed(c, rl, iw) &&
+    slotW(c.a, c.labels?.[0], c.deltaA, measure) +
+      slotW(c.b, c.labels?.[1], c.deltaB, measure) +
+      slotW(c.c, c.labels?.[2], undefined, measure) +
       ghostWidth(c.c) +
-      deltaW(c.deltaA, measure) +
-      deltaW(c.deltaB, measure) +
       56 <=
       iw
   );
@@ -190,11 +204,7 @@ export function epitaphFits(
   const n = wrapLines(c.headline, f.font, iw, measure);
   const rf = recFace(c);
   const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, rf.font, iw - rf.icon, measure) : 0;
-  const need =
-    (tier === 'full' ? 146 : 70) +
-    n * f.line +
-    rl * rf.line +
-    (rl > 0 && c.keeperLink === true ? 24 : 0);
+  const need = (tier === 'full' ? 146 : 70) + n * f.line + rl * rf.line + extraNeed(c, rl, iw);
   return hh >= need + above + lines * EPITAPH_LINE + 8;
 }
 
@@ -205,12 +215,7 @@ function baseNeed(tier: Tier, c: FitContent, iw: number, measure: Measure): numb
   const n = wrapLines(c.headline, f.font, iw, measure);
   const rf = recFace(c);
   const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, rf.font, iw - rf.icon, measure) : 0;
-  return (
-    (tier === 'full' ? 146 : 70) +
-    n * f.line +
-    rl * rf.line +
-    (rl > 0 && c.keeperLink === true ? 24 : 0)
-  );
+  return (tier === 'full' ? 146 : 70) + n * f.line + rl * rf.line + extraNeed(c, rl, iw);
 }
 
 /**

@@ -315,6 +315,13 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .spider { position: absolute; left: 122px; top: 0; width: 30px; height: 30px; color: var(--fg); opacity: .3; pointer-events: none; }
 .spider[hidden] { display: none; }
 
+/* the lead chart's key, on its own line above the chart */
+.cell-legend { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; font: 400 12px/18px var(--sans); letter-spacing: 0; color: var(--fg2); }
+.cell-legend .lg::before { content: ""; display: inline-block; width: 14px; height: 2px; margin-right: 6px; vertical-align: middle; background: var(--fg3); }
+.cell-legend .lg--market::before { background: var(--market-line); }
+.cell-legend .lg--tells::before { background: var(--pumpkin); }
+.cell-legend .lg--band::before { height: 8px; background: color-mix(in srgb, var(--pumpkin) 22%, transparent); }
+
 /* a source cell: what the source is and what we take from it */
 .cell-source { margin: 0; flex: 1 1 0; min-height: 16px; overflow: hidden; font: 400 11.5px/15px var(--sans); letter-spacing: 0; color: var(--fg2); }
 
@@ -429,7 +436,7 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .cell-waiting { position: absolute; left: 24px; right: 24px; top: 50%; margin: 0; transform: translateY(-50%); text-align: center; font: 500 13px/1.45 var(--sans); color: var(--fg2); pointer-events: none; }
 
 @media (max-width: 900px) {
-  .omens-app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 640px 200px auto auto auto auto; grid-template-areas: "tick" "top" "banner" "board" "chart" "scrub" "right" "left" "foot"; }
+  .omens-app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 840px 200px auto auto auto auto; grid-template-areas: "tick" "top" "banner" "board" "chart" "scrub" "right" "left" "foot"; }
   .tick { flex-wrap: wrap; padding: 12px 16px; gap: 12px 16px; }
   .brand { width: auto; padding: 0; border: 0; }
   .kpis { flex-basis: 100%; flex-wrap: wrap; gap: 12px 20px; }

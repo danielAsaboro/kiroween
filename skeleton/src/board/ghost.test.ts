@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseTier, countsFit, epitaphFits, fitsTier } from './fit.js';
 import { renderCell } from './render.js';
+import { SHELL_CSS } from '../ui/shell-css.js';
 import type { CellNode, Tier } from './types.js';
 
 const node = (valueC: string): CellNode => ({
@@ -365,5 +366,76 @@ describe('plain words on the cells', () => {
     };
     expect(fitsTier('full', { ...wide, rec: '' }, 250, 400, measure)).toBe(false);
     expect(fitsTier('full', { ...wide, rec: '' }, 600, 400, measure)).toBe(true);
+  });
+});
+
+describe('the chart key', () => {
+  const lead: CellNode = {
+    id: 'iran',
+    kind: 'question',
+    name: 'US strikes Iran',
+    ancestorNames: [],
+    weight: 1,
+    slots: {
+      labelA: 'With the tells',
+      valueA: '11.7%',
+      labelB: 'Market',
+      valueB: '13.5%',
+      labelC: 'Difference',
+      valueC: '−1.8 pts',
+      lit: false,
+      sig: '',
+    },
+    recordLine: 'On 96 settled markets…',
+    legend: true,
+    focused: false,
+  };
+
+  it('names both lines and the shading, above the chart', () => {
+    const cell = renderCell(lead, 'full', document.createElement('div'), {
+      screenW: 700,
+      screenH: 400,
+      headerH: 400,
+    });
+    const key = cell.querySelector('.cell-legend') as HTMLElement;
+    expect([...key.querySelectorAll('.lg')].map((x) => x.textContent)).toEqual([
+      'Market',
+      'With the tells',
+      'shaded: the difference',
+    ]);
+    const kids = [...(cell.querySelector('.cell-hd') as HTMLElement).children];
+    expect(kids.indexOf(key)).toBeLessThan(
+      kids.indexOf(cell.querySelector('.cell-strip') as HTMLElement),
+    );
+    const none = renderCell(
+      { ...lead, legend: undefined as unknown as boolean },
+      'full',
+      document.createElement('div'),
+      { screenW: 700, screenH: 400, headerH: 400 },
+    );
+    expect(none.querySelector('.cell-legend')).toBeNull();
+  });
+
+  it('is 12 px or more, and the fit check makes room for it', () => {
+    expect(SHELL_CSS).toMatch(/\.cell-legend \{[^}]*font: 400 12px/);
+    const measure = (text: string): number => text.length * 6;
+    const base = {
+      serif: true,
+      headline: 'US strikes Iran by February 28, 2026?',
+      name: 'US strikes Iran',
+      primary: '13.5%',
+      a: '11.7%',
+      b: '13.5%',
+      c: '−1.8 pts',
+      rec: 'On 96 settled markets the market alone was closer (Brier 0.198 vs 0.226, lower is better).',
+    };
+    // A height that fits without the key but not with it.
+    const tight = [...Array(400).keys()].find(
+      (h) =>
+        fitsTier('full', base, 700, h, measure) &&
+        !fitsTier('full', { ...base, legend: true }, 700, h, measure),
+    );
+    expect(tight).toBeDefined();
+    expect(fitsTier('full', { ...base, legend: true }, 700, 400, measure)).toBe(true);
   });
 });

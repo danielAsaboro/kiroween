@@ -50,6 +50,8 @@ export interface CellNode {
   weight: number;
   slots: SlotValues;
   recordLine: string;
+  /** The chart's key, for the lead cell: which line is which and what the shading means. */
+  legend?: boolean;
   /** What a source cell is and what we take from it, in one plain line. */
   sourceLine?: string;
   /** The Keeper's caption. While it speaks it takes the place of the record line. */

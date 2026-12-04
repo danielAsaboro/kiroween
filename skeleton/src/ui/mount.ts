@@ -255,7 +255,7 @@ export function mountBoard(o: MountOptions): BoardUI {
   // ── Cells ────────────────────────────────────────────────────────────────
   // A narrow screen lays the board out tall, so the lead question has the width.
   const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches;
-  const layout = layoutTree(o.tree, narrow ? { w: 1000, h: 1700 } : undefined);
+  const layout = layoutTree(o.tree, narrow ? { w: 1000, h: 2100 } : undefined);
   const byId = new Map<string, BoardNode>();
   const namesPath = new Map<string, string[]>();
   (function walk(n: BoardNode, path: string[]): void {
@@ -332,6 +332,8 @@ export function mountBoard(o: MountOptions): BoardUI {
           `The tell fires at ${v.market}.`,
           'The tell’s verdict on the settled markets.',
         ];
+    // The lead question's chart has two lines and a band: say which is which.
+    const hasLegend = n.id === o.leadId && o.seriesOf?.(n.id) !== undefined;
     const src = o.sourceOf?.(n.id) ?? null;
     // A source cell says what it is, instead of repeating its tell's verdict.
     const rec = src ?? o.recordOf?.(n.id) ?? '';
@@ -365,6 +367,7 @@ export function mountBoard(o: MountOptions): BoardUI {
       },
       recordLine: rec,
       ...(src !== null ? { sourceLine: src } : {}),
+      ...(hasLegend ? { legend: true } : {}),
       ...(keeper !== null ? { keeper } : {}),
       ...(keeper !== null && keeperLinkText() !== null
         ? { keeperLink: keeperLinkText() as string }
@@ -389,6 +392,7 @@ export function mountBoard(o: MountOptions): BoardUI {
         b: v.market,
         c: v.gap,
         labels,
+        ...(hasLegend ? { legend: true } : {}),
         ...(src !== null ? { sourceLine: src } : {}),
         rec: keeper ?? rec,
         ...(keeper !== null ? { keeperLine: true } : {}),

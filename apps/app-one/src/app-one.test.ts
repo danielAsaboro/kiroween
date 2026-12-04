@@ -92,6 +92,65 @@ describe('app-one smoke', () => {
     );
   });
 
+  describe('the same words everywhere', () => {
+    /** Every label, tooltip and readout the board shows, tab by tab and hour by hour. */
+    function visibleWords(ui: ReturnType<typeof mountAppOne>): string[] {
+      const out: string[] = [];
+      const collect = (): void => {
+        const root = document.getElementById('app') as HTMLElement;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+          // The Forward tab's "Gap" rows are gaps in the publisher's log, not the difference.
+          if ((n.parentElement as HTMLElement).closest('.fwd-gap') === null)
+            out.push(n.textContent ?? '');
+        }
+        for (const e of root.querySelectorAll<HTMLElement>('[title]')) out.push(e.title);
+        for (const e of root.querySelectorAll<HTMLElement>('[aria-label]'))
+          out.push(e.getAttribute('aria-label') ?? '');
+      };
+      for (const p of [0, 40, 120, SETTLED]) {
+        ui.setPlayhead(p);
+        for (const tab of ['Event', 'Wire', 'Record', 'Forward']) {
+          [...document.querySelectorAll<HTMLElement>('.chart .seg button')]
+            .find((b) => b.textContent === tab)
+            ?.click();
+          collect();
+        }
+      }
+      return out;
+    }
+
+    it('says With the tells and Difference, never the old Tells and Gap, for the two quantities', async () => {
+      const ui = mountAppOne(document.getElementById('app') as HTMLElement);
+      await vi.waitFor(() => {
+        expect(document.querySelector('.island')?.textContent).toContain('Settled');
+      });
+      const texts = visibleWords(ui);
+      expect(texts.length).toBeGreaterThan(50);
+      // The two quantities are labelled with the new words somewhere on the board.
+      expect(texts.some((t) => t.includes('With the tells'))).toBe(true);
+      expect(texts.some((t) => t.includes('Difference'))).toBe(true);
+      const old = texts.filter((t) => /(^|[\s·])(Tells|Gap)([\s·:]|$)/.test(t));
+      expect(old, old.join(' | ')).toEqual([]);
+      expect(texts.filter((t) => /max gap/i.test(t))).toEqual([]);
+    });
+
+    it('the Island and the chart readout use the new words', async () => {
+      const ui = mountAppOne(
+        document.getElementById('app') as HTMLElement,
+        undefined,
+        undefined,
+        40,
+      );
+      await vi.waitFor(() => {
+        expect(document.querySelector('.island')?.textContent).toContain('With the tells');
+      });
+      expect(document.querySelector('.island')?.textContent).toContain('Market');
+      expect(document.querySelector('.chart .rd')?.textContent).toContain('Difference');
+      ui.pause();
+    });
+  });
+
   describe('the call', () => {
     const root = (): HTMLElement => document.getElementById('app') as HTMLElement;
     const card = (): HTMLElement | null => document.querySelector('.call');
@@ -314,7 +373,7 @@ describe('app-one smoke', () => {
       expect(tips).toHaveLength(3);
       expect(tips[0]).toContain('over its $10k line');
       expect(tips[1]).toContain('$100k or more on YES in 72 hours');
-      expect(tips[2]).toContain('widest gap');
+      expect(tips[2]).toContain('widest difference');
       expect(t).toContain('$224k');
       expect(t).toContain('0.1975');
       // Ours is M2, the model in use.

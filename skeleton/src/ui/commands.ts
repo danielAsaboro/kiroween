@@ -83,7 +83,7 @@ export function buildCommands(c: CommandContext): Command[] {
   if (c.maxGapAt !== undefined) {
     const at = c.maxGapAt;
     out.push({
-      title: 'Jump to the max gap',
+      title: 'Jump to the biggest disagreement',
       sub: c.whenOf(at),
       code: 'MAX',
       run: () => c.seek(at),
