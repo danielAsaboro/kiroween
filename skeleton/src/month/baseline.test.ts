@@ -6,6 +6,9 @@ import { ADVICE } from '../grader/desk.js';
 import { monthAsserts } from './asserts.js';
 import {
   BASELINE_HOURS,
+  MIN_UNUSUAL_USD,
+  baselineText,
+  verdictOf,
   UNUSUAL_SHARE,
   baseline,
   baselineLine,
@@ -147,7 +150,8 @@ describe('the verdict word and its threshold', () => {
   it('is UNUSUAL_SHARE = 0.95: unusual starts exactly at it, on a series of 100 windows', () => {
     expect(UNUSUAL_SHARE).toBe(0.95);
     // Row j is worth j, so the 100 window totals are all different and increase with the window.
-    const m = series(171, (j) => j, 0);
+    // Row j is worth $100 × j, so every window total is well over the $10k floor.
+    const m = series(171, (j) => 100 * j, 0);
     const totals = baseline(m).windows.map((w) => w.total);
     expect(totals).toHaveLength(100);
     const sorted = [...totals].sort((p, q) => p - q);
@@ -178,6 +182,62 @@ describe('the verdict word and its threshold', () => {
   });
 });
 
+describe('the floor for unusual', () => {
+  it('is MIN_UNUSUAL_USD = 10,000, counted at the floor itself', () => {
+    expect(MIN_UNUSUAL_USD).toBe(10_000);
+    expect(verdictOf(1, 9_999)).toBe('small');
+    expect(verdictOf(1, 10_000)).toBe('unusual');
+  });
+  it('needs the share and the floor together', () => {
+    // share below, at and above 0.95, total below and at the floor.
+    expect(verdictOf(0.94, 9_999)).toBe('ordinary');
+    expect(verdictOf(0.94, 50_000)).toBe('ordinary');
+    expect(verdictOf(0.95, 9_999)).toBe('small');
+    expect(verdictOf(0.95, 10_000)).toBe('unusual');
+    expect(verdictOf(1, 0.01)).toBe('small');
+  });
+  it('says "most earlier windows" when the share is under 1, and "every" when it is 1', () => {
+    const at = (share: number, total: number) =>
+      baselineText({
+        state: 'compared',
+        total,
+        windows: 100,
+        below: Math.round(share * 100),
+        median: 120,
+        busiest: { end: '2026-11-20T17:00:00+00:00', total: 4000 },
+        share,
+        verdict: verdictOf(share, total),
+      });
+    expect(at(0.97, 9_999)).toBe(
+      'That beat most earlier windows, but it was only $10k, against a median of $120: too small to call unusual.',
+    );
+    expect(at(1, 2_500)).toBe(
+      'That beat every earlier window, but it was only $2.5k, against a median of $120: too small to call unusual.',
+    );
+    expect(at(0.97, 10_000)).toMatch(/Unusual for this market\.$/);
+    expect(at(0.5, 2_500)).toMatch(/Ordinary for this market\.$/);
+  });
+  it('leaves the hand-checked Nvidia market ordinary', () => {
+    const m = market('next-ceo-of-nvidia');
+    expect(baseline(m).verdict).toBe('ordinary');
+    expect(baselineLine(m)).toMatch(/Ordinary for this market\.$/);
+  });
+  it('counts a small win apart in the month clause', () => {
+    const d = structuredClone(data);
+    const copy = structuredClone(d.stories[0]?.markets[0] as MonthMarket);
+    copy.id = 'copy';
+    copy.hourly = copy.hourly.map((h) => ({ ...h, freshYes: 0, freshNo: 0 }));
+    if (copy.beforeNews !== null) {
+      copy.beforeNews.freshYes72h = 900;
+      copy.beforeNews.freshNo72h = 0;
+    }
+    d.stories[0]?.markets.push(copy);
+    expect(baselineSummary(d)).toBe(
+      '2 markets had enough history to compare: 1 ordinary and 1 too small to call unusual.',
+    );
+  });
+});
+
 describe('the other lines', () => {
   it('says what the earlier windows held when the window itself was empty', () => {
     const m = series(171, () => 10, 0);
@@ -190,9 +250,14 @@ describe('the other lines', () => {
     expect(baseline(m).verdict).toBeNull();
   });
   it('names no busiest window when every earlier window was $0 and the window was not', () => {
-    const m = series(171, () => 0, 500);
+    const m = series(171, () => 0, 12_000);
     expect(baselineLine(m)).toBe(
       'That was more than in 100 of its 100 earlier 72-hour windows (median $0). Unusual for this market.',
+    );
+  });
+  it('calls a win under $10k too small to call unusual, with the real numbers', () => {
+    expect(baselineLine(series(171, () => 0, 500))).toBe(
+      'That beat every earlier window, but it was only $500, against a median of $0: too small to call unusual.',
     );
   });
   it('summarises several compared markets, and none', () => {

@@ -20,7 +20,7 @@ import {
   trendMoveLine,
   trendSummary,
 } from './trending.js';
-import { UNUSUAL_SHARE } from './baseline.js';
+import { MIN_UNUSUAL_USD, UNUSUAL_SHARE } from './baseline.js';
 import type { TrendMarket, TrendingData } from './trending.js';
 
 const raw: unknown = JSON.parse(
@@ -111,12 +111,13 @@ describe('the drawer’s words', () => {
       .flatMap((s) => s.markets)
       .filter((m) => m.priceMove !== null && m.priceMove !== undefined);
     const unusual = moved.filter((m) => m.baseline?.verdict === 'unusual').length;
+    const small = moved.filter((m) => m.baseline?.verdict === 'small').length;
     const little = moved.filter((m) => m.baseline?.state === 'little').length;
     expect(trendSummary(d)).toBe(
-      `Of ${moved.length.toString()} rule-found markets with a big price move, ${unusual.toString()} had new-wallet money that was unusual for the market in the 72 h before it.${little === 0 ? '' : ` ${little.toString()} had too little history to compare.`}`,
+      `Of ${moved.length.toString()} rule-found markets with a big price move, ${unusual.toString()} had new-wallet money that was unusual for the market in the 72 h before it${small === 0 ? '' : `; ${small.toString()} beat their history on under $10k`}.${little === 0 ? '' : ` ${little.toString()} had too little history to compare.`}`,
     );
     expect(trendSummary(d)).toBe(
-      'Of 11 rule-found markets with a big price move, 2 had new-wallet money that was unusual for the market in the 72 h before it. 6 had too little history to compare.',
+      'Of 11 rule-found markets with a big price move, 0 had new-wallet money that was unusual for the market in the 72 h before it; 2 beat their history on under $10k. 6 had too little history to compare.',
     );
   });
 
@@ -124,8 +125,46 @@ describe('the drawer’s words', () => {
     for (const m of d.stories.flatMap((s) => s.markets)) {
       const b = m.baseline;
       if (b?.state === 'compared')
-        expect(b.verdict).toBe(b.share >= UNUSUAL_SHARE ? 'unusual' : 'ordinary');
+        expect(b.verdict).toBe(
+          b.share < UNUSUAL_SHARE ? 'ordinary' : b.total >= MIN_UNUSUAL_USD ? 'unusual' : 'small',
+        );
     }
+  });
+
+  it('call the two small wins of Dec 4 too small, with their real numbers', () => {
+    const find = (q: string): TrendMarket =>
+      d.stories.flatMap((s) => s.markets).find((m) => m.question.startsWith(q)) as TrendMarket;
+    const nvidia = find('New NVIDIA CEO named');
+    const iran = find('US x Iran Effective Ceasefire by November 22');
+    for (const m of [nvidia, iran]) {
+      expect(m.baseline?.state).toBe('compared');
+      expect(m.baseline?.share).toBe(1);
+      expect(m.baseline?.median).toBe(0);
+      expect(m.baseline?.total).toBeLessThan(MIN_UNUSUAL_USD);
+      expect(m.baseline?.verdict).toBe('small');
+    }
+    expect(trendBaselineLine(nvidia)).toBe(
+      'That beat every earlier window, but it was only $3.1k, against a median of $0: too small to call unusual.',
+    );
+    expect(trendBaselineLine(iran)).toBe(
+      'That beat every earlier window, but it was only $3.7k, against a median of $0: too small to call unusual.',
+    );
+  });
+
+  it('read the word from the numbers, so a file written under the old rule reads the same', () => {
+    const old = market({
+      baseline: {
+        state: 'compared',
+        total: 3097.86,
+        windows: 138,
+        below: 138,
+        median: 0,
+        busiest: { end: '2026-11-20T17:00:00+00:00', total: 0 },
+        share: 1,
+        verdict: 'unusual',
+      },
+    });
+    expect(trendBaselineLine(old)).toMatch(/too small to call unusual\.$/);
   });
   it('count a market’s fills and its new-wallet fills, and say where the money went', () => {
     expect(trendCounts(market(), 30)).toBe(

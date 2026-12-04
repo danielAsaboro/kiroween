@@ -175,7 +175,8 @@ export function monthExamples({ data, board }: MonthDeps): Example[] {
   const cmp = firstCompared(data);
   if (cmp !== null && cmp.market.beforeNews !== null) {
     const b = cmp.market.beforeNews;
-    const verdict = baseline(cmp.market).verdict ?? 'ordinary';
+    const v = baseline(cmp.market).verdict ?? 'ordinary';
+    const verdict = v === 'small' ? 'too small to call unusual' : v;
     out.push({
       id: 'before',
       question: `Did new wallets move before the news on ${storyName(cmp.story)}?`,

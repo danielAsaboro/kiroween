@@ -779,7 +779,7 @@ describe('found by rule', () => {
     ]);
     expect(text('.month-trend-btn .g')).toBe('10 events · $54.8M');
     expect(text('.month-trend-summary')).toMatch(
-      /^Of \d+ rule-found markets with a big price move, \d+ had new-wallet money that was unusual for the market in the 72 h before it\./,
+      /^Of \d+ rule-found markets with a big price move, \d+ had new-wallet money that was unusual for the market in the 72 h before it(; \d+ beat their history on under \$10k)?\./,
     );
   });
 
@@ -804,7 +804,7 @@ describe('found by rule', () => {
       );
     expect(dlg.querySelectorAll('.trend-baseline').length).toBeGreaterThan(0);
     expect(text('.trend-baseline')).toMatch(
-      /(Ordinary|Unusual) for this market\.$|^Too little history|either\.$/,
+      /(Ordinary|Unusual) for this market\.$|too small to call unusual\.$|^Too little history|either\.$/,
     );
     expect(dlg.querySelectorAll('.trend-market')).toHaveLength(4);
     expect(text('.trend-market .trend-counts')).toMatch(

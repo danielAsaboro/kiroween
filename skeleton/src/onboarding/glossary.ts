@@ -5,6 +5,9 @@
  * the data, where the tour quotes them.
  */
 
+import { MIN_UNUSUAL_USD, UNUSUAL_SHARE } from '../month/baseline.js';
+import { fmtUsd } from '../month/lines.js';
+
 export type TermId =
   | 'fresh-wallet'
   | 'fill'
@@ -16,6 +19,7 @@ export type TermId =
   | 'survives'
   | 'collecting'
   | 'ungraded'
+  | 'unusual'
   | 'sd';
 
 export interface Term {
@@ -91,6 +95,13 @@ export const TERMS: readonly Term[] = [
     label: 'Standard deviation',
     pattern: /\bsd\b|\bstandard deviations?\b/i,
     definition: 'How far a reading sits from normal, counted in the usual size of a swing.',
+  },
+  {
+    id: 'unusual',
+    label: 'Unusual for this market',
+    pattern: /\bUnusual for this market\b|\btoo small to call unusual\b/i,
+    // Both conditions, from the constants the verdict uses.
+    definition: `Unusual for this market means new-wallet money in the 72 hours before beat at least ${(UNUSUAL_SHARE * 100).toString()}% of the market's earlier 72-hour windows and came to at least ${fmtUsd(MIN_UNUSUAL_USD)}.`,
   },
   {
     id: 'ungraded',

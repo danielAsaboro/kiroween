@@ -6,7 +6,7 @@
 import { baselineText } from './baseline.js';
 import type { BaselineSummary, BaselineState } from './baseline.js';
 import { clock, dayLabel, fmtP, fmtUsd, movedMoney, ms } from './lines.js';
-import { UNUSUAL_SHARE } from './baseline.js';
+import { MIN_UNUSUAL_USD, verdictOf } from './baseline.js';
 
 export interface TrendFill {
   /** The hour of the fill. */
@@ -167,8 +167,8 @@ function moveOf(m: Rec, w: string): Pick<TrendMarket, 'priceMove' | 'beforeMove'
           if (!STATES.includes(state as BaselineState))
             invalid(`${w}.baseline.state is not a baseline state`);
           const v = r['verdict'];
-          if (v !== null && v !== 'ordinary' && v !== 'unusual')
-            invalid(`${w}.baseline.verdict must be ordinary, unusual or null`);
+          if (v !== null && v !== 'ordinary' && v !== 'unusual' && v !== 'small')
+            invalid(`${w}.baseline.verdict must be ordinary, unusual, small or null`);
           const b = r['busiest'];
           return {
             state: state as BaselineState,
@@ -187,7 +187,7 @@ function moveOf(m: Rec, w: string): Pick<TrendMarket, 'priceMove' | 'beforeMove'
                     };
                   })(),
             share: num(r['share'], `${w}.baseline.share`),
-            verdict: v as 'ordinary' | 'unusual' | null,
+            verdict: v as 'ordinary' | 'unusual' | 'small' | null,
           };
         })();
   if ((priceMove === null) !== (beforeMove === null))
@@ -326,11 +326,17 @@ export function trendSummary(d: TrendingData): string | null {
   const all = d.stories.flatMap((s) => s.markets);
   if (!all.some((m) => 'priceMove' in m)) return null;
   const moved = all.filter((m) => m.priceMove !== null && m.priceMove !== undefined);
-  const unusual = moved.filter(
-    (m) => m.baseline?.verdict === 'unusual' && m.baseline.share >= UNUSUAL_SHARE,
-  ).length;
+  // The word follows from the numbers, the same way as on the hand-checked markets.
+  const word = (m: TrendMarket): string | null =>
+    m.baseline?.state === 'compared' ? verdictOf(m.baseline.share, m.baseline.total) : null;
+  const unusual = moved.filter((m) => word(m) === 'unusual').length;
+  const small = moved.filter((m) => word(m) === 'small').length;
   const little = moved.filter((m) => m.baseline?.state === 'little').length;
-  const head = `Of ${plural(moved.length, 'rule-found market', 'rule-found markets')} with a big price move, ${unusual.toString()} had new-wallet money that was unusual for the market in the 72 h before it.`;
+  const under =
+    small === 0
+      ? ''
+      : `; ${small.toString()} beat their history on under ${fmtUsd(MIN_UNUSUAL_USD)}`;
+  const head = `Of ${plural(moved.length, 'rule-found market', 'rule-found markets')} with a big price move, ${unusual.toString()} had new-wallet money that was unusual for the market in the 72 h before it${under}.`;
   return little === 0 ? head : `${head} ${little.toString()} had too little history to compare.`;
 }
 

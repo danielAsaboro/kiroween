@@ -11,6 +11,20 @@ const HOUR = 3_600_000;
 export const BASELINE_HOURS = 72;
 /** "Unusual" when the window beat at least this share of the earlier windows. */
 export const UNUSUAL_SHARE = 0.95;
+/**
+ * "Unusual" also needs this many dollars in the window. Against an empty
+ * history any amount beats every earlier window, so a share alone would call
+ * a few thousand dollars a signal.
+ */
+export const MIN_UNUSUAL_USD = 10_000;
+
+/** The verdict word for a window that was compared: both conditions for unusual, or why not. */
+export type Verdict = 'ordinary' | 'unusual' | 'small';
+
+export function verdictOf(share: number, total: number): Verdict {
+  if (share < UNUSUAL_SHARE) return 'ordinary';
+  return total >= MIN_UNUSUAL_USD ? 'unusual' : 'small';
+}
 
 /** One earlier window: it covers [start, end) and holds the sum of its 72 hourly rows. */
 export interface EarlierWindow {
@@ -42,7 +56,7 @@ export interface Baseline {
   /** The earlier window with the largest total (the latest, if tied). */
   busiest: EarlierWindow | null;
   share: number;
-  verdict: 'ordinary' | 'unusual' | null;
+  verdict: Verdict | null;
 }
 
 /** Where the before-the-news window starts: 72 hours before the anchor. */
@@ -133,7 +147,7 @@ function compute(market: MonthMarket): Baseline {
     state: 'compared',
     below,
     share,
-    verdict: share >= UNUSUAL_SHARE ? 'unusual' : 'ordinary',
+    verdict: verdictOf(share, total),
   };
 }
 
@@ -148,7 +162,7 @@ export interface BaselineSummary {
   /** The busiest earlier window: when it ended (an hour, ISO) and its total. */
   busiest: { end: string; total: number } | null;
   share: number;
-  verdict: 'ordinary' | 'unusual' | null;
+  verdict: Verdict | null;
 }
 
 const isoHour = (t: number): string => `${new Date(t).toISOString().slice(0, 13)}:00:00+00:00`;
@@ -187,8 +201,12 @@ export function baselineText(x: BaselineSummary): string | null {
         busiest.total > 0
           ? `median ${fmtUsd(x.median)}; the busiest, ${fmtUsd(busiest.total)}, ended ${ended(busiest)}`
           : `median ${fmtUsd(x.median)}`;
-      const word =
-        x.verdict === 'unusual' ? 'Unusual for this market.' : 'Ordinary for this market.';
+      // The word follows from the numbers, so a file written under an older rule reads the same.
+      const v = verdictOf(x.share, x.total);
+      if (v === 'small') {
+        return `That beat ${x.share >= 1 ? 'every earlier window' : 'most earlier windows'}, but it was only ${fmtUsd(x.total)}, against a median of ${fmtUsd(x.median)}: too small to call unusual.`;
+      }
+      const word = v === 'unusual' ? 'Unusual for this market.' : 'Ordinary for this market.';
       return `That was more than in ${x.below.toLocaleString('en-US')} of its ${n.toLocaleString('en-US')} earlier 72-hour windows (${tail}). ${word}`;
     }
   }
@@ -207,19 +225,20 @@ export function baselineSummary(data: MonthData): string | null {
   const all = data.stories.flatMap((s) => s.markets).map(baseline);
   const compared = all.filter((x) => x.state === 'compared');
   if (compared.length === 0) return null;
-  const ordinary = compared.filter((x) => x.verdict === 'ordinary').length;
-  const unusual = compared.length - ordinary;
+  const count = (v: Verdict): number => compared.filter((x) => x.verdict === v).length;
+  const [ordinary, unusual, small] = [count('ordinary'), count('unusual'), count('small')];
   const head =
     compared.length === 1
       ? '1 market had enough history to compare'
       : `${compared.length.toString()} markets had enough history to compare`;
   if (compared.length === 1)
-    return `${head}, and it was ${ordinary === 1 ? 'ordinary' : 'unusual'}.`;
+    return `${head}, and it was ${ordinary === 1 ? 'ordinary' : unusual === 1 ? 'unusual' : 'too small to call unusual'}.`;
   const parts = [
     ordinary > 0 ? `${ordinary.toString()} ordinary` : '',
     unusual > 0 ? `${unusual.toString()} unusual` : '',
+    small > 0 ? `${small.toString()} too small to call unusual` : '',
   ].filter((p) => p !== '');
-  return `${head}: ${parts.join(' and ')}.`;
+  return `${head}: ${parts.length <= 2 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1] ?? ''}`}.`;
 }
 
 /**

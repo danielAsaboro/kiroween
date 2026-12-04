@@ -31,6 +31,7 @@ describe('the definitions', () => {
       'survives',
       'collecting',
       'sd',
+      'unusual',
       'ungraded',
     ]);
   });
@@ -38,8 +39,16 @@ describe('the definitions', () => {
     for (const t of TERMS) {
       expect(t.definition.endsWith('.'), t.id).toBe(true);
       expect(t.definition.slice(0, -1).includes('. '), t.id).toBe(false);
-      expect(/\d/.test(t.definition), t.id).toBe(false);
+      // Only the unusual rule quotes figures, and they are its two constants.
+      if (t.id !== 'unusual') expect(/\d/.test(t.definition), t.id).toBe(false);
     }
+  });
+  it('name both conditions for unusual, from the constants the verdict uses', () => {
+    expect(define('unusual')).toBe(
+      "Unusual for this market means new-wallet money in the 72 hours before beat at least 95% of the market's earlier 72-hour windows and came to at least $10k.",
+    );
+    expect(findTerm('Ordinary. Unusual for this market.')?.id).toBe('unusual');
+    expect(findTerm('too small to call unusual')?.id).toBe('unusual');
   });
   it('say "omen", never "tell"', () => {
     for (const t of TERMS) {
