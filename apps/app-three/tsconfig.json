@@ -9,7 +9,12 @@
   "include": [
     "src",
     "../../fixtures/omens/month.json",
-    "../../fixtures/omens/month.hand-picked.json"
+    "../../fixtures/omens/month.hand-picked.json",
+    "../../fixtures/omens/trending.json"
   ],
-  "references": [{ "path": "../../skeleton" }]
+  "references": [
+    {
+      "path": "../../skeleton"
+    }
+  ]
 }

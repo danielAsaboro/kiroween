@@ -5,13 +5,19 @@ import {
   monthSteps,
   mountMonth,
   parseMonth,
+  parseTrending,
 } from '@kiroween/skeleton';
 import type { MonthBoard } from '@kiroween/skeleton';
 import monthData from '../../../fixtures/omens/month.json';
+import trendingData from '../../../fixtures/omens/trending.json';
 
 /** Mount the "This month" board into `root`. */
-export function mountAppThree(root: HTMLElement, data: unknown = monthData): MonthBoard {
-  return mountMonth(root, parseMonth(data));
+export function mountAppThree(
+  root: HTMLElement,
+  data: unknown = monthData,
+  trending: unknown = null,
+): MonthBoard {
+  return mountMonth(root, parseMonth(data), trending === null ? null : parseTrending(trending));
 }
 
 /** The tour, the "Try this" panel and the underlined terms of the This month board. */
@@ -31,4 +37,5 @@ export function guideAppThree(
 }
 
 const root = document.getElementById('app');
-if (root !== null) guideAppThree(root, mountAppThree(root));
+// The page shows the stories found by rule under the hand-checked ones.
+if (root !== null) guideAppThree(root, mountAppThree(root, monthData, trendingData));

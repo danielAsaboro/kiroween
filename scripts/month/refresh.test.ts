@@ -5,7 +5,12 @@ const NOW = Date.parse('2026-12-04T12:34:56Z');
 
 describe('parseArgs', () => {
   it('defaults to 30 days up to now', () => {
-    expect(parseArgs([], NOW)).toEqual({ days: 30, asOf: NOW });
+    expect(parseArgs([], NOW)).toEqual({ days: 30, noNews: false, asOf: NOW });
+    expect(parseArgs(['--no-news', '--until', '2026-12-04'], NOW)).toEqual({
+      days: 30,
+      noNews: true,
+      asOf: NOW,
+    });
   });
   it('reads --days', () => {
     expect(parseArgs(['--days', '14'], NOW).days).toBe(14);

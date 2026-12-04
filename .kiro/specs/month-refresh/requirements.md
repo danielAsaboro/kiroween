@@ -66,3 +66,12 @@ Every discovered story that was not shown is listed with why: "no market with $1
 ## Tests
 
 Tests never touch the network. Small Gamma, GDELT and Data API responses are recorded under `scripts/month/__fixtures__/` with no addresses (wallets are W-labels or fake `0x000…` strings of the wrong length). Discovery, grouping, naming, spike detection, the headline check, the build of a market and the privacy guard are pure functions.
+
+## R11 Without news times: `--no-news`
+
+GDELT refused this machine and GitHub's runners all day on Dec 4 (HTTP 429). `pnpm month:refresh --no-news [--days 30] [--until …]` runs discovery, grouping, markets, fills and fresh wallets, never asks GDELT or the price history, and writes `fixtures/omens/trending.json`; month.json is not touched.
+
+- Per story: id, name, title, events, volume, and its markets. Per market: question, url, opened, status, outcome, volume, $500+ fills in the window, new-wallet fills (count, dollars toward YES and toward NO) and the three largest new-wallet fills. The window is the last N days ending at --until, from the market's opening if later.
+- `news: { measured: false, note: "GDELT didn't answer" }` says why there are no news times.
+- The same privacy guard runs before writing. Wallets are T1, T2…, so they never collide with month.json's W labels; the parser refuses any other label.
+- The board lists these stories under "Found by rule" in the rail, with the rule in one line, and opens a drawer per story (`#trend=<id>`) with its markets, where new money went, and why there is no before-the-news window. It shows no verdict, lean or record. A live assert, "Trending fills sum to their totals", checks the file.

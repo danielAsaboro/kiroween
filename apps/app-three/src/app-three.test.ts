@@ -9,6 +9,9 @@ import {
   parseMonth,
   storySpan,
 } from '@kiroween/skeleton';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import monthData from '../../../fixtures/omens/month.hand-picked.json';
 import { mountAppThree } from './main.js';
 
@@ -739,5 +742,89 @@ describe('app-three, the month board', () => {
     expect(document.querySelector('.scrub input')?.getAttribute('aria-label')).toBe('Replay time');
     expect(all('.scrub .seg button')).toEqual(['1×', '5×', '20×']);
     expect(text('.when')).toMatch(/UTC$/);
+  });
+});
+
+describe('found by rule', () => {
+  const trending = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/trending.json'),
+      'utf8',
+    ),
+  ) as unknown;
+  const root = (): HTMLElement => document.getElementById('app') as HTMLElement;
+  const text = (q: string): string => document.querySelector(q)?.textContent ?? '';
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    history.replaceState(null, '', '/');
+  });
+
+  it('lists the stories under the hand-checked ones, with the rule in one line', () => {
+    mountAppThree(root(), monthData, trending);
+    const order = Array.from(document.querySelectorAll('.index > *')).map((e) => e.className);
+    expect(order.indexOf('tree')).toBeLessThan(order.indexOf('month-trend'));
+    expect(text('.month-trend h2')).toBe('Found by rule');
+    expect(text('.month-trend-rule')).toBe(
+      'Polymarket events opened in the last 30 days with $250k+ traded, grouped by shared tags.',
+    );
+    expect(
+      Array.from(document.querySelectorAll('.month-trend-btn .lbl')).map((e) => e.textContent),
+    ).toEqual(['Jensen Huang', 'Iran Ceasefire', 'Ground Stop', 'Anthropic', 'Rubio', 'Energy']);
+    expect(text('.month-trend-btn .g')).toBe('10 events · $54.8M');
+  });
+
+  it('opens a drawer with the story’s markets, where new money went and why there is no window', () => {
+    mountAppThree(root(), monthData, trending);
+    (
+      document.querySelector('.month-trend-btn[data-trend="jensen-huang"]') as HTMLButtonElement
+    ).click();
+    const dlg = document.querySelector('.evx-dlg') as HTMLElement;
+    expect(dlg.getAttribute('role')).toBe('dialog');
+    expect(text('.evx-dlg h2')).toBe('Jensen Huang');
+    expect(location.hash).toBe('#trend=jensen-huang');
+    expect(text('.trend-status')).toBe(
+      "News time not measured yet: GDELT didn't answer on Dec 4. Without it there is no before-the-news window, so this shows where new money went, not when.",
+    );
+    expect(dlg.querySelectorAll('.trend-market')).toHaveLength(4);
+    expect(text('.trend-market .trend-counts')).toMatch(
+      /^Opened \w+ \d+ · \$[\d.]+M traded · [\d,]+ fills of \$500\+ in the last 30 days/,
+    );
+    expect(text('.trend-market .trend-money')).toMatch(
+      /^New-wallet fills moved \$[\d.]+k? toward YES and \$[\d.]+k? toward NO\.$/,
+    );
+    expect(dlg.querySelectorAll('.trend-largest li').length).toBeGreaterThan(0);
+    expect(text('.trend-largest li')).toMatch(
+      /^(Bought|Sold) (YES|NO) \$[\d.]+k? → (YES|NO) · T\d+ · /,
+    );
+    // No verdict, lean or record in it.
+    expect(dlg.textContent).not.toMatch(
+      /\b(leaned|lean|verdict|right way|Killed|too few to grade)\b/i,
+    );
+    // Esc closes it and the story is back in the hash.
+    dlg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.querySelector('.evx-dlg')).toBeNull();
+    expect(location.hash).toBe('#story=nvidia');
+    expect((document.activeElement as HTMLElement).dataset['trend']).toBe('jensen-huang');
+  });
+
+  it('opens the drawer named in #trend=…', () => {
+    history.replaceState(null, '', '/#trend=ground-stop');
+    mountAppThree(root(), monthData, trending);
+    expect(text('.evx-dlg h2')).toBe('Ground Stop');
+  });
+
+  it('adds the assert, and it passes', () => {
+    mountAppThree(root(), monthData, trending);
+    const labels = Array.from(document.querySelectorAll('.asserts .al li')).map(
+      (l) => l.textContent ?? '',
+    );
+    expect(labels.some((l) => l.includes('Trending fills sum to their totals'))).toBe(true);
+    expect(text('.asserts .rd')).toBe('8 / 8');
+    expect(document.querySelectorAll('.asserts .al li.bad')).toHaveLength(0);
+  });
+
+  it('is not there without the file', () => {
+    mountAppThree(root(), monthData);
+    expect((document.querySelector('.month-trend') as HTMLElement).hidden).toBe(true);
   });
 });

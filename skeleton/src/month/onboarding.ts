@@ -41,6 +41,11 @@ export function monthSteps({ root, data, board }: MonthDeps): TourStep[] {
           refresh === undefined
             ? `${data.stories.length.toString()} stories. Pick one.`
             : `${data.stories.length.toString()} stories, found by rule, not picked by hand: events opened in the last ${refresh.days.toString()} days with ${fmtUsd(refresh.minEventUsd)}+ of volume, grouped by shared tags. Pick one.`
+        }${
+          // The stories the refresh found by rule are listed under the hand-checked ones.
+          root.querySelector('.month-trend:not([hidden])') !== null
+            ? ' Below them, stories found by rule this month.'
+            : ''
         }`,
       side: 'right',
     },

@@ -16,6 +16,7 @@ import {
 } from '@kiroween/skeleton';
 import monthRaw from '../../../fixtures/omens/month.hand-picked.json';
 import { mountAppThree } from './main.js';
+import trendingRaw from '../../../fixtures/omens/trending.json';
 
 const data = parseMonth(monthRaw);
 const root = (): HTMLElement => document.getElementById('app') as HTMLElement;
@@ -61,6 +62,14 @@ describe('the This month tour', () => {
     const m = mount(d, refreshed);
     expect(monthSteps(m.deps)[0]?.text()).toBe(
       'For each story people are betting on this month: did new wallets move before the news broke? 3 stories, found by rule, not picked by hand: events opened in the last 30 days with $250k+ of volume, grouped by shared tags. Pick one.',
+    );
+  });
+
+  it('says the stories found by rule are below the hand-checked ones, when they are on the page', () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const board = mountAppThree(root(), monthRaw, trendingRaw);
+    expect(monthSteps({ root: root(), data, board })[0]?.text()).toBe(
+      'For each story people are betting on this month: did new wallets move before the news broke? 3 stories. Pick one. Below them, stories found by rule this month.',
     );
   });
 

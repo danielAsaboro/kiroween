@@ -130,6 +130,30 @@ export const MONTH_CSS = `
   .evx-dlg--drawer .evx-scroll, .month-trades .evx-scroll { overflow-x: hidden; }
 }
 
+/* found by rule */
+.month-trend { padding: 10px 8px 12px; border-top: 1px solid var(--hair); }
+.month-trend[hidden] { display: none; }
+.month-trend h2 { margin: 0 8px 4px; font: 600 12px/18px var(--sans); color: var(--fg); }
+.month-trend-rule { margin: 0 8px 8px; font-size: 11.5px; line-height: 1.45; color: var(--fg3, var(--fg2)); }
+.month-trend-list { display: grid; gap: 2px; }
+.month-trend-btn { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 1px; width: 100%; padding: 6px 8px; border-radius: 8px; }
+.month-trend-btn:hover { background: var(--hover); }
+.month-trend-btn:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: -2px; }
+.month-trend-btn .lbl { font: 500 13px/18px var(--sans); color: var(--fg2); }
+.month-trend-btn .g { font-size: 11.5px; color: var(--fg3, var(--fg2)); }
+.trend-body { display: grid; gap: 12px; }
+.trend-title { margin: 0; font-weight: 600; color: var(--fg); }
+.trend-status { margin: 0; padding: 8px 10px; border-left: 2px solid var(--pumpkin); background: var(--raised); font-size: 13px; line-height: 1.5; color: var(--fg2); }
+.trend-market { display: grid; gap: 4px; padding: 10px 12px; background: var(--card); border: 1px solid var(--hair); border-radius: 10px; }
+.trend-market h3 { margin: 0; font: 600 14px/1.35 var(--sans); }
+.trend-market h3 a { color: var(--fg); text-decoration-color: var(--hair2); text-underline-offset: 3px; }
+.trend-market p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg2); }
+.trend-counts { font-size: 12px !important; color: var(--fg3, var(--fg2)) !important; overflow-wrap: anywhere; }
+.trend-largest-h { margin-top: 4px !important; font-size: 12px !important; font-weight: 600; color: var(--fg) !important; }
+.trend-largest { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 12.5px; color: var(--fg2); }
+.trend-largest .w-did { color: var(--fg); font-weight: 600; }
+.trend-rule { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg3, var(--fg2)); }
+
 /* how the stories were found */
 .month-found { padding: 10px 16px; border-top: 1px solid var(--hair); }
 .month-found-line { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg2); }

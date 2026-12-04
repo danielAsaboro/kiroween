@@ -10,6 +10,8 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMonth } from '../../skeleton/src/month/parse.js';
+import { parseTrending } from '../../skeleton/src/month/trending.js';
+import { buildTrending } from './trending.js';
 import { type World, buildMonth } from './build.js';
 import { Http } from './http.js';
 import { assertClean } from './privacy.js';
@@ -20,9 +22,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
 export const OUT = join(ROOT, 'fixtures/omens/month.json');
 export const CACHE = join(ROOT, '.cache/month');
+export const TRENDING = join(ROOT, 'fixtures/omens/trending.json');
 
 export interface Args {
   days: number;
+  /** --no-news: no GDELT; write trending.json instead of month.json. */
+  noNews: boolean;
   /** End of the window, in milliseconds. */
   asOf: number;
 }
@@ -31,6 +36,7 @@ export interface Args {
 export function parseArgs(argv: readonly string[], now: number): Args {
   let days = DEFAULT_DAYS;
   let until: string | null = null;
+  let noNews = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--days') {
@@ -42,12 +48,14 @@ export function parseArgs(argv: readonly string[], now: number): Args {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(`${until}T00:00:00Z`))) {
         throw new Error('--until must be a date like 2026-12-04');
       }
+    } else if (a === '--no-news') {
+      noNews = true;
     } else if (a !== undefined) {
       throw new Error(`unknown argument ${a}`);
     }
   }
   const end = until === null ? now : Date.parse(`${until}T00:00:00Z`) + 86_400_000 - 1;
-  return { days, asOf: Math.min(now, end) };
+  return { days, noNews, asOf: Math.min(now, end) };
 }
 
 const stamp = (): string => new Date().toISOString().slice(11, 19);
@@ -73,8 +81,21 @@ async function main(): Promise<void> {
     prices: (t, a, b) => src.prices(t, a, b),
   };
   log(
-    `refresh: ${args.days.toString()} days up to ${new Date(args.asOf).toISOString().slice(0, 13)}:00 UTC`,
+    `refresh: ${args.days.toString()} days up to ${new Date(args.asOf).toISOString().slice(0, 13)}:00 UTC${args.noNews ? ', no news times (GDELT is not asked)' : ''}`,
   );
+  if (args.noNews) {
+    const trending = await buildTrending(
+      { events: world.events, fills: world.fills, firstActivity: world.firstActivity },
+      { days: args.days, asOf: args.asOf, log },
+    );
+    assertClean(trending);
+    parseTrending(JSON.parse(JSON.stringify(trending)) as unknown);
+    await mkdir(dirname(TRENDING), { recursive: true });
+    await writeFile(`${TRENDING}.tmp`, `${JSON.stringify(trending, null, 2)}\n`);
+    await rename(`${TRENDING}.tmp`, TRENDING);
+    log(`wrote ${TRENDING}: ${trending.stories.length.toString()} stories`);
+    return;
+  }
   const { data, report } = await buildMonth(world, { ...args, log });
   for (const r of report.examined) {
     log(

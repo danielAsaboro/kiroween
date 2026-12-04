@@ -254,6 +254,34 @@ try {
         check(await sideways(page), `${tag}: the page does not scroll sideways`);
         check(errors.length === 0, `${tag}: no page errors ${errors.join('; ')}`);
 
+        if (board.id === 'month') {
+          // The stories found by rule: the list in the rail and a drawer for each.
+          const names = await page.$$eval('.month-trend-btn .lbl', (l) =>
+            l.map((x) => x.textContent),
+          );
+          check(names.length >= 1, `${tag}: found by rule lists ${names.length} stories`);
+          await page.locator('.month-trend-btn').first().scrollIntoViewIfNeeded();
+          await page.locator('.month-trend-btn').first().click();
+          await page.waitForSelector('.evx-dlg .trend-status');
+          const status = await page.$eval('.evx-dlg .trend-status', (e) => e.textContent);
+          check(
+            /^News time not measured yet: /.test(status ?? ''),
+            `${tag}: the found-by-rule drawer says why there is no window`,
+          );
+          check(page.url().includes('#trend='), `${tag}: the drawer is in the hash`);
+          const dlgFits = await page.evaluate(() => {
+            const d = document.querySelector('.evx-dlg');
+            return d !== null && d.scrollWidth <= d.clientWidth + 1;
+          });
+          check(
+            dlgFits && (await sideways(page)),
+            `${tag}: the found-by-rule drawer does not scroll sideways`,
+          );
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(200);
+          check((await page.$('.evx-dlg')) === null, `${tag}: Esc closes the found-by-rule drawer`);
+        }
+
         // A second visit does not start the tour by itself.
         const again = await ctx.newPage();
         await again.goto(`${base}${board.path}`);

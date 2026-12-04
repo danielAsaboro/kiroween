@@ -1,0 +1,730 @@
+{
+  "generated": "2026-12-04T17:00:00+00:00",
+  "window": {
+    "days": 30,
+    "from": "2026-11-04T17:00:00+00:00",
+    "to": "2026-12-04T17:00:00+00:00"
+  },
+  "news": {
+    "measured": false,
+    "note": "GDELT didn't answer"
+  },
+  "rules": {
+    "days": 30,
+    "minEventUsd": 250000,
+    "maxStories": 6,
+    "candidates": "Candidates are Polymarket events opened in the last 30 days (up to 2,000 of them, biggest volume first) with at least $250k volume.",
+    "notNews": "Events tagged sports, esports, crypto-prices, hit-price, up-or-down, crypto, bitcoin, ethereum, weather, temperature, recurring, daily, weekly, monthly, mentions, mention-markets, tweet-markets, gaming, live-streams, pop-culture, elections, fed-rates, economy, awards, box-office, music, tv, movies are dropped. These are scheduled or price-ladder markets: they sit on a calendar or a price grid, so new money on them says nothing about an event in the news.",
+    "stories": "Two events are one story when they share a rare tag: one carried by at most 25 of the fetched events and not a generic one (politics, geopolitics, world, business, finance, big-tech, tech, ai, china, trump, us, united-states, middle-east, europe, russia, israel, iran, parent-for-derivative, hfc, earn-4, breaking-news, stocks). Stories are the connected groups, ranked by total volume; the top 6 are examined. A story is named after its most common rare tag.",
+    "markets": "Each story shows up to 4 Yes/No markets of at least $100k volume, biggest first.",
+    "fills": "Fills are $500 or more in the last 30 days (or since the market opened), by any wallet; a new wallet is one whose first Polymarket activity was within 7 days before the fill.",
+    "privacy": "Wallets are labelled T1, T2… in order of first appearance, apart from the W labels of the stories above; no address is stored. Times are rounded to the hour and dollars to $10."
+  },
+  "stories": [
+    {
+      "id": "jensen-huang",
+      "name": "Jensen Huang",
+      "title": "Jensen Huang announced resignation or removal by...?",
+      "events": 10,
+      "volumeUsd": 54787448,
+      "markets": [
+        {
+          "question": "New NVIDIA CEO named by December 31, 2026?",
+          "url": "https://polymarket.com/event/new-nvidia-ceo-named-by-december-31-2026",
+          "opened": "2026-11-12T00:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 13286072,
+          "fills": 141,
+          "newWallet": {
+            "fills": 4,
+            "towardYes": 3097.86,
+            "towardNo": 0
+          },
+          "largest": [
+            {
+              "t": "2026-11-23T15:00:00+00:00",
+              "wallet": "T1",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 1080,
+              "walletAgeHours": 110.9
+            },
+            {
+              "t": "2026-11-23T15:00:00+00:00",
+              "wallet": "T1",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 750,
+              "walletAgeHours": 110.8
+            },
+            {
+              "t": "2026-11-23T15:00:00+00:00",
+              "wallet": "T1",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 670,
+              "walletAgeHours": 110.6
+            }
+          ]
+        },
+        {
+          "question": "Jensen Huang announced resignation or removal by November 11, 2026?",
+          "url": "https://polymarket.com/event/jensen-huang-announced-resignation-or-removal-by-december-31",
+          "opened": "2026-11-11T23:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 7123169,
+          "fills": 781,
+          "newWallet": {
+            "fills": 75,
+            "towardYes": 118415.4,
+            "towardNo": 118125.41
+          },
+          "largest": [
+            {
+              "t": "2026-11-12T05:00:00+00:00",
+              "wallet": "T2",
+              "side": "YES",
+              "action": "sold",
+              "shares": "NO",
+              "usd": 44110,
+              "walletAgeHours": 158.8
+            },
+            {
+              "t": "2026-11-12T04:00:00+00:00",
+              "wallet": "T2",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 18000,
+              "walletAgeHours": 158
+            },
+            {
+              "t": "2026-11-12T05:00:00+00:00",
+              "wallet": "T3",
+              "side": "YES",
+              "action": "sold",
+              "shares": "NO",
+              "usd": 17280,
+              "walletAgeHours": 24.5
+            }
+          ]
+        },
+        {
+          "question": "Jensen Huang announced resignation or removal by November 12, 2026?",
+          "url": "https://polymarket.com/event/jensen-huang-announced-resignation-or-removal-by-december-31",
+          "opened": "2026-11-11T22:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 6060401,
+          "fills": 911,
+          "newWallet": {
+            "fills": 109,
+            "towardYes": 33889.91,
+            "towardNo": 194002.41
+          },
+          "largest": [
+            {
+              "t": "2026-11-12T08:00:00+00:00",
+              "wallet": "T4",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 14120,
+              "walletAgeHours": 0.1
+            },
+            {
+              "t": "2026-11-12T07:00:00+00:00",
+              "wallet": "T5",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 9660,
+              "walletAgeHours": 0
+            },
+            {
+              "t": "2026-11-12T12:00:00+00:00",
+              "wallet": "T6",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 7700,
+              "walletAgeHours": 0
+            }
+          ]
+        },
+        {
+          "question": "Will Jensen Huang rejoin NVIDIA by November 30, 2026?",
+          "url": "https://polymarket.com/event/jensen-huang-rejoins-nvidia-byptptpt",
+          "opened": "2026-11-12T21:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 5784384,
+          "fills": 510,
+          "newWallet": {
+            "fills": 46,
+            "towardYes": 43058.54,
+            "towardNo": 222230.72
+          },
+          "largest": [
+            {
+              "t": "2026-11-23T14:00:00+00:00",
+              "wallet": "T7",
+              "side": "NO",
+              "action": "sold",
+              "shares": "YES",
+              "usd": 86160,
+              "walletAgeHours": 166.5
+            },
+            {
+              "t": "2026-11-23T14:00:00+00:00",
+              "wallet": "T8",
+              "side": "NO",
+              "action": "sold",
+              "shares": "YES",
+              "usd": 46380,
+              "walletAgeHours": 162.7
+            },
+            {
+              "t": "2026-11-23T14:00:00+00:00",
+              "wallet": "T9",
+              "side": "NO",
+              "action": "sold",
+              "shares": "YES",
+              "usd": 19050,
+              "walletAgeHours": 161.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iran-ceasefire",
+      "name": "Iran Ceasefire",
+      "title": "US x Iran Effective Ceasefire begins by...? (2 week pause)",
+      "events": 2,
+      "volumeUsd": 4945194,
+      "markets": [
+        {
+          "question": "US x Iran Effective Ceasefire by November 22?",
+          "url": "https://polymarket.com/event/us-x-iran-effective-ceasefire-begins-by-2-week-pause-20261108",
+          "opened": "2026-11-08T02:00:00+00:00",
+          "status": "open",
+          "outcome": null,
+          "volumeUsd": 1406410,
+          "fills": 320,
+          "newWallet": {
+            "fills": 6,
+            "towardYes": 613.6,
+            "towardNo": 12966.68
+          },
+          "largest": [
+            {
+              "t": "2026-12-03T20:00:00+00:00",
+              "wallet": "T10",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 3760,
+              "walletAgeHours": 115.7
+            },
+            {
+              "t": "2026-11-17T19:00:00+00:00",
+              "wallet": "T11",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 3740,
+              "walletAgeHours": 55.3
+            },
+            {
+              "t": "2026-12-03T20:00:00+00:00",
+              "wallet": "T10",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 2850,
+              "walletAgeHours": 115.6
+            }
+          ]
+        },
+        {
+          "question": "US x Iran Effective Ceasefire by November 8?",
+          "url": "https://polymarket.com/event/us-x-iran-effective-ceasefire-begins-by-2-week-pause-20261108",
+          "opened": "2026-11-08T02:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 1012745,
+          "fills": 218,
+          "newWallet": {
+            "fills": 4,
+            "towardYes": 0,
+            "towardNo": 7921.62
+          },
+          "largest": [
+            {
+              "t": "2026-11-11T13:00:00+00:00",
+              "wallet": "T12",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 3790,
+              "walletAgeHours": 1.2
+            },
+            {
+              "t": "2026-11-17T14:00:00+00:00",
+              "wallet": "T12",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 1590,
+              "walletAgeHours": 145.7
+            },
+            {
+              "t": "2026-11-14T06:00:00+00:00",
+              "wallet": "T13",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 1540,
+              "walletAgeHours": 54.3
+            }
+          ]
+        },
+        {
+          "question": "US x Iran Effective Ceasefire by November 30?",
+          "url": "https://polymarket.com/event/us-x-iran-effective-ceasefire-begins-by-2-week-pause-20261108",
+          "opened": "2026-11-08T02:00:00+00:00",
+          "status": "open",
+          "outcome": null,
+          "volumeUsd": 800559,
+          "fills": 173,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        },
+        {
+          "question": "US x Iran Effective Ceasefire by December 31?",
+          "url": "https://polymarket.com/event/us-x-iran-effective-ceasefire-begins-by-2-week-pause-20261108",
+          "opened": "2026-11-08T02:00:00+00:00",
+          "status": "open",
+          "outcome": null,
+          "volumeUsd": 686761,
+          "fills": 118,
+          "newWallet": {
+            "fills": 1,
+            "towardYes": 1500,
+            "towardNo": 0
+          },
+          "largest": [
+            {
+              "t": "2026-11-12T12:00:00+00:00",
+              "wallet": "T14",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 1500,
+              "walletAgeHours": 15.9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ground-stop",
+      "name": "Ground Stop",
+      "title": "Nationwide ground stop lifted by...?",
+      "events": 4,
+      "volumeUsd": 2708609,
+      "markets": [
+        {
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 10:00 PM ET?",
+          "url": "https://polymarket.com/event/nationwide-ground-stop-lifted-byptptpt",
+          "opened": "2026-11-13T21:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 347858,
+          "fills": 60,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        },
+        {
+          "question": "FAA outage attributed to Iran?",
+          "url": "https://polymarket.com/event/faa-outage-attributed-to-iran",
+          "opened": "2026-11-13T21:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 318940,
+          "fills": 33,
+          "newWallet": {
+            "fills": 1,
+            "towardYes": 0,
+            "towardNo": 2808.6
+          },
+          "largest": [
+            {
+              "t": "2026-11-13T21:00:00+00:00",
+              "wallet": "T15",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 2810,
+              "walletAgeHours": 62.7
+            }
+          ]
+        },
+        {
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 8:00 PM ET?",
+          "url": "https://polymarket.com/event/nationwide-ground-stop-lifted-byptptpt",
+          "opened": "2026-11-13T21:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 315232,
+          "fills": 52,
+          "newWallet": {
+            "fills": 6,
+            "towardYes": 7312.82,
+            "towardNo": 774.76
+          },
+          "largest": [
+            {
+              "t": "2026-11-13T23:00:00+00:00",
+              "wallet": "T16",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 2430,
+              "walletAgeHours": 0.3
+            },
+            {
+              "t": "2026-11-13T22:00:00+00:00",
+              "wallet": "T16",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 1500,
+              "walletAgeHours": 0
+            },
+            {
+              "t": "2026-11-13T22:00:00+00:00",
+              "wallet": "T16",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 1500,
+              "walletAgeHours": 0
+            }
+          ]
+        },
+        {
+          "question": "Will the FAA's nationwide ground stop be lifted by November 13, 9:00 PM ET?",
+          "url": "https://polymarket.com/event/nationwide-ground-stop-lifted-byptptpt",
+          "opened": "2026-11-13T23:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 314636,
+          "fills": 54,
+          "newWallet": {
+            "fills": 5,
+            "towardYes": 9748.3,
+            "towardNo": 0
+          },
+          "largest": [
+            {
+              "t": "2026-11-14T01:00:00+00:00",
+              "wallet": "T15",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 5000,
+              "walletAgeHours": 66.6
+            },
+            {
+              "t": "2026-11-14T01:00:00+00:00",
+              "wallet": "T15",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 2490,
+              "walletAgeHours": 66.4
+            },
+            {
+              "t": "2026-11-14T01:00:00+00:00",
+              "wallet": "T15",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 890,
+              "walletAgeHours": 66.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "title": "Anthropic closes below IPO price ($83) by...?",
+      "events": 3,
+      "volumeUsd": 1461480,
+      "markets": [
+        {
+          "question": "Will Anthropic close below its IPO price by November 25, 2026?",
+          "url": "https://polymarket.com/event/anthropic-closes-below-ipo-price-by",
+          "opened": "2026-11-20T21:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 203049,
+          "fills": 38,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        },
+        {
+          "question": "Will Anthropic close below its IPO price by March 31, 2027?",
+          "url": "https://polymarket.com/event/anthropic-closes-below-ipo-price-by",
+          "opened": "2026-11-20T15:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 156621,
+          "fills": 15,
+          "newWallet": {
+            "fills": 1,
+            "towardYes": 2997,
+            "towardNo": 0
+          },
+          "largest": [
+            {
+              "t": "2026-11-25T08:00:00+00:00",
+              "wallet": "T17",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 3000,
+              "walletAgeHours": 161.7
+            }
+          ]
+        },
+        {
+          "question": "Will Anthropic open between $110 and $120 on its first trading day?",
+          "url": "https://polymarket.com/event/anthropic-opening-share-price-on-ipo-day",
+          "opened": "2026-11-14T06:00:00+00:00",
+          "status": "settled",
+          "outcome": "YES",
+          "volumeUsd": 153488,
+          "fills": 25,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        },
+        {
+          "question": "Will Anthropic close below its IPO price by November 23, 2026?",
+          "url": "https://polymarket.com/event/anthropic-closes-below-ipo-price-by",
+          "opened": "2026-11-20T21:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 144047,
+          "fills": 38,
+          "newWallet": {
+            "fills": 2,
+            "towardYes": 527.97,
+            "towardNo": 998
+          },
+          "largest": [
+            {
+              "t": "2026-11-23T20:00:00+00:00",
+              "wallet": "T18",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 1000,
+              "walletAgeHours": 79.6
+            },
+            {
+              "t": "2026-11-23T21:00:00+00:00",
+              "wallet": "T19",
+              "side": "YES",
+              "action": "sold",
+              "shares": "NO",
+              "usd": 530,
+              "walletAgeHours": 10.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rubio",
+      "name": "Rubio",
+      "title": "Marco Rubio out as Secretary of State by...?",
+      "events": 1,
+      "volumeUsd": 1054486,
+      "markets": [
+        {
+          "question": "Marco Rubio out as Secretary of State by December 31, 2026?",
+          "url": "https://polymarket.com/event/marco-rubio-out-as-secretary-of-state-byptptpt",
+          "opened": "2026-11-05T18:00:00+00:00",
+          "status": "open",
+          "outcome": null,
+          "volumeUsd": 414951,
+          "fills": 71,
+          "newWallet": {
+            "fills": 3,
+            "towardYes": 2790.99,
+            "towardNo": 0
+          },
+          "largest": [
+            {
+              "t": "2026-11-24T19:00:00+00:00",
+              "wallet": "T20",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 1790,
+              "walletAgeHours": 0
+            },
+            {
+              "t": "2026-11-24T12:00:00+00:00",
+              "wallet": "T21",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 500,
+              "walletAgeHours": 0
+            },
+            {
+              "t": "2026-11-24T13:00:00+00:00",
+              "wallet": "T22",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 500,
+              "walletAgeHours": 0
+            }
+          ]
+        },
+        {
+          "question": "Marco Rubio out as Secretary of State by March 31, 2027?",
+          "url": "https://polymarket.com/event/marco-rubio-out-as-secretary-of-state-byptptpt",
+          "opened": "2026-11-05T18:00:00+00:00",
+          "status": "open",
+          "outcome": null,
+          "volumeUsd": 305348,
+          "fills": 56,
+          "newWallet": {
+            "fills": 1,
+            "towardYes": 3086.48,
+            "towardNo": 0
+          },
+          "largest": [
+            {
+              "t": "2026-11-12T22:00:00+00:00",
+              "wallet": "T23",
+              "side": "YES",
+              "action": "bought",
+              "shares": "YES",
+              "usd": 3090,
+              "walletAgeHours": 1.3
+            }
+          ]
+        },
+        {
+          "question": "Marco Rubio out as Secretary of State by November 30, 2026?",
+          "url": "https://polymarket.com/event/marco-rubio-out-as-secretary-of-state-byptptpt",
+          "opened": "2026-11-05T18:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 189090,
+          "fills": 41,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        }
+      ]
+    },
+    {
+      "id": "energy",
+      "name": "Energy",
+      "title": "Russia x Ukraine energy ceasefire agreement by...?",
+      "events": 1,
+      "volumeUsd": 706804,
+      "markets": [
+        {
+          "question": "Russia x Ukraine energy ceasefire agreement by December 31, 2026?",
+          "url": "https://polymarket.com/event/russia-x-ukraine-energy-ceasefire-agreement-by",
+          "opened": "2026-11-11T00:00:00+00:00",
+          "status": "open",
+          "outcome": null,
+          "volumeUsd": 279614,
+          "fills": 66,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        },
+        {
+          "question": "Russia x Ukraine energy ceasefire agreement by November 30, 2026?",
+          "url": "https://polymarket.com/event/russia-x-ukraine-energy-ceasefire-agreement-by",
+          "opened": "2026-11-11T00:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 221684,
+          "fills": 63,
+          "newWallet": {
+            "fills": 0,
+            "towardYes": 0,
+            "towardNo": 0
+          },
+          "largest": []
+        },
+        {
+          "question": "Russia x Ukraine energy ceasefire agreement by November 15, 2026?",
+          "url": "https://polymarket.com/event/russia-x-ukraine-energy-ceasefire-agreement-by",
+          "opened": "2026-11-11T00:00:00+00:00",
+          "status": "settled",
+          "outcome": "NO",
+          "volumeUsd": 142606,
+          "fills": 34,
+          "newWallet": {
+            "fills": 1,
+            "towardYes": 0,
+            "towardNo": 2377.62
+          },
+          "largest": [
+            {
+              "t": "2026-11-12T23:00:00+00:00",
+              "wallet": "T13",
+              "side": "NO",
+              "action": "bought",
+              "shares": "NO",
+              "usd": 2380,
+              "walletAgeHours": 23.6
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

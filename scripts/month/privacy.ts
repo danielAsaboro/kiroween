@@ -66,10 +66,13 @@ export function assertClean(value: unknown): void {
 export class Labels {
   private readonly map = new Map<string, string>();
 
+  /** "W" for month.json; another letter keeps a second file's labels from colliding with them. */
+  constructor(private readonly prefix = 'W') {}
+
   label(address: string): string {
     const have = this.map.get(address.toLowerCase());
     if (have !== undefined) return have;
-    const next = `W${(this.map.size + 1).toString()}`;
+    const next = `${this.prefix}${(this.map.size + 1).toString()}`;
     this.map.set(address.toLowerCase(), next);
     return next;
   }

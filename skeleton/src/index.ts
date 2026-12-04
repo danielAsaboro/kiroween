@@ -87,3 +87,5 @@ export {
 } from './onboarding/geopolitics.js';
 export { monthExamples, monthSteps } from './month/onboarding.js';
 export { geopoliticsLine, layoffsLine, monthLine } from './landing/boards.js';
+export { parseTrending, trendingOk, trendStatus, trendRule } from './month/trending.js';
+export type { TrendingData } from './month/trending.js';

@@ -15,6 +15,17 @@ import { monthAsserts } from './asserts.js';
 import type { MonthShown } from './asserts.js';
 import { baselineLine } from './baseline.js';
 import { openDialog } from './dialog.js';
+import {
+  fillDid,
+  trendCounts,
+  trendMeta,
+  trendMoney,
+  trendRule,
+  trendState,
+  trendStatus,
+  trendingOk,
+} from './trending.js';
+import type { TrendingData } from './trending.js';
 import type { MonthDialog } from './dialog.js';
 import { monthKeeperLine } from './keeper.js';
 import {
@@ -95,6 +106,8 @@ export interface MonthBoard {
   story(): string;
   /** Open the drawer of a wallet label, as a click on it does. */
   openWallet(wallet: string): void;
+  /** Open the drawer of a story found by rule. */
+  openTrend(id: string): void;
 }
 
 function injectStyles(root: HTMLElement): void {
@@ -110,7 +123,11 @@ function injectStyles(root: HTMLElement): void {
 const EXPLAIN = 'Buying YES or selling NO both move money toward YES.';
 const capital = (w: string): string => `${w.charAt(0).toUpperCase()}${w.slice(1)}`;
 
-export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
+export function mountMonth(
+  root: HTMLElement,
+  data: MonthData,
+  trending: TrendingData | null = null,
+): MonthBoard {
   injectStyles(root);
   while (root.firstChild) root.removeChild(root.firstChild);
   root.classList.add('omens-app', 'omens-app--month');
@@ -210,6 +227,24 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     foundBox.append(line, rules);
     railTexts.push(found, ...ruleLines(data));
   }
+  // Found by rule: the stories the refresh found this month, each opening a drawer.
+  const trendBox = el('section', 'month-trend');
+  if (trending !== null && trending.stories.length > 0) {
+    trendBox.setAttribute('aria-labelledby', 'month-trend-h');
+    const h = el('h2', undefined, 'Found by rule');
+    h.id = 'month-trend-h';
+    const rule = el('p', 'month-trend-rule', trendRule(trending));
+    const list = el('div', 'month-trend-list');
+    for (const s of trending.stories) {
+      const b = el('button', 'month-trend-btn');
+      b.type = 'button';
+      b.dataset['trend'] = s.id;
+      b.append(el('span', 'lbl', s.name), el('span', 'g', trendMeta(s)));
+      b.addEventListener('click', () => openTrend(s.id, b));
+      list.appendChild(b);
+    }
+    trendBox.append(h, rule, list);
+  } else trendBox.hidden = true;
   const coverage = coverageLines(data);
   const cov = el('div', 'month-coverage');
   if (coverage !== null)
@@ -224,7 +259,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   asHead.append(el('h2', undefined, 'Asserts'), aok);
   const al = el('ul', 'al');
   asserts.append(asHead, al);
-  index.append(web, tree, foundBox, cov, asserts);
+  index.append(web, tree, trendBox, foundBox, cov, asserts);
 
   // ── Story page ───────────────────────────────────────────────────────────
   const main = el('main', 'board month-board');
@@ -803,6 +838,82 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     return wrap;
   }
 
+  /** A story found by rule, in a drawer: its markets, where new money went, and why there is no window yet. */
+  function openTrend(id: string, opener: HTMLElement | null): void {
+    const s = trending?.stories.find((x) => x.id === id);
+    if (trending === null || s === undefined) return;
+    walletDialog?.close();
+    try {
+      history.replaceState(null, '', `${location.pathname}${location.search}#trend=${s.id}`);
+    } catch {
+      // a sandboxed frame may refuse
+    }
+    walletDialog = openDialog({
+      host: root,
+      title: s.name,
+      closeName: `Close ${s.name}`,
+      opener,
+      openerSelector: `.month-trend-btn[data-trend="${s.id}"]`,
+      onClose: () => {
+        walletDialog = null;
+        try {
+          history.replaceState(
+            null,
+            '',
+            `${location.pathname}${location.search}#story=${story.id}`,
+          );
+        } catch {
+          // a sandboxed frame may refuse
+        }
+      },
+      fill: (body) => {
+        body.classList.add('trend-body');
+        body.append(
+          el('p', 'trend-title', s.title),
+          el('p', 'trend-status', trendStatus(trending)),
+        );
+        for (const m of s.markets) {
+          const card = el('section', 'trend-market');
+          const q = el('h3');
+          const a = el('a', undefined, m.question);
+          a.href = m.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          q.appendChild(a);
+          card.append(
+            q,
+            el(
+              'p',
+              'trend-counts',
+              `Opened ${dayLabel(ms(m.opened))} · ${trendCounts(m, trending.window.days)}`,
+            ),
+            el('p', 'trend-money', trendMoney(m)),
+            el('p', 'trend-state', trendState(m)),
+          );
+          if (m.largest.length > 0) {
+            const ul = el('ul', 'trend-largest');
+            ul.setAttribute('aria-label', 'Largest new-wallet fills');
+            for (const f of m.largest) {
+              const li = el('li');
+              li.append(
+                el('span', 'w-did', fillDid(f)),
+                el(
+                  'span',
+                  'month-quiet',
+                  ` · ${f.wallet} · ${utc(ms(f.t))} · wallet age ${ageLabel(f.walletAgeHours)}`,
+                ),
+              );
+              ul.appendChild(li);
+            }
+            card.append(el('p', 'trend-largest-h', 'Largest new-wallet fills'), ul);
+          }
+          body.appendChild(card);
+        }
+        body.appendChild(el('p', 'trend-rule', trending.rules.stories));
+      },
+    });
+  }
+
   /** Every fill a wallet label made on the board, in a drawer. */
   function openWallet(wallet: string, opener: HTMLElement | null): void {
     const header = walletHeader(data, wallet);
@@ -1089,6 +1200,12 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
 
   function paintAsserts(shown: MonthShown): void {
     const results = monthAsserts(data, now(), shown);
+    if (trending !== null)
+      results.push({
+        label: 'Trending fills sum to their totals',
+        pass: trendingOk(trending),
+        count: trending.stories.reduce((n, s) => n + s.markets.length, 0),
+      });
     al.textContent = '';
     for (const res of results) {
       const li = el('li');
@@ -1149,6 +1266,8 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   paint();
   if (hashWallet !== undefined && walletsOf(data).includes(hashWallet))
     openWallet(hashWallet, null);
+  const hashTrend = /^#trend=([a-z0-9-]+)$/.exec(location.hash)?.[1];
+  if (hashTrend !== undefined) openTrend(hashTrend, null);
   return {
     select,
     setPlayhead(pos) {
@@ -1164,5 +1283,6 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     openWallet: (wallet) => {
       if (walletsOf(data).includes(wallet)) openWallet(wallet, null);
     },
+    openTrend: (id) => openTrend(id, null),
   };
 }
