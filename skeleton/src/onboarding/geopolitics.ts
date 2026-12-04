@@ -5,14 +5,26 @@
  * shown.
  */
 import { callPrompt } from '../ui/call.js';
-import { leadStory } from '../evidence/lead.js';
+import { leadStory, walletLeadPlain } from '../evidence/lead.js';
 import type { BoardData, TellCard } from '../grader/types.js';
 import { define } from './glossary.js';
 import type { Example } from './examples.js';
-import { dayOf, firstSentence, textOf } from './text.js';
+import { dayOf, textOf } from './text.js';
 import type { TourStep } from './tour.js';
 
 const ASK = 'Will the US strike Iran';
+
+/**
+ * A reading in plain words: "13.0 sd above normal" becomes "far above normal
+ * (13 standard deviations)". Anything else is left as the board shows it.
+ */
+export function plainReading(v: string): string {
+  const m = /^(\d+(?:\.\d+)?) sd above normal$/.exec(v.trim());
+  if (m === null) return v;
+  const n = Number(m[1]);
+  const shown = Number.isInteger(n) ? n.toString() : n.toFixed(1);
+  return `${n >= 3 ? 'far above normal' : 'above normal'} (${shown} standard deviation${n === 1 ? '' : 's'})`;
+}
 
 export interface GeopoliticsDeps {
   root: HTMLElement;
@@ -65,7 +77,7 @@ export function geopoliticsSteps({ root, data }: GeopoliticsDeps): TourStep[] {
       title: 'The question and its price',
       text: () => {
         const q = textOf(root, '.cell-hd--full .cell-title--q');
-        const [market, tells, gap] = [slot('Market'), slot('With the tells'), slot('Difference')];
+        const [market, tells, gap] = [slot('Market'), slot('With the omens'), slot('Difference')];
         return `${q} The market says ${market}; with the omens it is ${tells}, a gap of ${gap}. The gap is what the omens add to the price.`;
       },
     },
@@ -110,7 +122,7 @@ export function geopoliticsSteps({ root, data }: GeopoliticsDeps): TourStep[] {
           const name = (t.textContent ?? '').trim();
           if (name === '' || seen.has(name) || (omens.size > 0 && !omens.has(name))) continue;
           seen.add(name);
-          const v = textOf(t.closest('.cell-hd') ?? t, '.cell-slot-primary');
+          const v = plainReading(textOf(t.closest('.cell-hd') ?? t, '.cell-slot-primary'));
           names.push(v === '' || v === '—' ? name : `${name} ${v}`);
         }
         return names.length === 0
@@ -133,12 +145,10 @@ export function geopoliticsSteps({ root, data }: GeopoliticsDeps): TourStep[] {
     },
     {
       id: 'lead',
-      target: '.score .lead-btn',
+      target: '.score .card[data-tell="fresh-wallets"] .lead-btn',
       title: 'Who moves first?',
-      text: () => {
-        const line = textOf(root, '.score .lead-line');
-        return `${line === '' ? 'Open the lead-lag evidence' : firstSentence(line.replace(/\s*\(.*$/, '.'))} Press it to see the bars.`;
-      },
+      text: () =>
+        `${walletLeadPlain(data) ?? 'Open the lead-lag evidence.'} Press it to see the test.`,
       side: 'left',
     },
     {

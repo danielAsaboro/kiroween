@@ -38,3 +38,11 @@ Terms such as fresh wallet, fill, toward YES/NO, anchor, base rate, Brier, Kille
 ## Tests
 
 Unit tests for step building, the examples' answers and the glossary. A Playwright run at 1440×900 and 390×844 on each board with `?tour=1` checks that every step's target exists and is visible, that Next runs to the end, that each "Try this" example opens what it promises, and that nothing scrolls sideways.
+
+## R6 Fixes after a first click-through
+
+- The landing page puts "Start here", "Take the tour" and the board links right under the headline, inside the first screen at 1440×900; the verdict follows.
+- Geopolitics: the "Make your call" card stays hidden while the tour runs until its step; skipped or finished before then, it is shown as usual. A reading in standard deviations is said plainly ("far above normal (13 standard deviations)"), and "standard deviation" is in the glossary. Who moves first says who leads whom, from the two lead-lag tests.
+- This month: the first step says the question the board answers before the count. The record step names the story it is about, so it does not seem to contradict the month's line at the top.
+- One word: text a reader sees says "omen" everywhere, never "tell". Code names and data keys stay.
+- The tour's keys (Esc and the arrows) are handled by the tour itself, so that keeping them from the board cannot also keep them from the tour.

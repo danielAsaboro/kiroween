@@ -117,3 +117,17 @@ describe('app-two smoke', () => {
     });
   });
 });
+
+describe('one word for the thing the board grades', () => {
+  it('says "omen", never "tell"', () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    mountAppTwo(document.getElementById('app') as HTMLElement);
+    const all = [
+      document.body.textContent ?? '',
+      ...Array.from(document.querySelectorAll('[title], [aria-label]')).map(
+        (e) => `${e.getAttribute('title') ?? ''} ${e.getAttribute('aria-label') ?? ''}`,
+      ),
+    ];
+    for (const w of all) expect(/\btells?\b/i.test(w), w.slice(0, 80)).toBe(false);
+  });
+});

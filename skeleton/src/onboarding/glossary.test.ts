@@ -30,6 +30,7 @@ describe('the definitions', () => {
       'killed',
       'survives',
       'collecting',
+      'sd',
       'ungraded',
     ]);
   });
@@ -38,6 +39,12 @@ describe('the definitions', () => {
       expect(t.definition.endsWith('.'), t.id).toBe(true);
       expect(t.definition.slice(0, -1).includes('. '), t.id).toBe(false);
       expect(/\d/.test(t.definition), t.id).toBe(false);
+    }
+  });
+  it('say "omen", never "tell"', () => {
+    for (const t of TERMS) {
+      expect(/\btells?\b/i.test(t.definition), t.id).toBe(false);
+      expect(/\btells?\b/i.test(t.label), t.id).toBe(false);
     }
   });
   it('hold no advice word and none of the six banned words', () => {
@@ -79,6 +86,8 @@ describe('findTerm', () => {
     expect(id('Survives')).toBe('survives');
     expect(id('the anchor time')).toBe('anchor');
     expect(id('126 fills')).toBe('fill');
+    expect(id('13.0 sd above normal')).toBe('sd');
+    expect(id('13 standard deviations')).toBe('sd');
   });
 });
 

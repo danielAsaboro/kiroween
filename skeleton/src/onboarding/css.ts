@@ -12,6 +12,8 @@ export const ONBOARDING_CSS = `
 .gl-pop { position: fixed; z-index: 2147483000; box-sizing: border-box; padding: 8px 12px; background: ${COLORS.raised}; color: ${COLORS.fg}; border: 1px solid ${HAIR2}; border-radius: 8px; font: 12.5px/1.45 system-ui, -apple-system, "SF Pro Text", sans-serif; pointer-events: none; }
 .gl-pop[hidden] { display: none; }
 
+.tour-hold-call .call { display: none !important; }
+
 .tour-btn { all: unset; box-sizing: border-box; cursor: pointer; margin-left: auto; flex: none; padding: 5px 12px; border: 1px solid ${HAIR2}; border-radius: 8px; color: ${COLORS.fg2}; font: 500 12.5px/1.3 system-ui, -apple-system, "SF Pro Text", sans-serif; }
 .tour-btn:hover { color: ${COLORS.fg}; border-color: ${COLORS.pumpkin}; }
 .tour-btn:focus-visible { outline: 2px solid ${COLORS.pumpkin}; outline-offset: 2px; }

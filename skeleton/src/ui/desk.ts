@@ -54,6 +54,7 @@ import type { Kind } from '../evidence/evidence.js';
 import { leadStory, leadsPriceText } from '../evidence/lead.js';
 import { whyItDied } from '../evidence/why.js';
 import { shareText } from '../evidence/share.js';
+import { omenWords } from './words.js';
 
 export interface DeskContext {
   /** Parsed board-data.json. Absent on a board with no graded data. */
@@ -210,7 +211,7 @@ export function createDesk(ctx: DeskContext): Desk {
       kpis.push(
         { label: 'Wallets 72 h', value: fmtUsd(t.walletsUsd), lit: t.walletsLit },
         {
-          label: 'Tell firings',
+          label: 'Omen firings',
           value: `${t.firedHours.toString()} / ${t.hoursSoFar.toString()} h`,
           tip: `Hours so far when fresh-wallet money was over its ${lines.wallets === undefined ? 'fire' : fmtUsd(lines.wallets)} line, out of the hours replayed.`,
         },
@@ -221,7 +222,7 @@ export function createDesk(ctx: DeskContext): Desk {
         },
         {
           label: 'Biggest disagreement',
-          tip: 'The widest difference so far between the forecast with the tells and the market price, in percentage points.',
+          tip: 'The widest difference so far between the forecast with the omens and the market price, in percentage points.',
           // Two decimals: +4.97 must not read as +5, the lit line.
           value: fmtSigned(t.maxGapPts, 2),
           small: when(t.maxGapHour).replace(' UTC', ''),
@@ -609,7 +610,7 @@ export function createDesk(ctx: DeskContext): Desk {
     readout(
       span(when(hr2)),
       span(`Market ${fmtPct(row.market)}`, sw('m')),
-      span(`With the tells ${fmtPct(row.fused)}`, sw('t')),
+      span(`With the omens ${fmtPct(row.fused)}`, sw('t')),
       span(`Difference ${fmtSigned((row.fused - row.market) * 100)} pts`),
       span(`Wallets ${fmtUsd(row.fresh_wallet_usd_72h)}`),
     );
@@ -1143,7 +1144,7 @@ export function createDesk(ctx: DeskContext): Desk {
         for (const m of models) {
           const row = h('div', `lbr${m.brier === best ? ' best' : ''}`);
           row.style.setProperty('--w', pos(m.brier, 0.17, 0.24));
-          const name = h('span', undefined, m.name);
+          const name = h('span', undefined, omenWords(m.name));
           if (m.inUse === true) name.appendChild(h('em', undefined, 'In use'));
           row.append(h('i'), name, h('b', undefined, m.brier.toFixed(4)));
           lb.appendChild(row);

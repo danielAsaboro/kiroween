@@ -6,6 +6,8 @@ import {
   callPrompt,
   geopoliticsExamples,
   geopoliticsSteps,
+  plainReading,
+  walletLeadPlain,
   leadStory,
   liveSteps,
   parseBoardData,
@@ -39,7 +41,7 @@ const BOARD = `
       <div class="cell-hd cell-hd--full">
         <div class="cell-title cell-title--q">US strikes Iran by February 28, 2026?</div>
         <div class="cell-slots">
-          <span class="cell-slot"><span class="cell-slot-label">With the tells</span><span class="cell-slot-value">12.2%</span></span>
+          <span class="cell-slot"><span class="cell-slot-label">With the omens</span><span class="cell-slot-value">12.2%</span></span>
           <span class="cell-slot"><span class="cell-slot-label">Market</span><span class="cell-slot-value">25.5%</span></span>
           <span class="cell-slot"><span class="cell-slot-label">Difference</span><span class="cell-slot-value">−13.3 pts</span></span>
         </div>
@@ -54,7 +56,7 @@ const BOARD = `
   </div></main>
   <div class="scrub"><button class="play" aria-label="Play replay"></button></div>
   <aside class="margin"><section class="score"><div class="sc">
-    <div class="card card--killed"><div class="ch"><span>Fresh wallets</span><span class="pill">Killed</span></div>
+    <div class="card card--killed" data-tell="fresh-wallets"><div class="ch"><span>Fresh wallets</span><span class="pill">Killed</span></div>
       <p class="epitaph">Here lies Fresh wallets. Made forecasts 0.007 worse.</p>
       <button class="ev-btn lead-btn">Who moves first?</button>
       <div class="hl lead-line">Leads the price: about 1 h.</div></div>
@@ -146,7 +148,8 @@ describe('the Geopolitics tour', () => {
       .find((s) => s.id === 'lanes')
       ?.text();
     expect(text).toContain('Fresh wallets');
-    expect(text).toContain('Tankers');
+    expect(text).toContain('Tankers far above normal (13 standard deviations)');
+    expect(text).not.toContain('sd above normal');
     expect(text).not.toContain('adsb.lol');
   });
 
@@ -160,8 +163,16 @@ describe('the Geopolitics tour', () => {
 
   it('reads the lead line and the Keeper’s line from the screen', () => {
     const steps = geopoliticsSteps(deps());
-    expect(steps.find((s) => s.id === 'lead')?.text()).toMatch(/^Leads the price: about 1 h\./);
+    expect(steps.find((s) => s.id === 'lead')?.text()).toBe(
+      "New-wallet money moves about an hour before the price. The price doesn't move it. Press it to see the test.",
+    );
     expect(steps.find((s) => s.id === 'keeper')?.text()).toContain('On 96 settled markets');
+  });
+
+  it('says "omen", never "tell"', () => {
+    for (const s of geopoliticsSteps(deps())) {
+      expect(/\btells?\b/i.test(`${s.title} ${s.text()}`), s.id).toBe(false);
+    }
   });
 
   it('says nothing that reads as advice, nor any banned word', () => {
@@ -169,6 +180,46 @@ describe('the Geopolitics tour', () => {
       expect(ADVICE.test(`${s.title} ${s.text()}`), s.id).toBe(false);
       expect(BANNED.test(`${s.title} ${s.text()}`), s.id).toBe(false);
     }
+  });
+});
+
+describe('plain words for a reading', () => {
+  it('says far above normal, with the number of standard deviations', () => {
+    expect(plainReading('13.0 sd above normal')).toBe('far above normal (13 standard deviations)');
+    expect(plainReading('2.5 sd above normal')).toBe('above normal (2.5 standard deviations)');
+    expect(plainReading('1.0 sd above normal')).toBe('above normal (1 standard deviation)');
+    expect(plainReading('$224k, 72 h')).toBe('$224k, 72 h');
+  });
+});
+
+describe('who moves first, from the two tests', () => {
+  it('says new-wallet money moves first when its test passes and the price’s does not', () => {
+    const w = data.leadLag?.['fresh-wallets'];
+    expect(w && w.grangerWalletToPrice < 0.01 && w.grangerPriceToWallet > 0.05).toBe(true);
+    expect(walletLeadPlain(data)).toBe(
+      "New-wallet money moves about an hour before the price. The price doesn't move it.",
+    );
+  });
+  it('turns it round when the price is the one that leads, and says so when the tests do not settle it', () => {
+    const flipped = structuredClone(data);
+    const ll = flipped.leadLag?.['fresh-wallets'];
+    if (ll !== undefined) {
+      ll.xcorr = ll.xcorr.map((x) => ({ ...x, lag: -x.lag }));
+      [ll.grangerWalletToPrice, ll.grangerPriceToWallet] = [
+        ll.grangerPriceToWallet,
+        ll.grangerWalletToPrice,
+      ];
+    }
+    expect(walletLeadPlain(flipped)).toBe(
+      "The price moves about an hour before new-wallet money. New-wallet money doesn't move it.",
+    );
+    const unsure = structuredClone(data);
+    const u = unsure.leadLag?.['fresh-wallets'];
+    if (u !== undefined) u.grangerPriceToWallet = 0.001;
+    expect(walletLeadPlain(unsure)).toBe('The tests do not settle which one moves first.');
+    const none = structuredClone(data);
+    delete none.leadLag;
+    expect(walletLeadPlain(none)).toBeNull();
   });
 });
 

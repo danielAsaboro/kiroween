@@ -51,7 +51,7 @@ describe('the This month tour', () => {
   it('says the stories are found by rule only when the file says so', () => {
     const { deps } = mount();
     expect(monthSteps(deps)[0]?.text()).toBe(
-      '3 stories. Pick one: each shows the markets that moved around its news.',
+      'For each story people are betting on this month: did new wallets move before the news broke? 3 stories. Pick one.',
     );
     const refreshed = structuredClone(monthRaw) as typeof monthRaw & {
       rules: Record<string, unknown>;
@@ -60,7 +60,7 @@ describe('the This month tour', () => {
     const d = parseMonth(refreshed);
     const m = mount(d, refreshed);
     expect(monthSteps(m.deps)[0]?.text()).toBe(
-      '3 stories, found by rule, not picked by hand: events opened in the last 30 days with $250k+ of volume, grouped by shared tags. Pick one.',
+      'For each story people are betting on this month: did new wallets move before the news broke? 3 stories, found by rule, not picked by hand: events opened in the last 30 days with $250k+ of volume, grouped by shared tags. Pick one.',
     );
   });
 
@@ -104,14 +104,30 @@ describe('the This month tour', () => {
   it('says why the record is too few to grade', () => {
     const { deps } = mount();
     expect(monthSteps(deps)[5]?.text()).toBe(
-      'No settled market has a lean to score. Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+      "For Nvidia's CEO alone, not the whole month: no settled market has a lean to score. Too few to grade. An omen needs 30 settled markets before it gets a weight.",
+    );
+    // The line at the top counts every story, so the two do not contradict each other.
+    expect(document.querySelector('.month-summary')?.textContent).toContain(
+      '4 of 4 settled markets',
     );
   });
 
-  it('follows the story on the page: the FAA story has its own line', () => {
+  it('follows the story on the page: the FAA story has its own lines, and the record names it', () => {
     const { board, deps } = mount();
     board.select('faa');
     expect(monthSteps(deps)[3]?.text()).toContain('Too little history');
+    expect(monthSteps(deps)[5]?.text()).toMatch(/^For FAA outage alone, not the whole month: /);
+  });
+
+  it('says "omen", never "tell"', () => {
+    const { board, deps } = mount();
+    for (const id of ['nvidia', 'faa', 'rsa']) {
+      board.select(id);
+      for (const s of monthSteps(deps))
+        expect(/\btells?\b/i.test(`${s.title} ${s.text()}`), `${id} ${s.id}`).toBe(false);
+    }
+    for (const e of monthExamples(deps))
+      expect(/\btells?\b/i.test(`${e.question} ${e.answer}`), e.id).toBe(false);
   });
 
   it('holds no advice word and no banned word', () => {

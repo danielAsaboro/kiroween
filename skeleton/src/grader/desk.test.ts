@@ -74,7 +74,7 @@ describe('tickerNumbers (real replay)', () => {
     expect(t.connectionHours).toBe(1);
     expect(t.notes).toBe(0);
     expect(t.brierMarket?.toFixed(4)).toBe('0.1975');
-    // The model in use is M2 (market + both tells).
+    // The model in use is M2 (market + both omens).
     expect(t.brierOurs?.toFixed(4)).toBe('0.2258');
     expect(t.brierOurs).toBe(data.models?.find((m) => m.inUse === true)?.brier);
   });

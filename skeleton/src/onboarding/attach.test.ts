@@ -31,6 +31,11 @@ function setup() {
     configs.push(config);
     started.push(config);
     return {
+      moveNext: () => undefined,
+      movePrevious: () => undefined,
+      hasNextStep: () => false,
+      hasPreviousStep: () => false,
+      getActiveIndex: () => 0,
       drive: () => config.onHighlightStarted?.(undefined, {}, {} as never),
       destroy: () => config.onDestroyed?.(undefined, {}, {} as never),
       isLastStep: () => state.last,

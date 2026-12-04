@@ -219,3 +219,22 @@ export function leadStory(data: BoardData, tell: string): LeadStory | null {
   }
   return null;
 }
+
+/**
+ * Who moves first, for new-wallet money and the price, in plain words and from
+ * the two tests: "New-wallet money moves about an hour before the price. The
+ * price doesn't move it." Null when the data has no lead-lag for the wallets.
+ */
+export function walletLeadPlain(data: BoardData): string | null {
+  const w = data.leadLag?.['fresh-wallets'];
+  if (w === undefined) return null;
+  const peak = peakOf(w.xcorr);
+  if (peak === undefined) return null;
+  const walletsFirst = peak.lag > 0;
+  if (!isReal(w, walletsFirst)) return 'The tests do not settle which one moves first.';
+  const lead = Math.abs(peak.lag);
+  const span = lead === 1 ? 'an hour' : hoursWord(lead);
+  return walletsFirst
+    ? `New-wallet money moves about ${span} before the price. The price doesn't move it.`
+    : `The price moves about ${span} before new-wallet money. New-wallet money doesn't move it.`;
+}

@@ -173,7 +173,7 @@ describe('app-one smoke', () => {
       return out;
     }
 
-    it('says With the tells and Difference, never the old Tells and Gap, for the two quantities', async () => {
+    it('says With the omens and Difference, never the old Tells and Gap, for the two quantities', async () => {
       const ui = mountAppOne(document.getElementById('app') as HTMLElement);
       await vi.waitFor(() => {
         expect(document.querySelector('.island')?.textContent).toContain('Settled');
@@ -181,7 +181,7 @@ describe('app-one smoke', () => {
       const texts = visibleWords(ui);
       expect(texts.length).toBeGreaterThan(50);
       // The two quantities are labelled with the new words somewhere on the board.
-      expect(texts.some((t) => t.includes('With the tells'))).toBe(true);
+      expect(texts.some((t) => t.includes('With the omens'))).toBe(true);
       expect(texts.some((t) => t.includes('Difference'))).toBe(true);
       const old = texts.filter((t) => /(^|[\s·])(Tells|Gap)([\s·:]|$)/.test(t));
       expect(old, old.join(' | ')).toEqual([]);
@@ -196,7 +196,7 @@ describe('app-one smoke', () => {
         40,
       );
       await vi.waitFor(() => {
-        expect(document.querySelector('.island')?.textContent).toContain('With the tells');
+        expect(document.querySelector('.island')?.textContent).toContain('With the omens');
       });
       expect(document.querySelector('.island')?.textContent).toContain('Market');
       expect(document.querySelector('.chart .rd')?.textContent).toContain('Difference');
@@ -448,7 +448,7 @@ describe('app-one smoke', () => {
       const t = text('.kpis');
       for (const label of [
         'Wallets 72 h',
-        'Tell firings',
+        'Omen firings',
         'Hours over $100k',
         'Biggest disagreement',
         'Notes',
@@ -499,7 +499,7 @@ describe('app-one smoke', () => {
         '+ base-rate shift0.2196',
         '+ tankers0.2194',
         '+ fresh wallets0.2261',
-        '+ both tellsIn use0.2258',
+        '+ both omensIn use0.2258',
       ]);
       expect(s).toContain('Brier skill vs market −0.143 [−0.233, −0.068]');
       for (const v of ['16 hits', '18 false alarms', '82 misses', '0.43', '+0.13', '−0.007']) {
@@ -839,5 +839,26 @@ describe('app-one smoke', () => {
         expect(document.querySelector('.island')?.textContent).toContain('Settled YES');
       });
     });
+  });
+});
+
+describe('one word for the thing the board grades', () => {
+  /** Every word the page shows: its text, and the tips and names that sit in attributes. */
+  const words = (): string[] => [
+    document.body.textContent ?? '',
+    ...Array.from(document.querySelectorAll('[title], [aria-label]')).flatMap((e) => [
+      e.getAttribute('title') ?? '',
+      e.getAttribute('aria-label') ?? '',
+    ]),
+  ];
+
+  it('says "omen", never "tell", at the start and at the settle', () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const ui = mountAppOne(document.getElementById('app') as HTMLElement);
+    for (const w of words()) expect(/\btells?\b/i.test(w), w.slice(0, 80)).toBe(false);
+    expect(document.body.textContent).toContain('With the omens');
+    expect(document.body.textContent).toContain('+ both omens');
+    ui.setPlayhead(SETTLED);
+    for (const w of words()) expect(/\btells?\b/i.test(w), w.slice(0, 80)).toBe(false);
   });
 });

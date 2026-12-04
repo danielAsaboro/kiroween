@@ -217,7 +217,7 @@ export function storyRecord(story: MonthStory, t: number = Infinity): StoryRecor
     );
   }
   lines.push(
-    `Too few to grade. A tell needs ${GRADING_FLOOR.toString()} settled markets before it gets a weight.`,
+    `Too few to grade. An omen needs ${GRADING_FLOOR.toString()} settled markets before it gets a weight.`,
   );
   return {
     k,

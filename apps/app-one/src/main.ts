@@ -72,6 +72,8 @@ export function guideAppOne(root: HTMLElement): void {
   attachOnboarding({
     board: 'geopolitics',
     root,
+    // The call card waits for its step, so the first thing the tour shows is the question.
+    hold: { className: 'tour-hold-call', releaseAt: 'call' },
     steps: () => geopoliticsSteps(deps),
     examples: () =>
       geopoliticsExamples(deps, {

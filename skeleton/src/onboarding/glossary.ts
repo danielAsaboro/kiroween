@@ -15,7 +15,8 @@ export type TermId =
   | 'killed'
   | 'survives'
   | 'collecting'
-  | 'ungraded';
+  | 'ungraded'
+  | 'sd';
 
 export interface Term {
   id: TermId;
@@ -84,6 +85,12 @@ export const TERMS: readonly Term[] = [
     label: 'Collecting',
     pattern: /\bCollecting\b/,
     definition: 'Still gathering readings or settled markets, so there is no grade yet.',
+  },
+  {
+    id: 'sd',
+    label: 'Standard deviation',
+    pattern: /\bsd\b|\bstandard deviations?\b/i,
+    definition: 'How far a reading sits from normal, counted in the usual size of a swing.',
   },
   {
     id: 'ungraded',

@@ -59,11 +59,31 @@ const BOARD_KEYS = new Set([
 const typing = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** Stop the board's own shortcuts from seeing a key while the tour is open. Returns the way to stop doing so. */
-export function blockBoardKeys(win: Window = window): () => void {
+/** What the tour does with a key it keeps from the board. */
+export interface TourKeys {
+  next?: () => void;
+  back?: () => void;
+  close?: () => void;
+}
+
+/**
+ * Stop the board's own shortcuts from seeing a key while the tour is open, and
+ * act on the tour's own keys here (Esc, and the arrows), because a key the
+ * board never sees cannot reach driver.js's listeners either. Returns the way
+ * to stop doing so.
+ */
+export function blockBoardKeys(win: Window = window, keys: TourKeys = {}): () => void {
   const onKey = (e: Event): void => {
     const k = e as KeyboardEvent;
-    if (BOARD_KEYS.has(k.key) && !typing(k.target)) k.stopImmediatePropagation();
+    if (!BOARD_KEYS.has(k.key) || typing(k.target)) return;
+    k.stopImmediatePropagation();
+    if (k.repeat) return;
+    if (k.key === 'ArrowRight') keys.next?.();
+    else if (k.key === 'ArrowLeft') keys.back?.();
+    else if (k.key === 'Escape') {
+      k.preventDefault();
+      keys.close?.();
+    }
   };
   win.addEventListener('keydown', onKey, true);
   return () => win.removeEventListener('keydown', onKey, true);
@@ -72,7 +92,18 @@ export function blockBoardKeys(win: Window = window): () => void {
 /** What the tour needs from a driver. A test supplies its own. */
 export type DriverFactory = (
   config: Config,
-) => Pick<Driver, 'drive' | 'destroy' | 'isLastStep' | 'highlight'>;
+) => Pick<
+  Driver,
+  | 'drive'
+  | 'destroy'
+  | 'isLastStep'
+  | 'highlight'
+  | 'getActiveIndex'
+  | 'moveNext'
+  | 'movePrevious'
+  | 'hasNextStep'
+  | 'hasPreviousStep'
+>;
 
 export interface TourOptions {
   steps: readonly TourStep[];
@@ -84,6 +115,12 @@ export interface TourOptions {
   doc?: Document;
   /** Which elements count as on the screen; a test with no layout says all of them. */
   shown?: (el: Element | null) => boolean;
+  /**
+   * Something on the board that stays hidden until the tour reaches a step: the
+   * class is on the body (the stylesheet hides what it names) before that step,
+   * and off from it on, and when the tour ends however it ends.
+   */
+  hold?: { className: string; releaseAt: string };
 }
 
 export interface RunningTour {
@@ -97,13 +134,17 @@ export function runTour(o: TourOptions): RunningTour | null {
   const steps = liveSteps(o.steps, doc, o.shown);
   if (steps.length === 0) return null;
   installOnboardingCss(doc);
-  const unblock = blockBoardKeys(doc.defaultView ?? window);
   let onLast = false;
   let ended = false;
+  const holdAt = o.hold === undefined ? -1 : steps.findIndex((s) => s.id === o.hold?.releaseAt);
+  const hold = (on: boolean): void => {
+    if (o.hold !== undefined) doc.body.classList.toggle(o.hold.className, on);
+  };
 
   const end = (): void => {
     if (ended) return;
     ended = true;
+    hold(false);
     unblock();
     o.returnFocus?.focus();
     o.onEnd?.({ completed: onLast });
@@ -117,7 +158,8 @@ export function runTour(o: TourOptions): RunningTour | null {
     doneBtnText: 'Done',
     closeBtnLabel: 'Close the tour',
     allowClose: true,
-    allowKeyboardControl: true,
+    // The keys are handled in blockBoardKeys, which keeps them from the board.
+    allowKeyboardControl: false,
     overlayColor: OVERLAY.color,
     overlayOpacity: OVERLAY.opacity,
     stagePadding: 6,
@@ -131,6 +173,8 @@ export function runTour(o: TourOptions): RunningTour | null {
     })),
     onHighlightStarted: () => {
       onLast = d.isLastStep();
+      // Held until its step: going back to an earlier step hides it again.
+      if (holdAt > 0) hold((d.getActiveIndex() ?? 0) < holdAt);
     },
     onPopoverRender: (popover, { state }) => {
       const step = steps[state.activeIndex ?? 0];
@@ -154,6 +198,19 @@ export function runTour(o: TourOptions): RunningTour | null {
     onDestroyed: end,
   };
   const d = (o.create ?? driver)(config);
+  const unblock = blockBoardKeys(doc.defaultView ?? window, {
+    next: () => {
+      if (d.hasNextStep()) d.moveNext();
+    },
+    back: () => {
+      if (d.hasPreviousStep()) d.movePrevious();
+    },
+    close: () => {
+      onLast = false;
+      d.destroy();
+    },
+  });
+  if (holdAt > 0) hold(true);
   d.drive(0);
   return {
     steps,
@@ -177,9 +234,10 @@ export interface HighlightOptions {
 export function highlightAnswer(o: HighlightOptions): void {
   const doc = o.doc ?? document;
   installOnboardingCss(doc);
-  const unblock = blockBoardKeys(doc.defaultView ?? window);
+  let unblock = (): void => undefined;
   const d = (o.create ?? driver)({
     allowClose: true,
+    allowKeyboardControl: false,
     showButtons: ['close'],
     showProgress: false,
     closeBtnLabel: 'Close',
@@ -200,6 +258,7 @@ export function highlightAnswer(o: HighlightOptions): void {
       o.returnFocus?.focus();
     },
   });
+  unblock = blockBoardKeys(doc.defaultView ?? window, { close: () => d.destroy() });
   d.highlight({
     element: o.element,
     popover: {

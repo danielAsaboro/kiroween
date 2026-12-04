@@ -38,7 +38,7 @@ export {
   labelOf,
 } from './landing/verdict.js';
 export type { Verdict, VerdictRow } from './landing/verdict.js';
-export { leadStory, leadsPriceText, leadHours, hasLead } from './evidence/lead.js';
+export { leadStory, leadsPriceText, leadHours, hasLead, walletLeadPlain } from './evidence/lead.js';
 export { parseMonth } from './month/parse.js';
 export { mountMonth } from './month/ui.js';
 export type { MonthBoard } from './month/ui.js';
@@ -79,6 +79,11 @@ export type { TourStep } from './onboarding/tour.js';
 export { showAnswer } from './onboarding/examples.js';
 export type { Example } from './onboarding/examples.js';
 export { firstSentence, textOf, dayOf } from './onboarding/text.js';
-export { geopoliticsExamples, geopoliticsSteps, tellAnswer } from './onboarding/geopolitics.js';
+export {
+  geopoliticsExamples,
+  geopoliticsSteps,
+  plainReading,
+  tellAnswer,
+} from './onboarding/geopolitics.js';
 export { monthExamples, monthSteps } from './month/onboarding.js';
 export { geopoliticsLine, layoffsLine, monthLine } from './landing/boards.js';

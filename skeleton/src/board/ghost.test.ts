@@ -252,7 +252,7 @@ describe('plain words on the cells', () => {
     ancestorNames: [],
     weight: 1,
     slots: {
-      labelA: 'With the tells',
+      labelA: 'With the omens',
       valueA: '11.7%',
       labelB: 'Market',
       valueB: '13.5%',
@@ -260,9 +260,9 @@ describe('plain words on the cells', () => {
       valueC: '−1.8 pts',
       lit: false,
       tips: [
-        'The forecast when the tells are added to the market price.',
+        'The forecast when the omens are added to the market price.',
         'What the market says the chance is.',
-        'With the tells minus the market, in percentage points.',
+        'With the omens minus the market, in percentage points.',
       ],
       sig: '',
     },
@@ -276,7 +276,7 @@ describe('plain words on the cells', () => {
     const cell = renderCell(lead, 'full', box(), { screenW: 700, screenH: 400, headerH: 400 });
     const slots = [...cell.querySelectorAll<HTMLElement>('.cell-slot')];
     expect(slots.map((s) => s.querySelector('.cell-slot-label')?.textContent)).toEqual([
-      'With the tells',
+      'With the omens',
       'Market',
       'Difference',
     ]);
@@ -298,7 +298,7 @@ describe('plain words on the cells', () => {
       labelC: 'State',
       valueC: '',
       lit: false,
-      tips: ['The latest reading: 2.9 sd above normal.', 'The tell fires at 2 sd.', 'x'],
+      tips: ['The latest reading: 2.9 sd above normal.', 'The omen fires at 2 sd.', 'x'],
       sig: '',
     },
     recordLine: 'adsb.lol daily ADS-B archive: KC-135 and KC-46 in a Europe and Middle East box.',
@@ -315,7 +315,7 @@ describe('plain words on the cells', () => {
     expect(cell.className).not.toMatch(/killed|ungraded/);
     expect(cell.title).toBe(node.sourceLine);
     const primary = cell.querySelector<HTMLElement>('.cell-slot-primary');
-    expect(primary?.title).toBe('2.9 sd above normal. The tell fires at 2 sd.');
+    expect(primary?.title).toBe('2.9 sd above normal. The omen fires at 2 sd.');
   });
 
   it('shows the short reading on a narrow card and the full one when there is room', () => {
@@ -362,7 +362,7 @@ describe('plain words on the cells', () => {
       a: '11.7%',
       b: '13.5%',
       c: '−1.8 pts',
-      labels: ['With the tells', 'Market', 'Difference'] as const,
+      labels: ['With the omens', 'Market', 'Difference'] as const,
     };
     expect(fitsTier('full', { ...wide, rec: '' }, 250, 400, measure)).toBe(false);
     expect(fitsTier('full', { ...wide, rec: '' }, 600, 400, measure)).toBe(true);
@@ -377,7 +377,7 @@ describe('the chart key', () => {
     ancestorNames: [],
     weight: 1,
     slots: {
-      labelA: 'With the tells',
+      labelA: 'With the omens',
       valueA: '11.7%',
       labelB: 'Market',
       valueB: '13.5%',
@@ -400,7 +400,7 @@ describe('the chart key', () => {
     const key = cell.querySelector('.cell-legend') as HTMLElement;
     expect([...key.querySelectorAll('.lg')].map((x) => x.textContent)).toEqual([
       'Market',
-      'With the tells',
+      'With the omens',
       'shaded: the difference',
     ]);
     const kids = [...(cell.querySelector('.cell-hd') as HTMLElement).children];

@@ -21,6 +21,8 @@ export interface AttachOptions {
   create?: DriverFactory;
   /** Which elements count as on the screen; a test with no layout says all of them. */
   shown?: (el: Element | null) => boolean;
+  /** Something to keep hidden until the tour reaches a step. */
+  hold?: { className: string; releaseAt: string };
 }
 
 export interface Attached {
@@ -105,6 +107,7 @@ export function attachOnboarding(o: AttachOptions): Attached {
       ...(o.create !== undefined ? { create: o.create } : {}),
       doc,
       ...(o.shown !== undefined ? { shown: o.shown } : {}),
+      ...(o.hold !== undefined ? { hold: o.hold } : {}),
       onEnd: ({ completed }) => {
         running = null;
         // "Try this" is shown once, at the end of the tour.

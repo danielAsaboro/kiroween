@@ -319,18 +319,18 @@ export function mountBoard(o: MountOptions): BoardUI {
     const v = o.valOf(leadOf(n).id, playhead);
     const questionLike = n.kind === 'question' || n.kind === 'section' || n.kind === 'page';
     const labels: [string, string, string] = questionLike
-      ? ['With the tells', 'Market', 'Difference']
+      ? ['With the omens', 'Market', 'Difference']
       : ['Reading', 'Fire line', 'State'];
     const tips: [string, string, string] = questionLike
       ? [
-          'The forecast when the tells are added to the market price.',
+          'The forecast when the omens are added to the market price.',
           'What the market says the chance is.',
-          'With the tells minus the market, in percentage points.',
+          'With the omens minus the market, in percentage points.',
         ]
       : [
           `The latest reading: ${v.tells}.`,
-          `The tell fires at ${v.market}.`,
-          'The tell’s verdict on the settled markets.',
+          `The omen fires at ${v.market}.`,
+          'The omen’s verdict on the settled markets.',
         ];
     // The lead question's chart has two lines and a band: say which is which.
     const hasLegend = n.id === o.leadId && o.seriesOf?.(n.id) !== undefined;

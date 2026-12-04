@@ -130,7 +130,7 @@ try {
             s.text !== null &&
               s.text.length > 12 &&
               s.text !== '…' &&
-              !/: \.|undefined|\(\)|\bNaN\b|\bnull\b/.test(s.text),
+              !/: \.|undefined|\(\)|\bNaN\b|\bnull\b|\btells?\b/i.test(s.text),
             `${tag}: step ${i + 1} "${s.title}" says something: ${s.text}`,
           );
           check(
@@ -139,23 +139,62 @@ try {
           );
           check(popInView(s.pop, s.vw, s.vh), `${tag}: step ${i + 1} popover fits the screen`);
           check(await sideways(page), `${tag}: step ${i + 1} does not scroll sideways`);
+          if (board.id === 'geopolitics') {
+            // The call card waits for its step: hidden before it, shown on it.
+            const callShown = await page.evaluate(() => {
+              const c = document.querySelector('.call');
+              return c !== null && c.getBoundingClientRect().width > 0;
+            });
+            const onCall = s.title === 'Make your call';
+            if (i === 0) check(!callShown, `${tag}: the call card is hidden on step 1`);
+            if (onCall) check(callShown, `${tag}: the call card is shown on its step`);
+          }
           const last = s.next === 'Done';
           if (i === 1) {
             // Arrow keys move through the tour, and Back returns.
             await page.keyboard.press('ArrowLeft');
-            await page.waitForTimeout(150);
+            await page
+              .waitForFunction(
+                (t) => document.querySelector('.driver-popover-title')?.textContent === t,
+                titles[0],
+                { timeout: 2500 },
+              )
+              .catch(() => undefined);
             const back = await state(page);
             check(back.title === titles[0], `${tag}: ArrowLeft goes back one step`);
             await page.keyboard.press('ArrowRight');
-            await page.waitForTimeout(150);
+            await page
+              .waitForFunction(
+                (t) => document.querySelector('.driver-popover-title')?.textContent === t,
+                s.title,
+                { timeout: 2500 },
+              )
+              .catch(() => undefined);
+            check((await state(page)).title === s.title, `${tag}: ArrowRight goes forward again`);
+            await page.waitForTimeout(500);
           }
           await page.click('.driver-popover-next-btn');
+          if (!last) {
+            const moved = await page
+              .waitForFunction(
+                (t) => document.querySelector('.driver-popover-title')?.textContent !== t,
+                s.title,
+                { timeout: 3000 },
+              )
+              .then(() => true)
+              .catch(() => false);
+            const now = await state(page);
+            check(
+              moved,
+              `${tag}: Next leaves step ${i + 1} "${s.title}" (now "${now.title}", ${now.progress})`,
+            );
+          }
           await page.waitForTimeout(150);
           if (last) break;
         }
         check(
           titles.length >= board.min && titles.length <= board.max,
-          `${tag}: ${titles.length} steps (${board.min} to ${board.max})`,
+          `${tag}: ${titles.length} steps (${board.min} to ${board.max}): ${titles.join(' | ')}`,
         );
         check((await page.$('.driver-popover')) === null, `${tag}: Done closes the tour`);
         const seen = await page.evaluate((k) => localStorage.getItem(k), `omens:tour:${board.id}`);
@@ -254,6 +293,26 @@ try {
     check(
       lines.length === 3 && lines.every((x) => x !== null && x.length > 20 && !x.includes('{{')),
       `landing ${view.name}: a line for each board: ${lines.join(' | ')}`,
+    );
+    const box = await page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      return {
+        start: r('.start'),
+        nav: r('.actions'),
+        tour: r('#tour-link'),
+        verdict: r('.verdict'),
+        h1: r('h1'),
+      };
+    });
+    check(
+      box.h1.bottom < box.start.top &&
+        box.start.bottom < box.nav.top &&
+        box.nav.bottom < box.verdict.top,
+      `landing ${view.name}: headline, Start here, the board links, then the verdict`,
+    );
+    check(
+      box.nav.bottom <= view.height && box.tour.bottom <= view.height,
+      `landing ${view.name}: Start here, the tour button and the board links are inside the first screen (links end at ${Math.round(box.nav.bottom)} of ${view.height})`,
     );
     check(await sideways(page), `landing ${view.name}: does not scroll sideways`);
     await page.click('#tour-link');

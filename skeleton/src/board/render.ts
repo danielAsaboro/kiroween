@@ -46,7 +46,7 @@ function legendEl(): HTMLElement {
   row.className = 'cell-legend';
   for (const [cls, text] of [
     ['lg lg--market', 'Market'],
-    ['lg lg--tells', 'With the tells'],
+    ['lg lg--tells', 'With the omens'],
     ['lg lg--band', 'shaded: the difference'],
   ] as const) {
     const s = document.createElement('span');

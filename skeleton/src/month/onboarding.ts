@@ -23,7 +23,11 @@ export function shortBaseline(line: string): string {
   return m === null ? line : `${m[1] ?? ''}. ${m[2] ?? ''}`;
 }
 
-export function monthSteps({ root, data }: MonthDeps): TourStep[] {
+/** The question the board answers, before anything else is said. */
+export const QUESTION =
+  'For each story people are betting on this month: did new wallets move before the news broke?';
+
+export function monthSteps({ root, data, board }: MonthDeps): TourStep[] {
   const refresh = data.rules.refresh;
   // The card with a "Was that unusual?" line, when there is one.
   const withBaseline = root.querySelector('.month-baseline') !== null;
@@ -33,9 +37,11 @@ export function monthSteps({ root, data }: MonthDeps): TourStep[] {
       target: '.index .tree',
       title: 'The stories',
       text: () =>
-        refresh === undefined
-          ? `${data.stories.length.toString()} stories. Pick one: each shows the markets that moved around its news.`
-          : `${data.stories.length.toString()} stories, found by rule, not picked by hand: events opened in the last ${refresh.days.toString()} days with ${fmtUsd(refresh.minEventUsd)}+ of volume, grouped by shared tags. Pick one.`,
+        `${QUESTION} ${
+          refresh === undefined
+            ? `${data.stories.length.toString()} stories. Pick one.`
+            : `${data.stories.length.toString()} stories, found by rule, not picked by hand: events opened in the last ${refresh.days.toString()} days with ${fmtUsd(refresh.minEventUsd)}+ of volume, grouped by shared tags. Pick one.`
+        }`,
       side: 'right',
     },
     {
@@ -88,7 +94,11 @@ export function monthSteps({ root, data }: MonthDeps): TourStep[] {
           (p.textContent ?? '').replace(/\s+/g, ' ').trim(),
         );
         const few = lines.find((l) => /too few to grade/i.test(l));
-        return [lines[0], few].filter((x): x is string => x !== undefined && x !== '').join(' ');
+        // It is about the story on the page; the line at the top counts every story.
+        const story = data.stories.find((s) => s.id === board.story());
+        const first = lines[0] ?? '';
+        const lead = `For ${story === undefined ? 'this story' : storyName(story)} alone, not the whole month: ${first.charAt(0).toLowerCase()}${first.slice(1)}`;
+        return [lead, few].filter((x): x is string => x !== undefined && x !== '').join(' ');
       },
       side: 'top',
     },

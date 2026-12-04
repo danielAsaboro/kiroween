@@ -80,11 +80,24 @@ describe('blockBoardKeys', () => {
 function fake() {
   const box: { config?: Config; drove: number[]; destroyed: number } = { drove: [], destroyed: 0 };
   let last = false;
+  let at = 0;
   const create: DriverFactory = (config) => {
     box.config = config;
     return {
+      moveNext: () => {
+        at++;
+        config.onHighlightStarted?.(undefined, {}, {} as never);
+      },
+      movePrevious: () => {
+        at--;
+        config.onHighlightStarted?.(undefined, {}, {} as never);
+      },
+      hasNextStep: () => at < (config.steps?.length ?? 0) - 1,
+      hasPreviousStep: () => at > 0,
+      getActiveIndex: () => at,
       drive: (i?: number) => {
         box.drove.push(i ?? 0);
+        at = i ?? 0;
         config.onHighlightStarted?.(undefined, {}, {} as never);
       },
       destroy: () => {
@@ -95,7 +108,15 @@ function fake() {
       highlight: () => undefined,
     };
   };
-  return { box, create, setLast: (v: boolean) => (last = v) };
+  return {
+    box,
+    create,
+    setLast: (v: boolean) => (last = v),
+    goTo: (i: number) => {
+      at = i;
+      box.config?.onHighlightStarted?.(undefined, {}, {} as never);
+    },
+  };
 }
 
 /** A popover with the parts runTour touches. */
@@ -131,7 +152,8 @@ describe('runTour', () => {
     const c = f.box.config as Config;
     expect(c.steps?.map((s) => s.element)).toEqual(['#a', '#d']);
     expect(c.popoverClass).toBe('omens-tour');
-    expect(c.allowKeyboardControl).toBe(true);
+    // The keys are ours: driver.js would never see them past the board's block.
+    expect(c.allowKeyboardControl).toBe(false);
     expect(c.allowClose).toBe(true);
     expect(c.showProgress).toBe(true);
     expect(c.overlayColor).toBe('#0c0912');
@@ -219,6 +241,80 @@ describe('runTour', () => {
     expect(seen).toHaveBeenCalledTimes(1);
     document.removeEventListener('keydown', seen);
   });
+  it('keeps a held class on the page until its step, puts it back when going back, and takes it off at the end', () => {
+    const f = fake();
+    const steps = [step('a', '#a'), step('b', '#d'), step('c', '#c')];
+    const t = runTour({
+      steps,
+      create: f.create,
+      shown: all,
+      hold: { className: 'hold-b', releaseAt: 'b' },
+    });
+    expect(document.body.classList.contains('hold-b')).toBe(true);
+    f.goTo(1);
+    expect(document.body.classList.contains('hold-b')).toBe(false);
+    f.goTo(2);
+    expect(document.body.classList.contains('hold-b')).toBe(false);
+    f.goTo(0);
+    expect(document.body.classList.contains('hold-b')).toBe(true);
+    // Skipped before the step: it is shown as usual.
+    t?.stop();
+    expect(document.body.classList.contains('hold-b')).toBe(false);
+  });
+  it('holds nothing when the step to wait for is not live, or is the first', () => {
+    const f = fake();
+    runTour({
+      steps: [step('a', '#a')],
+      create: f.create,
+      shown: all,
+      hold: { className: 'hold-x', releaseAt: 'missing' },
+    })?.stop();
+    expect(document.body.classList.contains('hold-x')).toBe(false);
+    const g = fake();
+    runTour({
+      steps: [step('a', '#a')],
+      create: g.create,
+      shown: all,
+      hold: { className: 'hold-x', releaseAt: 'a' },
+    })?.stop();
+    expect(g.box.config).toBeDefined();
+    expect(document.body.classList.contains('hold-x')).toBe(false);
+  });
+  it('hides the call card by its class, in the stylesheet', () => {
+    const f = fake();
+    runTour({ steps: [step('a', '#a')], create: f.create, shown: all })?.stop();
+    expect(document.getElementById('omens-onboarding')?.textContent).toContain(
+      '.tour-hold-call .call { display: none !important; }',
+    );
+  });
+  it('moves on the arrow keys and closes on Esc, without the board seeing any of them', () => {
+    const f = fake();
+    const seen = vi.fn();
+    document.addEventListener('keydown', seen);
+    const onEnd = vi.fn();
+    runTour({
+      steps: [step('a', '#a'), step('b', '#d'), step('c', '#c')],
+      create: f.create,
+      shown: all,
+      onEnd,
+    });
+    const key = (k: string): void =>
+      void document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    key('ArrowRight');
+    key('ArrowRight');
+    key('ArrowRight');
+    expect(f.box.config?.onHighlightStarted).toBeDefined();
+    key('ArrowLeft');
+    key('ArrowLeft');
+    key('ArrowLeft');
+    key('ArrowRight');
+    expect(seen).not.toHaveBeenCalled();
+    key('Escape');
+    expect(onEnd).toHaveBeenCalledWith({ completed: false });
+    expect(f.box.destroyed).toBe(1);
+    document.removeEventListener('keydown', seen);
+  });
+
   it('puts the stylesheet in the page once', () => {
     const f = fake();
     runTour({ steps: [step('a', '#a')], create: f.create, shown: all })?.stop();

@@ -296,7 +296,7 @@ export function movingList(
       fire: false,
     },
     {
-      title: 'With the tells',
+      title: 'With the omens',
       value: dt !== 0 ? `${arrow(dt)}${Math.abs(dt).toString()} pts` : '—',
       rel: Math.abs(dt) / Math.max(1, then.fused * 100),
       direction: sign(dt),
@@ -451,7 +451,7 @@ export function wireRows(opts: {
         h,
         order: 2,
         kind: 'Fused',
-        name: `With the tells · ${cur.model}`,
+        name: `With the omens · ${cur.model}`,
         operator: 'Board',
         value: `${Math.round(cur.fused * 100).toString()}%`,
         line: `${r1(cur.market * 100)}%`,

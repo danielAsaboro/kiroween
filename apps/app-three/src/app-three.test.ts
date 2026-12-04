@@ -193,7 +193,7 @@ describe('app-three, the month board', () => {
     expect(all('.month-record-line')).toEqual([
       'No settled market has a lean to score.',
       'Not counted: 1 split.',
-      'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+      'Too few to grade. An omen needs 30 settled markets before it gets a weight.',
     ]);
     expect(text('.month-state')).toBe('Collecting');
     expect(document.querySelector('.month-candle')).not.toBeNull();
@@ -213,7 +213,7 @@ describe('app-three, the month board', () => {
     expect(all('.month-record-line')).toEqual([
       'New-wallet fills leaned the right way on 4 of 4 settled markets this month.',
       'They share 1 news item, so this is 1 test, not 4.',
-      'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+      'Too few to grade. An omen needs 30 settled markets before it gets a weight.',
     ]);
     expect(document.querySelector('.month-finding')).toBeNull();
   });
@@ -612,6 +612,23 @@ describe('app-three, the month board', () => {
       board.select('nvidia');
       board.setPlayhead(0);
       expect(document.querySelectorAll('.month-baseline')).toHaveLength(0);
+    });
+
+    it('says "omen", never "tell", on every story', () => {
+      const board = mountAppThree(root(), monthData);
+      for (const id of ['nvidia', 'faa', 'rsa']) {
+        board.select(id);
+        const all = [
+          document.body.textContent ?? '',
+          ...Array.from(document.querySelectorAll('[title], [aria-label]')).map(
+            (e) => `${e.getAttribute('title') ?? ''} ${e.getAttribute('aria-label') ?? ''}`,
+          ),
+        ];
+        for (const w of all) expect(/\btells?\b/i.test(w), `${id}: ${w.slice(0, 80)}`).toBe(false);
+      }
+      expect(document.body.textContent).toContain(
+        'An omen needs 30 settled markets before it gets a weight.',
+      );
     });
 
     it('says in the footer that no address is stored', () => {

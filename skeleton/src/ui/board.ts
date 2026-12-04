@@ -392,7 +392,7 @@ export class BoardUI {
       inner.appendChild(q);
     } else if (state.mode === 'lead') {
       const info = document.createElement('span');
-      info.textContent = `With the tells ${state.tells ?? '—'} · Market ${state.market ?? '—'}`;
+      info.textContent = `With the omens ${state.tells ?? '—'} · Market ${state.market ?? '—'}`;
       inner.appendChild(info);
       const g = document.createElement('span');
       g.className = 'g';

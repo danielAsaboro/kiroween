@@ -319,12 +319,12 @@ describe('storyRecord', () => {
     expect(storyRecord(story('faa')).lines).toEqual([
       'New-wallet fills leaned the right way on 4 of 4 settled markets this month.',
       'They share 1 news item, so this is 1 test, not 4.',
-      `Too few to grade. A tell needs ${GRADING_FLOOR} settled markets before it gets a weight.`,
+      `Too few to grade. An omen needs ${GRADING_FLOOR} settled markets before it gets a weight.`,
     ]);
     expect(storyRecord(story('nvidia')).lines).toEqual([
       'No settled market has a lean to score.',
       'Not counted: 1 split.',
-      'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
+      'Too few to grade. An omen needs 30 settled markets before it gets a weight.',
     ]);
     expect(storyRecord(story('rsa')).lines[0]).toBe('No market in this story has settled.');
   });

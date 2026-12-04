@@ -184,6 +184,37 @@ describe('verdict', () => {
     expect(pngSize(BOARD_PATH)).toEqual({ width: 1440, height: 900 });
   });
 
+  it('says "omen", never "tell", in the page or in the verdict it writes into it', () => {
+    const html = readFileSync(join(ROOT, 'site/index.html'), 'utf8').replace(/<[^>]*>/g, ' ');
+    expect(/\btells?\b/i.test(html.replace(/class="tells"/g, ''))).toBe(false);
+    const v = landingFigures(raw).verdict;
+    const said = [
+      v.sentence,
+      v.brier.plain,
+      ...v.rows.flatMap((r) => [r.state, r.headline, r.body, r.stats]),
+    ];
+    for (const t of said) expect(/\btells?\b/i.test(t), t).toBe(false);
+  });
+
+  it('puts "Start here", the tour button and the board links before the verdict', () => {
+    const doc = new DOMParser().parseFromString(
+      readFileSync(join(ROOT, 'site/index.html'), 'utf8'),
+      'text/html',
+    );
+    const order = ['section.problem', 'section.start', 'nav.actions', 'section.verdict'].map(
+      (q) => doc.querySelector(q) as Element,
+    );
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1]?.compareDocumentPosition(order[i] as Element) ?? 0 & 4,
+        order[i]?.className,
+      ).toBeTruthy();
+    }
+    // The tour button is inside the links, before the second and third boards.
+    const nav = doc.querySelector('nav.actions') as HTMLElement;
+    expect(nav.querySelector('#tour-link')).not.toBeNull();
+  });
+
   it('starts with "Start here": three one-line steps above the board links, and a tour button', () => {
     const doc = new DOMParser().parseFromString(
       readFileSync(join(ROOT, 'site/index.html'), 'utf8'),
