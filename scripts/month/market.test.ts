@@ -8,6 +8,7 @@ import { fillOf } from './build.js';
 import {
   type Fill,
   HOUR,
+  bigMove,
   buildRows,
   chooseAnchor,
   firstPriceMove,
@@ -72,6 +73,48 @@ describe('firstPriceMove', () => {
   });
   it('does not count a move from or to an hour with no price', () => {
     expect(firstPriceMove(rows([null, 0.9]), null)).toBeNull();
+  });
+});
+
+describe('bigMove', () => {
+  const H = HOUR;
+  /** 100 hours at `a`, then `b` from hour 100 on. */
+  const series = (a: number, b: number, n = 200): Array<{ hour: number; p: number | null }> =>
+    Array.from({ length: n }, (_, i) => ({ hour: i * H, p: i < 100 ? a : b }));
+  it('is the first hour the price is 30 points from where it stood 72 h earlier', () => {
+    expect(bigMove(series(0.2, 0.5), null)).toEqual({ at: 100 * H, from: 0.2, to: 0.5 });
+    expect(bigMove(series(0.2, 0.499), null)).toBeNull();
+  });
+  it('counts a slow climb once 72 hours of it add up to 30 points', () => {
+    // Half a point an hour: 72 hours of it is 36 points, so hour 72 is the first with 30 points behind it.
+    const climb = Array.from({ length: 200 }, (_, i) => ({
+      hour: i * H,
+      p: Math.min(1, 0.005 * i),
+    }));
+    const m = bigMove(climb, null);
+    expect(m?.at).toBe(72 * H);
+    expect(
+      bigMove(
+        Array.from({ length: 200 }, (_, i) => ({ hour: i * H, p: 0.004 * i })),
+        null,
+      )?.at,
+    ).toBe(
+      // 0.4 a point an hour: 72 hours is 28.8 points, never 30.
+      undefined,
+    );
+    expect((m?.to ?? 0) - (m?.from ?? 0)).toBeGreaterThanOrEqual(0.3 - 1e-9);
+  });
+  it('goes either way for an open market, and toward the outcome for a settled one', () => {
+    const drop = series(0.8, 0.4);
+    expect(bigMove(drop, null)?.at).toBe(100 * H);
+    expect(bigMove(drop, 'NO')?.at).toBe(100 * H);
+    expect(bigMove(drop, 'YES')).toBeNull();
+    expect(bigMove(series(0.2, 0.6), 'NO')).toBeNull();
+  });
+  it('needs a price 72 hours earlier, and skips hours with none', () => {
+    const short = series(0.2, 0.9, 150).map((r) => (r.hour < 50 * H ? { ...r, p: null } : r));
+    expect(bigMove(short, null)?.at).toBe(122 * H);
+    expect(bigMove([], null)).toBeNull();
   });
 });
 

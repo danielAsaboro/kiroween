@@ -14,12 +14,15 @@ import {
   tagCounts,
   topStories,
 } from './discover.js';
-import { type Fill, HOUR, buildRows, floorHour, iso } from './market.js';
+import { baseline, summarize } from '../../skeleton/src/month/baseline.js';
+import type { MonthMarket } from '../../skeleton/src/month/types.js';
+import { type Fill, HOUR, bigMove, buildRows, floorHour, iso, priceRows } from './market.js';
+import { MOVE_RULE } from './rules.js';
 import { Labels } from './privacy.js';
 import { FILL_MIN_USD, MAX_STORIES, MIN_EVENT_USD, ruleText } from './rules.js';
 
-/** What a --no-news run asks of the world: no GDELT, no prices. */
-export type TrendWorld = Pick<World, 'events' | 'fills' | 'firstActivity'>;
+/** What a --no-news run asks of the world: Polymarket only, never GDELT. */
+export type TrendWorld = Pick<World, 'events' | 'fills' | 'firstActivity' | 'prices'>;
 
 const DAY = 24 * HOUR;
 /** Why there are no news times, as the board says it. A --no-news run is the one made when GDELT refuses. */
@@ -67,17 +70,34 @@ export async function buildTrending(world: TrendWorld, o: TrendOptions): Promise
         const a = await world.firstActivity(w);
         if (a.ok && a.value !== null) first.set(w, a.value);
       }
+      // Hourly prices over the same window, and the first big move in it.
+      const yesToken = m.tokens[0] as string;
+      const priceGot =
+        end >= start ? await world.prices(yesToken, start / 1000, (end + HOUR) / 1000) : null;
+      const prices = priceGot?.ok === true ? priceRows(priceGot.value, start, end) : [];
+      const move = bigMove(prices, outcome);
       const rows =
         end >= start
           ? buildRows({
               window: { start, end },
-              anchor: null,
+              anchor: move?.at ?? null,
               opened,
               fills: inWindow,
               firstActivity: first,
-              prices: [],
+              prices,
             })
           : { fills: 0, trades: [], hourly: [], beforeNews: null };
+      // The baseline, measured exactly as for the hand-checked markets: the move is the anchor.
+      const asMarket = {
+        opened: iso(floorHour(opened)),
+        anchor:
+          move === null
+            ? null
+            : { at: iso(move.at), kind: 'price', gdeltAt: null, moveRule: MOVE_RULE },
+        beforeNews: rows.beforeNews,
+        hourly: rows.hourly,
+      } as unknown as MonthMarket;
+      const base = move === null ? null : summarize(baseline(asMarket));
       const yes = rows.hourly.reduce((n, r) => n + r.freshYes, 0);
       const no = rows.hourly.reduce((n, r) => n + r.freshNo, 0);
       const largest = [...rows.trades]
@@ -96,6 +116,14 @@ export async function buildTrending(world: TrendWorld, o: TrendOptions): Promise
           towardYes: Math.round(yes * 100) / 100,
           towardNo: Math.round(no * 100) / 100,
         },
+        // A market without prices says nothing about a move, rather than that there was none.
+        ...(priceGot?.ok === true
+          ? {
+              priceMove: move === null ? null : { at: iso(move.at), from: move.from, to: move.to },
+              beforeMove: move === null ? null : rows.beforeNews,
+              baseline: base,
+            }
+          : {}),
         largest: largest.map((t) => ({
           t: t.t,
           wallet: labels.label(t.wallet),

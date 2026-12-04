@@ -76,6 +76,10 @@ const refOf = (m: MonthMarket): string =>
  *  - a market opened after the news says it can't show early bets
  *  - a market open for fewer than 72 h says for how long, and gives the dollars for those hours
  */
+/** "new-wallet fills moved $25k toward YES and $26k toward NO": the money in a window, in the board's words. */
+export const movedMoney = (b: Pick<BeforeNews, 'freshYes72h' | 'freshNo72h'>): string =>
+  `new-wallet fills moved ${fmtUsd(b.freshYes72h)} toward YES and ${fmtUsd(b.freshNo72h)} toward NO`;
+
 export function beforeNewsLine(market: MonthMarket, story: MonthStory): string {
   const news = newsOf(story, market);
   if (market.news === null || news === undefined) {
@@ -91,7 +95,7 @@ export function beforeNewsLine(market: MonthMarket, story: MonthStory): string {
     return `This market opened after ${ref}, so it can't show early bets.`;
   }
   if (b === null) return 'There is no before-the-news reading for this market.';
-  const money = `new-wallet fills moved ${fmtUsd(b.freshYes72h)} toward YES and ${fmtUsd(b.freshNo72h)} toward NO`;
+  const money = movedMoney(b);
   const windowHours = 72;
   if (b.marketOpenHoursBefore < windowHours) {
     return `This market opened ${b.marketOpenHoursBefore.toString()} h before ${ref}. In those hours ${money}.`;

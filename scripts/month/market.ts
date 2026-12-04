@@ -112,6 +112,40 @@ export function firstPriceMove(
   return null;
 }
 
+/** A big price move: the hour, and the price 72 hours before it and at it. */
+export interface PriceMove {
+  at: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * The first hour whose price had moved MOVE_RULE or more from where it stood 72
+ * hours earlier: toward the outcome for a settled market, either way for an
+ * open one. Null when there is none.
+ */
+export function bigMove(
+  rows: ReadonlyArray<{ hour: number; p: number | null }>,
+  outcome: 'YES' | 'NO' | null,
+  hours = WINDOW_HOURS,
+): PriceMove | null {
+  const at = new Map(rows.map((r) => [r.hour, r.p]));
+  for (const r of rows) {
+    const before = at.get(r.hour - hours * HOUR);
+    if (r.p === null || before === undefined || before === null) continue;
+    const d = r.p - before;
+    // The small epsilon keeps a move of exactly 30 points from failing on floating point.
+    const hit =
+      outcome === 'YES'
+        ? d >= MOVE_RULE - 1e-9
+        : outcome === 'NO'
+          ? d <= -MOVE_RULE + 1e-9
+          : Math.abs(d) >= MOVE_RULE - 1e-9;
+    if (hit) return { at: r.hour, from: before, to: r.p };
+  }
+  return null;
+}
+
 export interface Anchor {
   at: string;
   kind: 'gdelt' | 'price';

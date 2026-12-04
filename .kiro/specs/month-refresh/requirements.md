@@ -75,3 +75,9 @@ GDELT refused this machine and GitHub's runners all day on Dec 4 (HTTP 429). `pn
 - `news: { measured: false, note: "GDELT didn't answer" }` says why there are no news times.
 - The same privacy guard runs before writing. Wallets are T1, T2…, so they never collide with month.json's W labels; the parser refuses any other label.
 - The board lists these stories under "Found by rule" in the rail, with the rule in one line, and opens a drawer per story (`#trend=<id>`) with its markets, where new money went, and why there is no before-the-news window. It shows no verdict, lean or record. A live assert, "Trending fills sum to their totals", checks the file.
+
+## R12 Before the price moved, without GDELT
+
+With no news times, a rule-found market is measured against the second half of the anchor rule, which needs only Polymarket prices: the first hour the price had moved 30+ points from where it stood 72 h earlier (toward the outcome when settled, either way when open). `--no-news` fetches hourly prices over the same window and stores per market `priceMove { at, from, to } | null`, `beforeMove` (new-wallet money and prices in the 72 h before it, from the same `buildRows`) and `baseline` (the same `baseline` function, kept as a summary). Hourly rows are not stored: for 22 markets they would take the file past 400 KB. The drawer says each move and its window in the hand-checked markets' words, with the same baseline sentence; a line at the top of the list counts the markets with a move and those whose money before it was unusual (`UNUSUAL_SHARE`).
+
+A story's short name is the rare tag whose words all appear in its top title, the one with the most words; when two tie, or none fits, it is the title up to its first "by", "before" or "?", cut to 40 characters at a word.

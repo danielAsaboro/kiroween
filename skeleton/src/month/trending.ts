@@ -3,7 +3,10 @@
  * their news times are not measured. The shape of fixtures/omens/trending.json,
  * its parser, the drawer's words and its assert. Pure functions only.
  */
-import { dayLabel, fmtUsd, ms } from './lines.js';
+import { baselineText } from './baseline.js';
+import type { BaselineSummary, BaselineState } from './baseline.js';
+import { clock, dayLabel, fmtP, fmtUsd, movedMoney, ms } from './lines.js';
+import { UNUSUAL_SHARE } from './baseline.js';
 
 export interface TrendFill {
   /** The hour of the fill. */
@@ -31,6 +34,22 @@ export interface TrendMarket {
   newWallet: { fills: number; towardYes: number; towardNo: number };
   /** The three largest new-wallet fills, largest first. */
   largest: TrendFill[];
+  /**
+   * The first hour the price had moved 30+ points from where it stood 72 h
+   * earlier (toward the outcome when settled): the moment the window is
+   * measured before. Null when there was none. Absent in an older file.
+   */
+  priceMove?: { at: string; from: number; to: number } | null;
+  /** New-wallet money and prices in the 72 h before the move, as the hand-checked markets have them. */
+  beforeMove?: {
+    freshYes72h: number;
+    freshNo72h: number;
+    pAt72hBefore: number | null;
+    pAt1hBefore: number | null;
+    marketOpenHoursBefore: number;
+  } | null;
+  /** The move's window against the market's own earlier 72-hour windows. */
+  baseline?: BaselineSummary | null;
 }
 
 export interface TrendStory {
@@ -103,6 +122,79 @@ function fill(v: unknown, w: string): TrendFill {
   };
 }
 
+const STATES: readonly BaselineState[] = ['none', 'little', 'quiet', 'empty', 'compared'];
+const numOrNull = (v: unknown, w: string): number | null =>
+  v === null || v === undefined ? null : num(v, w);
+
+function moveOf(m: Rec, w: string): Pick<TrendMarket, 'priceMove' | 'beforeMove' | 'baseline'> {
+  if (!('priceMove' in m)) return {};
+  const pm = m['priceMove'];
+  const bm = m['beforeMove'];
+  const bl = m['baseline'];
+  const priceMove =
+    pm === null || pm === undefined
+      ? null
+      : (() => {
+          const r = rec(pm, `${w}.priceMove`);
+          return {
+            at: str(r['at'], `${w}.priceMove.at`),
+            from: num(r['from'], `${w}.priceMove.from`),
+            to: num(r['to'], `${w}.priceMove.to`),
+          };
+        })();
+  const beforeMove =
+    bm === null || bm === undefined
+      ? null
+      : (() => {
+          const r = rec(bm, `${w}.beforeMove`);
+          return {
+            freshYes72h: num(r['freshYes72h'], `${w}.beforeMove.freshYes72h`),
+            freshNo72h: num(r['freshNo72h'], `${w}.beforeMove.freshNo72h`),
+            pAt72hBefore: numOrNull(r['pAt72hBefore'], `${w}.beforeMove.pAt72hBefore`),
+            pAt1hBefore: numOrNull(r['pAt1hBefore'], `${w}.beforeMove.pAt1hBefore`),
+            marketOpenHoursBefore: num(
+              r['marketOpenHoursBefore'],
+              `${w}.beforeMove.marketOpenHoursBefore`,
+            ),
+          };
+        })();
+  const baseline =
+    bl === null || bl === undefined
+      ? null
+      : (() => {
+          const r = rec(bl, `${w}.baseline`);
+          const state = r['state'];
+          if (!STATES.includes(state as BaselineState))
+            invalid(`${w}.baseline.state is not a baseline state`);
+          const v = r['verdict'];
+          if (v !== null && v !== 'ordinary' && v !== 'unusual')
+            invalid(`${w}.baseline.verdict must be ordinary, unusual or null`);
+          const b = r['busiest'];
+          return {
+            state: state as BaselineState,
+            total: num(r['total'], `${w}.baseline.total`),
+            windows: num(r['windows'], `${w}.baseline.windows`),
+            below: num(r['below'], `${w}.baseline.below`),
+            median: num(r['median'], `${w}.baseline.median`),
+            busiest:
+              b === null || b === undefined
+                ? null
+                : (() => {
+                    const x = rec(b, `${w}.baseline.busiest`);
+                    return {
+                      end: str(x['end'], `${w}.baseline.busiest.end`),
+                      total: num(x['total'], `${w}.baseline.busiest.total`),
+                    };
+                  })(),
+            share: num(r['share'], `${w}.baseline.share`),
+            verdict: v as 'ordinary' | 'unusual' | null,
+          };
+        })();
+  if ((priceMove === null) !== (beforeMove === null))
+    invalid(`${w}: a price move needs its window, and a window its move`);
+  return { priceMove, beforeMove, baseline };
+}
+
 function market(v: unknown, w: string): TrendMarket {
   const m = rec(v, w);
   const status = m['status'];
@@ -125,6 +217,7 @@ function market(v: unknown, w: string): TrendMarket {
     largest: arr(m['largest'], `${w}.largest`).map((x, i) =>
       fill(x, `${w}.largest[${i.toString()}]`),
     ),
+    ...moveOf(m, w),
   };
 }
 
@@ -194,7 +287,51 @@ export const trendMeta = (s: TrendStory): string =>
 
 /** Why there is no window before the news: the drawer's status line. */
 export function trendStatus(d: TrendingData): string {
-  return `News time not measured yet: ${d.news.note} on ${dayLabel(ms(d.generated))}. Without it there is no before-the-news window, so this shows where new money went, not when.`;
+  const measured = d.stories.some((s) => s.markets.some((m) => 'priceMove' in m));
+  return measured
+    ? `News time not measured (${d.news.note} on ${dayLabel(ms(d.generated))}); measured against the first big price move instead.`
+    : `News time not measured yet: ${d.news.note} on ${dayLabel(ms(d.generated))}. Without it there is no before-the-news window, so this shows where new money went, not when.`;
+}
+
+/** "Nov 13, 09:00 UTC" */
+const at = (iso: string): string => `${dayLabel(ms(iso))}, ${clock(ms(iso))} UTC`;
+
+/**
+ * The window before the market's first big price move, in the hand-checked
+ * markets' words: "The price moved from 12% to 61% by Nov 13, 09:00 UTC. In
+ * the 72 h before, new-wallet fills moved $X toward YES and $Y toward NO."
+ * Null for an older file that has no price moves.
+ */
+export function trendMoveLine(m: TrendMarket): string | null {
+  if (!('priceMove' in m)) return null;
+  const pm = m.priceMove ?? null;
+  const bm = m.beforeMove ?? null;
+  if (pm === null || bm === null)
+    return 'The price never moved 30 points within 72 hours, so there is no moment to measure before.';
+  return `The price moved from ${fmtP(pm.from)} to ${fmtP(pm.to)} by ${at(pm.at)}. In the 72 h before, ${movedMoney(bm)}.`;
+}
+
+/** The baseline sentence of the move's window, with "Ordinary / Unusual for this market". */
+export function trendBaselineLine(m: TrendMarket): string | null {
+  return m.baseline === undefined || m.baseline === null ? null : baselineText(m.baseline);
+}
+
+/**
+ * The line at the top of the list: "Of 14 rule-found markets with a big price
+ * move, 1 had new-wallet money that was unusual for the market in the 72 h
+ * before it." Unusual is the hand-checked markets' UNUSUAL_SHARE. Null for an
+ * older file.
+ */
+export function trendSummary(d: TrendingData): string | null {
+  const all = d.stories.flatMap((s) => s.markets);
+  if (!all.some((m) => 'priceMove' in m)) return null;
+  const moved = all.filter((m) => m.priceMove !== null && m.priceMove !== undefined);
+  const unusual = moved.filter(
+    (m) => m.baseline?.verdict === 'unusual' && m.baseline.share >= UNUSUAL_SHARE,
+  ).length;
+  const little = moved.filter((m) => m.baseline?.state === 'little').length;
+  const head = `Of ${plural(moved.length, 'rule-found market', 'rule-found markets')} with a big price move, ${unusual.toString()} had new-wallet money that was unusual for the market in the 72 h before it.`;
+  return little === 0 ? head : `${head} ${little.toString()} had too little history to compare.`;
 }
 
 /** A market's line of counts: "$13.3M traded · 1,015 fills of $500+ in the last 30 days · 126 from new wallets". */
@@ -207,10 +344,12 @@ export function trendCounts(m: TrendMarket, days: number): string {
 }
 
 /** "New-wallet fills moved $25k toward YES and $26k toward NO." or "No new-wallet fills." */
-export function trendMoney(m: TrendMarket): string {
+export function trendMoney(m: TrendMarket, days?: number): string {
+  // With a window before a move above it, this line says it covers all the days.
+  const over = days === undefined ? '' : `Over the ${days.toString()} days, `;
   return m.newWallet.fills === 0
-    ? 'No new-wallet fills.'
-    : `New-wallet fills moved ${fmtUsd(m.newWallet.towardYes)} toward YES and ${fmtUsd(m.newWallet.towardNo)} toward NO.`;
+    ? `${over === '' ? 'No' : `${over}no`} new-wallet fills.`
+    : `${over}${over === '' ? 'New' : 'new'}-wallet fills moved ${fmtUsd(m.newWallet.towardYes)} toward YES and ${fmtUsd(m.newWallet.towardNo)} toward NO.`;
 }
 
 /** How a market stands: a fact from Polymarket, not a verdict. */

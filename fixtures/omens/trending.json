@@ -41,6 +41,32 @@
             "towardYes": 3097.86,
             "towardNo": 0
           },
+          "priceMove": {
+            "at": "2026-11-23T17:00:00+00:00",
+            "from": 0.165,
+            "to": 0.9995
+          },
+          "beforeMove": {
+            "freshYes72h": 3097.86,
+            "freshNo72h": 0,
+            "pAt72hBefore": 0.165,
+            "pAt1hBefore": 0.2505,
+            "pAt24hAfter": 0.9995,
+            "marketOpenHoursBefore": 281
+          },
+          "baseline": {
+            "state": "compared",
+            "total": 3097.86,
+            "windows": 138,
+            "below": 138,
+            "median": 0,
+            "busiest": {
+              "end": "2026-11-20T17:00:00+00:00",
+              "total": 0
+            },
+            "share": 1,
+            "verdict": "unusual"
+          },
           "largest": [
             {
               "t": "2026-11-23T15:00:00+00:00",
@@ -84,6 +110,9 @@
             "towardYes": 118415.4,
             "towardNo": 118125.41
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-12T05:00:00+00:00",
@@ -127,6 +156,9 @@
             "towardYes": 33889.91,
             "towardNo": 194002.41
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-12T08:00:00+00:00",
@@ -169,6 +201,32 @@
             "fills": 46,
             "towardYes": 43058.54,
             "towardNo": 222230.72
+          },
+          "priceMove": {
+            "at": "2026-11-23T14:00:00+00:00",
+            "from": 0.0125,
+            "to": 0.9925
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 1781.82,
+            "pAt72hBefore": 0.0125,
+            "pAt1hBefore": 0.0255,
+            "pAt24hAfter": null,
+            "marketOpenHoursBefore": 257
+          },
+          "baseline": {
+            "state": "compared",
+            "total": 1781.82,
+            "windows": 114,
+            "below": 0,
+            "median": 22373.559999999998,
+            "busiest": {
+              "end": "2026-11-16T22:00:00+00:00",
+              "total": 29294.910000000003
+            },
+            "share": 0,
+            "verdict": "ordinary"
           },
           "largest": [
             {
@@ -222,6 +280,32 @@
             "towardYes": 613.6,
             "towardNo": 12966.68
           },
+          "priceMove": {
+            "at": "2026-11-18T16:00:00+00:00",
+            "from": 0.595,
+            "to": 0.28
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 3735.35,
+            "pAt72hBefore": 0.595,
+            "pAt1hBefore": 0.31,
+            "pAt24hAfter": 0.335,
+            "marketOpenHoursBefore": 254
+          },
+          "baseline": {
+            "state": "compared",
+            "total": 3735.35,
+            "windows": 111,
+            "below": 111,
+            "median": 0,
+            "busiest": {
+              "end": "2026-11-15T16:00:00+00:00",
+              "total": 613.6
+            },
+            "share": 1,
+            "verdict": "unusual"
+          },
           "largest": [
             {
               "t": "2026-12-03T20:00:00+00:00",
@@ -264,6 +348,32 @@
             "fills": 4,
             "towardYes": 0,
             "towardNo": 7921.62
+          },
+          "priceMove": {
+            "at": "2026-11-17T20:00:00+00:00",
+            "from": 0.335,
+            "to": 0.0005
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 2592.54,
+            "pAt72hBefore": 0.335,
+            "pAt1hBefore": 0.3,
+            "pAt24hAfter": null,
+            "marketOpenHoursBefore": 234
+          },
+          "baseline": {
+            "state": "compared",
+            "total": 2592.54,
+            "windows": 91,
+            "below": 19,
+            "median": 3789.08,
+            "busiest": {
+              "end": "2026-11-14T13:00:00+00:00",
+              "total": 5329.08
+            },
+            "share": 0.2087912087912088,
+            "verdict": "ordinary"
           },
           "largest": [
             {
@@ -308,6 +418,32 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": {
+            "at": "2026-11-20T00:00:00+00:00",
+            "from": 0.775,
+            "to": 0.455
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 0,
+            "pAt72hBefore": 0.775,
+            "pAt1hBefore": 0.46,
+            "pAt24hAfter": 0.545,
+            "marketOpenHoursBefore": 286
+          },
+          "baseline": {
+            "state": "quiet",
+            "total": 0,
+            "windows": 143,
+            "below": 0,
+            "median": 0,
+            "busiest": {
+              "end": "2026-11-17T00:00:00+00:00",
+              "total": 0
+            },
+            "share": 0,
+            "verdict": null
+          },
           "largest": []
         },
         {
@@ -323,6 +459,9 @@
             "towardYes": 1500,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-12T12:00:00+00:00",
@@ -357,6 +496,9 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": []
         },
         {
@@ -372,6 +514,9 @@
             "towardYes": 0,
             "towardNo": 2808.6
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-13T21:00:00+00:00",
@@ -397,6 +542,9 @@
             "towardYes": 7312.82,
             "towardNo": 774.76
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-13T23:00:00+00:00",
@@ -440,6 +588,9 @@
             "towardYes": 9748.3,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-14T01:00:00+00:00",
@@ -492,6 +643,29 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": {
+            "at": "2026-11-24T16:00:00+00:00",
+            "from": 0.455,
+            "to": 0.905
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 0,
+            "pAt72hBefore": 0.455,
+            "pAt1hBefore": 0.72,
+            "pAt24hAfter": null,
+            "marketOpenHoursBefore": 91
+          },
+          "baseline": {
+            "state": "little",
+            "total": 0,
+            "windows": 0,
+            "below": 0,
+            "median": 0,
+            "busiest": null,
+            "share": 0,
+            "verdict": null
+          },
           "largest": []
         },
         {
@@ -507,6 +681,9 @@
             "towardYes": 2997,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-25T08:00:00+00:00",
@@ -532,6 +709,29 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": {
+            "at": "2026-11-19T17:00:00+00:00",
+            "from": 0.215,
+            "to": 0.9995
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 0,
+            "pAt72hBefore": 0.215,
+            "pAt1hBefore": 0.01,
+            "pAt24hAfter": null,
+            "marketOpenHoursBefore": 131
+          },
+          "baseline": {
+            "state": "little",
+            "total": 0,
+            "windows": 0,
+            "below": 0,
+            "median": 0,
+            "busiest": null,
+            "share": 0,
+            "verdict": null
+          },
           "largest": []
         },
         {
@@ -546,6 +746,29 @@
             "fills": 2,
             "towardYes": 527.97,
             "towardNo": 998
+          },
+          "priceMove": {
+            "at": "2026-11-24T04:00:00+00:00",
+            "from": 0.315,
+            "to": 0.0005
+          },
+          "beforeMove": {
+            "freshYes72h": 527.97,
+            "freshNo72h": 998,
+            "pAt72hBefore": 0.315,
+            "pAt1hBefore": 0.0005,
+            "pAt24hAfter": null,
+            "marketOpenHoursBefore": 79
+          },
+          "baseline": {
+            "state": "little",
+            "total": 1525.97,
+            "windows": 0,
+            "below": 0,
+            "median": 0,
+            "busiest": null,
+            "share": 0,
+            "verdict": null
           },
           "largest": [
             {
@@ -590,6 +813,9 @@
             "towardYes": 2790.99,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-24T19:00:00+00:00",
@@ -633,6 +859,9 @@
             "towardYes": 3086.48,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": [
             {
               "t": "2026-11-12T22:00:00+00:00",
@@ -658,6 +887,9 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": null,
+          "beforeMove": null,
+          "baseline": null,
           "largest": []
         }
       ]
@@ -682,6 +914,29 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": {
+            "at": "2026-11-14T01:00:00+00:00",
+            "from": 0.59,
+            "to": 0.225
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 0,
+            "pAt72hBefore": 0.59,
+            "pAt1hBefore": 0.225,
+            "pAt24hAfter": 0.225,
+            "marketOpenHoursBefore": 73
+          },
+          "baseline": {
+            "state": "little",
+            "total": 0,
+            "windows": 0,
+            "below": 0,
+            "median": 0,
+            "busiest": null,
+            "share": 0,
+            "verdict": null
+          },
           "largest": []
         },
         {
@@ -697,6 +952,29 @@
             "towardYes": 0,
             "towardNo": 0
           },
+          "priceMove": {
+            "at": "2026-11-14T01:00:00+00:00",
+            "from": 0.5,
+            "to": 0.075
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 0,
+            "pAt72hBefore": 0.5,
+            "pAt1hBefore": 0.075,
+            "pAt24hAfter": 0.055,
+            "marketOpenHoursBefore": 73
+          },
+          "baseline": {
+            "state": "little",
+            "total": 0,
+            "windows": 0,
+            "below": 0,
+            "median": 0,
+            "busiest": null,
+            "share": 0,
+            "verdict": null
+          },
           "largest": []
         },
         {
@@ -711,6 +989,29 @@
             "fills": 1,
             "towardYes": 0,
             "towardNo": 2377.62
+          },
+          "priceMove": {
+            "at": "2026-11-14T01:00:00+00:00",
+            "from": 0.49,
+            "to": 0.0055
+          },
+          "beforeMove": {
+            "freshYes72h": 0,
+            "freshNo72h": 2377.62,
+            "pAt72hBefore": 0.49,
+            "pAt1hBefore": 0.006,
+            "pAt24hAfter": 0.0015,
+            "marketOpenHoursBefore": 73
+          },
+          "baseline": {
+            "state": "little",
+            "total": 2377.62,
+            "windows": 0,
+            "below": 0,
+            "median": 0,
+            "busiest": null,
+            "share": 0,
+            "verdict": null
           },
           "largest": [
             {

@@ -137,16 +137,39 @@ function compute(market: MonthMarket): Baseline {
   };
 }
 
-/** "Nov 18": the day a window ended. */
-const endLabel = (w: EarlierWindow): string => dayLabel(w.end);
+/** A baseline without its windows: what a file can keep, and all a sentence needs. */
+export interface BaselineSummary {
+  state: BaselineState;
+  total: number;
+  /** How many earlier windows there were. */
+  windows: number;
+  below: number;
+  median: number;
+  /** The busiest earlier window: when it ended (an hour, ISO) and its total. */
+  busiest: { end: string; total: number } | null;
+  share: number;
+  verdict: 'ordinary' | 'unusual' | null;
+}
 
-/**
- * One line under the before-the-news line: is that total a lot for this market?
- * Null when there is no before-the-news window to compare.
- */
-export function baselineLine(market: MonthMarket): string | null {
-  const x = baseline(market);
-  const n = x.windows.length;
+const isoHour = (t: number): string => `${new Date(t).toISOString().slice(0, 13)}:00:00+00:00`;
+
+export function summarize(x: Baseline): BaselineSummary {
+  return {
+    state: x.state,
+    total: x.total,
+    windows: x.windows.length,
+    below: x.below,
+    median: x.median,
+    busiest: x.busiest === null ? null : { end: isoHour(x.busiest.end), total: x.busiest.total },
+    share: x.share,
+    verdict: x.verdict,
+  };
+}
+
+/** The baseline sentence, from a summary. Null when there is no window to compare. */
+export function baselineText(x: BaselineSummary): string | null {
+  const n = x.windows;
+  const ended = (b: { end: string }): string => dayLabel(ms(b.end));
   switch (x.state) {
     case 'none':
       return null;
@@ -154,19 +177,29 @@ export function baselineLine(market: MonthMarket): string | null {
       return 'Too little history before the window to say whether that was unusual.';
     case 'quiet':
       return `No new-wallet fills in any of its ${n.toLocaleString('en-US')} earlier 72-hour windows either.`;
-    case 'empty':
-      return `None in the window, where its ${n.toLocaleString('en-US')} earlier 72-hour windows had a median of ${fmtUsd(x.median)} (the busiest, ${fmtUsd((x.busiest as EarlierWindow).total)}, ended ${endLabel(x.busiest as EarlierWindow)}).`;
+    case 'empty': {
+      const busiest = x.busiest as { end: string; total: number };
+      return `None in the window, where its ${n.toLocaleString('en-US')} earlier 72-hour windows had a median of ${fmtUsd(x.median)} (the busiest, ${fmtUsd(busiest.total)}, ended ${ended(busiest)}).`;
+    }
     case 'compared': {
-      const busiest = x.busiest as EarlierWindow;
+      const busiest = x.busiest as { end: string; total: number };
       const tail =
         busiest.total > 0
-          ? `median ${fmtUsd(x.median)}; the busiest, ${fmtUsd(busiest.total)}, ended ${endLabel(busiest)}`
+          ? `median ${fmtUsd(x.median)}; the busiest, ${fmtUsd(busiest.total)}, ended ${ended(busiest)}`
           : `median ${fmtUsd(x.median)}`;
       const word =
         x.verdict === 'unusual' ? 'Unusual for this market.' : 'Ordinary for this market.';
       return `That was more than in ${x.below.toLocaleString('en-US')} of its ${n.toLocaleString('en-US')} earlier 72-hour windows (${tail}). ${word}`;
     }
   }
+}
+
+/**
+ * One line under the before-the-news line: is that total a lot for this market?
+ * Null when there is no before-the-news window to compare.
+ */
+export function baselineLine(market: MonthMarket): string | null {
+  return baselineText(summarize(baseline(market)));
 }
 
 /** The clause for the month summary, from every market's baseline. Null when none could be compared. */

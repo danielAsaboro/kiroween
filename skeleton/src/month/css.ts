@@ -135,7 +135,9 @@ export const MONTH_CSS = `
 .month-trend[hidden] { display: none; }
 .month-trend h2 { margin: 0 8px 4px; font: 600 12px/18px var(--sans); color: var(--fg); }
 .month-trend-rule { margin: 0 8px 8px; font-size: 11.5px; line-height: 1.45; color: var(--fg3, var(--fg2)); }
+.month-trend-summary { margin: 0 8px 8px; font-size: 11.5px; line-height: 1.45; color: var(--fg2); }
 .month-trend-list { display: grid; gap: 2px; }
+.trend-move { color: var(--fg) !important; }
 .month-trend-btn { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 1px; width: 100%; padding: 6px 8px; border-radius: 8px; }
 .month-trend-btn:hover { background: var(--hover); }
 .month-trend-btn:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: -2px; }

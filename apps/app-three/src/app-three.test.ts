@@ -778,6 +778,9 @@ describe('found by rule', () => {
       'Russia x Ukraine energy ceasefire',
     ]);
     expect(text('.month-trend-btn .g')).toBe('10 events · $54.8M');
+    expect(text('.month-trend-summary')).toMatch(
+      /^Of \d+ rule-found markets with a big price move, \d+ had new-wallet money that was unusual for the market in the 72 h before it\./,
+    );
   });
 
   it('opens a drawer with the story’s markets, where new money went and why there is no window', () => {
@@ -790,14 +793,25 @@ describe('found by rule', () => {
     expect(text('.evx-dlg h2')).toBe('Jensen Huang');
     expect(location.hash).toBe('#trend=jensen-huang');
     expect(text('.trend-status')).toBe(
-      "News time not measured yet: GDELT didn't answer on Dec 4. Without it there is no before-the-news window, so this shows where new money went, not when.",
+      "News time not measured (GDELT didn't answer on Dec 4); measured against the first big price move instead.",
+    );
+    // Each market says when the price moved and what new wallets did before, or that it never moved.
+    const moves = Array.from(dlg.querySelectorAll('.trend-move')).map((e) => e.textContent ?? '');
+    expect(moves).toHaveLength(4);
+    for (const l of moves)
+      expect(l).toMatch(
+        /^(The price moved from \d+(\.\d)?% to \d+(\.\d)?% by \w+ \d+, \d\d:00 UTC\. In the 72 h before, new-wallet fills moved \$[\d.]+k? toward YES and \$[\d.]+k? toward NO\.|The price never moved 30 points within 72 hours, so there is no moment to measure before\.)$/,
+      );
+    expect(dlg.querySelectorAll('.trend-baseline').length).toBeGreaterThan(0);
+    expect(text('.trend-baseline')).toMatch(
+      /(Ordinary|Unusual) for this market\.$|^Too little history|either\.$/,
     );
     expect(dlg.querySelectorAll('.trend-market')).toHaveLength(4);
     expect(text('.trend-market .trend-counts')).toMatch(
       /^Opened \w+ \d+ · \$[\d.]+M traded · [\d,]+ fills of \$500\+ in the last 30 days/,
     );
     expect(text('.trend-market .trend-money')).toMatch(
-      /^New-wallet fills moved \$[\d.]+k? toward YES and \$[\d.]+k? toward NO\.$/,
+      /^Over the 30 days, (new-wallet fills moved \$[\d.]+k? toward YES and \$[\d.]+k? toward NO|no new-wallet fills)\.$/,
     );
     expect(dlg.querySelectorAll('.trend-largest li').length).toBeGreaterThan(0);
     expect(text('.trend-largest li')).toMatch(

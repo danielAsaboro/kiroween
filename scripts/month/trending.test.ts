@@ -76,8 +76,19 @@ function world(calls: string[] = []): TrendWorld {
       return Promise.resolve(ok(trades.data));
     },
     firstActivity: (w) => Promise.resolve(ok(firstActivity.get(w) ?? null)),
+    // Every market: 30% until Nov 25, then 62%, sampled each hour at :20.
+    prices: (token, from, to) => {
+      calls.push(`prices ${token}`);
+      const out: Array<{ t: number; p: number }> = [];
+      for (let t = Math.floor(from / 3600) * 3600 + 1200; t < to; t += 3600) {
+        out.push({ t, p: t >= JUMP / 1000 ? 0.62 : 0.3 });
+      }
+      return Promise.resolve(ok(out));
+    },
   };
 }
+
+const JUMP = Date.parse('2026-11-25T00:00:00Z');
 
 const run = (w = world(), asOf = FAA_ASOF) =>
   buildTrending(w, { days: 30, asOf, log: () => undefined });
@@ -87,10 +98,13 @@ describe('month:refresh --no-news', () => {
     const calls: string[] = [];
     await run(world(calls));
     expect(calls[0]).toBe('events');
-    expect(calls.every((c) => c === 'events' || c.startsWith('fills '))).toBe(true);
-    const w = world() as TrendWorld & { timeline?: unknown; prices?: unknown };
+    expect(
+      calls.every((c) => c === 'events' || c.startsWith('fills ') || c.startsWith('prices ')),
+    ).toBe(true);
+    expect(calls.some((c) => c.startsWith('prices '))).toBe(true);
+    const w = world() as TrendWorld & { timeline?: unknown; articles?: unknown };
     expect(w.timeline).toBeUndefined();
-    expect(w.prices).toBeUndefined();
+    expect(w.articles).toBeUndefined();
   });
 
   it('finds the same six stories by rule, with their markets', async () => {
@@ -203,6 +217,43 @@ describe('month:refresh --no-news', () => {
     const w = world();
     w.events = () => Promise.resolve({ ok: false, error: 'HTTP 503' });
     await expect(run(w)).rejects.toThrow(/Gamma did not answer/);
+  });
+});
+
+describe('the window before the first big price move', () => {
+  it('is found from the prices, and measured as the hand-checked markets are', async () => {
+    const d = await run(world(), ASOF);
+    const all = d.stories.flatMap((s) => s.markets);
+    expect(all.every((m) => 'priceMove' in m)).toBe(true);
+    const moved = all.filter((m) => m.priceMove !== null && m.priceMove !== undefined);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(all.length - moved.length).toBeGreaterThan(0);
+    for (const m of moved) {
+      const pm = m.priceMove as { at: string; from: number; to: number };
+      // The first hour the 72-hour change reaches 30 points: 72 h after the jump began, the
+      // change is 32 points; it is first seen at the jump itself.
+      expect(pm.at).toBe('2026-11-25T00:00:00+00:00');
+      expect([pm.from, pm.to]).toEqual([0.3, 0.62]);
+      // Settled NO: a move up is not toward the outcome.
+      expect(m.outcome).not.toBe('NO');
+      expect(m.beforeMove?.pAt72hBefore).toBe(0.3);
+      expect(m.beforeMove?.pAt1hBefore).toBe(0.3);
+      expect(m.baseline).not.toBeNull();
+      expect(['little', 'quiet', 'empty', 'compared']).toContain(m.baseline?.state);
+    }
+    for (const m of all.filter((x) => x.priceMove === null)) {
+      expect(m.beforeMove).toBeNull();
+      expect(m.baseline).toBeNull();
+    }
+    expect(trendingOk(d)).toBe(true);
+    expect(problems(d)).toEqual([]);
+  });
+
+  it('leaves the move out, not as "none", when the prices did not answer', async () => {
+    const w = world();
+    w.prices = () => Promise.resolve({ ok: false, error: 'HTTP 503' });
+    const d = await run(w, ASOF);
+    expect(d.stories.flatMap((s) => s.markets).every((m) => !('priceMove' in m))).toBe(true);
   });
 });
 

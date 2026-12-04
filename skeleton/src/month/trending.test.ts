@@ -16,7 +16,11 @@ import {
   trendState,
   trendStatus,
   trendingOk,
+  trendBaselineLine,
+  trendMoveLine,
+  trendSummary,
 } from './trending.js';
+import { UNUSUAL_SHARE } from './baseline.js';
 import type { TrendMarket, TrendingData } from './trending.js';
 
 const raw: unknown = JSON.parse(
@@ -47,10 +51,81 @@ describe('the drawer’s words', () => {
       'Polymarket events opened in the last 30 days with $250k+ traded, grouped by shared tags.',
     );
   });
-  it('say why there is no before-the-news window, on the day the file was made', () => {
+  it('say why there are no news times, and what the windows are measured against instead', () => {
     expect(trendStatus(d)).toBe(
+      "News time not measured (GDELT didn't answer on Dec 4); measured against the first big price move instead.",
+    );
+    // A file with no price moves says it has no window at all.
+    const old = structuredClone(d);
+    for (const s of old.stories)
+      for (const m of s.markets) {
+        delete m.priceMove;
+        delete m.beforeMove;
+        delete m.baseline;
+      }
+    expect(trendStatus(old)).toBe(
       "News time not measured yet: GDELT didn't answer on Dec 4. Without it there is no before-the-news window, so this shows where new money went, not when.",
     );
+    expect(trendSummary(old)).toBeNull();
+    expect(trendMoveLine(old.stories[0]?.markets[0] as TrendMarket)).toBeNull();
+  });
+
+  it('say when and how far the price moved, and what new wallets did in the 72 h before', () => {
+    const m = market({
+      priceMove: { at: '2026-11-13T09:00:00+00:00', from: 0.12, to: 0.61 },
+      beforeMove: {
+        freshYes72h: 25_334.13,
+        freshNo72h: 26_342.81,
+        pAt72hBefore: 0.12,
+        pAt1hBefore: 0.4,
+        marketOpenHoursBefore: 200,
+      },
+      baseline: {
+        state: 'compared',
+        total: 51_676.94,
+        windows: 137,
+        below: 82,
+        median: 42_626.98,
+        busiest: { end: '2026-11-18T21:00:00+00:00', total: 78_780.73 },
+        share: 82 / 137,
+        verdict: 'ordinary',
+      },
+    });
+    expect(trendMoveLine(m)).toBe(
+      'The price moved from 12% to 61% by Nov 13, 09:00 UTC. In the 72 h before, new-wallet fills moved $25k toward YES and $26k toward NO.',
+    );
+    // The same sentence as on the hand-checked Nvidia market, from the same function.
+    expect(trendBaselineLine(m)).toBe(
+      'That was more than in 82 of its 137 earlier 72-hour windows (median $43k; the busiest, $79k, ended Nov 18). Ordinary for this market.',
+    );
+    expect(trendMoveLine(market({ priceMove: null, beforeMove: null, baseline: null }))).toBe(
+      'The price never moved 30 points within 72 hours, so there is no moment to measure before.',
+    );
+    expect(
+      trendBaselineLine(market({ priceMove: null, beforeMove: null, baseline: null })),
+    ).toBeNull();
+  });
+
+  it('count, at the top, the markets with a move and those whose money before it was unusual', () => {
+    const moved = d.stories
+      .flatMap((s) => s.markets)
+      .filter((m) => m.priceMove !== null && m.priceMove !== undefined);
+    const unusual = moved.filter((m) => m.baseline?.verdict === 'unusual').length;
+    const little = moved.filter((m) => m.baseline?.state === 'little').length;
+    expect(trendSummary(d)).toBe(
+      `Of ${moved.length.toString()} rule-found markets with a big price move, ${unusual.toString()} had new-wallet money that was unusual for the market in the 72 h before it.${little === 0 ? '' : ` ${little.toString()} had too little history to compare.`}`,
+    );
+    expect(trendSummary(d)).toBe(
+      'Of 11 rule-found markets with a big price move, 2 had new-wallet money that was unusual for the market in the 72 h before it. 6 had too little history to compare.',
+    );
+  });
+
+  it('use the same threshold for unusual as the hand-checked markets', () => {
+    for (const m of d.stories.flatMap((s) => s.markets)) {
+      const b = m.baseline;
+      if (b?.state === 'compared')
+        expect(b.verdict).toBe(b.share >= UNUSUAL_SHARE ? 'unusual' : 'ordinary');
+    }
   });
   it('count a market’s fills and its new-wallet fills, and say where the money went', () => {
     expect(trendCounts(market(), 30)).toBe(
@@ -157,5 +232,19 @@ describe('parseTrending', () => {
     const f = b.stories.flatMap((s) => s.markets.flatMap((m) => m.largest))[0];
     if (f !== undefined) f.wallet = 'W1';
     expect(() => parseTrending(b)).toThrow(/label like T1/);
+  });
+  it('refuses a move without its window, or a baseline state it does not know', () => {
+    const a = structuredClone(raw) as {
+      stories: Array<{ markets: Array<Record<string, unknown>> }>;
+    };
+    const m = a.stories.flatMap((s) => s.markets).find((x) => x['priceMove'] !== null);
+    if (m !== undefined) m['beforeMove'] = null;
+    expect(() => parseTrending(a)).toThrow(/needs its window/);
+    const b = structuredClone(raw) as {
+      stories: Array<{ markets: Array<Record<string, unknown>> }>;
+    };
+    const n = b.stories.flatMap((s) => s.markets).find((x) => x['baseline'] !== null);
+    if (n !== undefined) (n['baseline'] as Record<string, unknown>)['state'] = 'maybe';
+    expect(() => parseTrending(b)).toThrow(/baseline state/);
   });
 });

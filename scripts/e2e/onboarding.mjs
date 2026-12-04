@@ -272,7 +272,7 @@ try {
           await page.waitForSelector('.evx-dlg .trend-status');
           const status = await page.$eval('.evx-dlg .trend-status', (e) => e.textContent);
           check(
-            /^News time not measured yet: /.test(status ?? ''),
+            /^News time not measured/.test(status ?? ''),
             `${tag}: the found-by-rule drawer says why there is no window`,
           );
           check(page.url().includes('#trend='), `${tag}: the drawer is in the hash`);

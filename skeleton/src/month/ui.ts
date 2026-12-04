@@ -24,6 +24,9 @@ import {
   trendState,
   trendStatus,
   trendingOk,
+  trendBaselineLine,
+  trendMoveLine,
+  trendSummary,
 } from './trending.js';
 import type { TrendingData } from './trending.js';
 import type { MonthDialog } from './dialog.js';
@@ -234,6 +237,7 @@ export function mountMonth(
     const h = el('h2', undefined, 'Found by rule');
     h.id = 'month-trend-h';
     const rule = el('p', 'month-trend-rule', trendRule(trending));
+    const summary = trendSummary(trending);
     const list = el('div', 'month-trend-list');
     for (const s of trending.stories) {
       const b = el('button', 'month-trend-btn');
@@ -243,7 +247,12 @@ export function mountMonth(
       b.addEventListener('click', () => openTrend(s.id, b));
       list.appendChild(b);
     }
-    trendBox.append(h, rule, list);
+    trendBox.append(
+      h,
+      rule,
+      ...(summary === null ? [] : [el('p', 'month-trend-summary', summary)]),
+      list,
+    );
   } else trendBox.hidden = true;
   const coverage = coverageLines(data);
   const cov = el('div', 'month-coverage');
@@ -887,7 +896,20 @@ export function mountMonth(
               'trend-counts',
               `Opened ${dayLabel(ms(m.opened))} · ${trendCounts(m, trending.window.days)}`,
             ),
-            el('p', 'trend-money', trendMoney(m)),
+            ...(() => {
+              // Measured before the first big price move, as the hand-checked markets are before the news.
+              const move = trendMoveLine(m);
+              const base = trendBaselineLine(m);
+              return [
+                ...(move === null ? [] : [el('p', 'trend-move', move)]),
+                ...(base === null ? [] : [el('p', 'trend-baseline', base)]),
+              ];
+            })(),
+            el(
+              'p',
+              'trend-money',
+              trendMoney(m, 'priceMove' in m ? trending.window.days : undefined),
+            ),
             el('p', 'trend-state', trendState(m)),
           );
           if (m.largest.length > 0) {

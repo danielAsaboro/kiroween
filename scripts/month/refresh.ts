@@ -85,7 +85,12 @@ async function main(): Promise<void> {
   );
   if (args.noNews) {
     const trending = await buildTrending(
-      { events: world.events, fills: world.fills, firstActivity: world.firstActivity },
+      {
+        events: world.events,
+        fills: world.fills,
+        firstActivity: world.firstActivity,
+        prices: world.prices,
+      },
       { days: args.days, asOf: args.asOf, log },
     );
     assertClean(trending);
