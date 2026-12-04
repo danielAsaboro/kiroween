@@ -11,6 +11,7 @@ import {
   firingLines,
   KINDS,
 } from '../src/evidence/evidence.js';
+import { leadStory } from '../src/evidence/lead.js';
 import { shareText } from '../src/evidence/share.js';
 import { whyItDied } from '../src/evidence/why.js';
 import { epitaph } from '../src/ui/haunt.js';
@@ -53,6 +54,10 @@ describe('the words the board writes about itself', () => {
     }
     for (const tell of evidenceTells(data)) {
       for (const k of KINDS) for (const r of evidenceRows(data, tell, k)) texts.push(r.question);
+    }
+    for (const tell of ['fresh-wallets', 'tankers']) {
+      const l = leadStory(data, tell);
+      if (l !== null) texts.push(l.headline, l.detail, l.verdictLine, l.shareLine ?? '');
     }
     for (const m of data.walkForward.markets) {
       const c = caseFile(data, m.id);

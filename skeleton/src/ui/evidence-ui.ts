@@ -20,6 +20,8 @@ import {
   weekGroups,
 } from '../evidence/evidence.js';
 import type { CaseFile, Closer, EvidenceRow, Kind, WeekGroup } from '../evidence/evidence.js';
+import { leadStory } from '../evidence/lead.js';
+import type { LeadStory } from '../evidence/lead.js';
 import { hashFor, parseHash, shareText } from '../evidence/share.js';
 import type { BoardData } from '../grader/types.js';
 
@@ -31,6 +33,8 @@ export type DrawerView = 'market' | 'week';
 export interface EvidenceApi {
   /** Open the rows behind one count of a tell. */
   openDrawer(tell: string, kind: Kind, opener?: HTMLElement | null, view?: DrawerView): void;
+  /** Open "Who moves first?": the lead-lag evidence for a tell. */
+  openLead(tell: string, opener?: HTMLElement | null): void;
   /** Open the case file of one market. */
   openCase(id: string, opener?: HTMLElement | null): void;
   /** Copy a tell's verdict as plain text; resolves true when it was copied. */
@@ -437,6 +441,116 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     entry.dialog.querySelector<HTMLElement>('.evx-seg button[aria-pressed="true"]')?.focus();
   }
 
+  // ── Who moves first? ────────────────────────────────────────────────────
+
+  /** Bars of the correlation by lag (or the two tanker correlations), with a zero line and the peak picked out. */
+  function leadChart(story: LeadStory): SVGSVGElement {
+    const W = 560;
+    const H = 200;
+    const top = 16;
+    const bottom = 34;
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W.toString()} ${H.toString()}`);
+    svg.setAttribute('class', 'evx-chart evx-lead');
+    svg.setAttribute('role', 'img');
+    const peak = story.bars.find((b) => b.peak === true);
+    svg.setAttribute(
+      'aria-label',
+      story.kind === 'lags'
+        ? `Correlation between new-wallet money and the price change, by lag from −24 to +24 hours.${peak === undefined ? '' : ` Strongest at ${peak.label} hours, ${peak.r.toFixed(2)}.`} ${story.headline}`
+        : `Tanker counts against the price, forward and back. ${story.headline}`,
+    );
+    const node = (name: string, attrs: Record<string, string>): SVGElement => {
+      const e = document.createElementNS(SVG_NS, name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return e;
+    };
+    const text = (x: number, y: number, t: string, cls: string, anchor = 'middle'): SVGElement => {
+      const e = node('text', {
+        x: x.toFixed(1),
+        y: y.toFixed(1),
+        class: cls,
+        'text-anchor': anchor,
+      });
+      e.textContent = t;
+      return e;
+    };
+    const max = Math.max(0.05, ...story.bars.map((b) => Math.abs(b.r)));
+    const mid = top + (H - top - bottom) / 2;
+    const half = (H - top - bottom) / 2 - 4;
+    const n = story.bars.length;
+    const slot = (W - 20) / n;
+    const x0 = (i: number): number => 10 + i * slot;
+    story.bars.forEach((b, i) => {
+      const h = (Math.abs(b.r) / max) * half;
+      const rect = node('rect', {
+        x: (x0(i) + slot * 0.15).toFixed(1),
+        width: (slot * 0.7).toFixed(1),
+        y: (b.r >= 0 ? mid - h : mid).toFixed(1),
+        height: Math.max(0.5, h).toFixed(1),
+        class: `evx-bar${b.peak === true ? ' evx-bar--peak' : ''}${story.kind === 'pair' ? ' evx-bar--pair' : ''}`,
+      });
+      const t = document.createElementNS(SVG_NS, 'title');
+      t.textContent = `${story.kind === 'lags' ? `lag ${b.label} h` : b.label}: correlation ${b.r.toFixed(3)}`;
+      rect.appendChild(t);
+      rect.dataset['lag'] = b.lag === undefined ? b.label : b.lag.toString();
+      svg.appendChild(rect);
+      if (story.kind === 'pair')
+        svg.appendChild(text(x0(i) + slot / 2, H - 14, `${b.label} ${b.r.toFixed(2)}`, 'evx-axis'));
+    });
+    svg.appendChild(
+      node('line', {
+        x1: '0',
+        x2: W.toString(),
+        y1: mid.toString(),
+        y2: mid.toString(),
+        class: 'evx-zero',
+      }),
+    );
+    if (story.kind === 'lags') {
+      const zero = story.bars.findIndex((b) => b.lag === 0);
+      if (zero >= 0) {
+        const zx = x0(zero) + slot / 2;
+        svg.appendChild(
+          node('line', {
+            x1: zx.toFixed(1),
+            x2: zx.toFixed(1),
+            y1: top.toString(),
+            y2: (H - bottom).toString(),
+            class: 'evx-zero evx-zero--v',
+          }),
+        );
+        svg.appendChild(text(zx, H - 18, '0', 'evx-axis'));
+        svg.appendChild(text(zx - 8, 11, 'price first', 'evx-axis evx-side', 'end'));
+        svg.appendChild(text(zx + 8, 11, 'wallets first', 'evx-axis evx-side', 'start'));
+      }
+      story.bars.forEach((b, i) => {
+        if (b.lag !== undefined && b.lag !== 0 && b.lag % 6 === 0)
+          svg.appendChild(text(x0(i) + slot / 2, H - 18, b.label, 'evx-axis'));
+      });
+      svg.appendChild(text(W / 2, H - 4, 'lag in hours', 'evx-axis'));
+    }
+    return svg;
+  }
+
+  function openLead(tell: string, opener: HTMLElement | null = null): void {
+    const story = leadStory(data, tell);
+    if (story === null) return;
+    const { entry, body } = shell(
+      'drawer',
+      `Who moves first? ${tellName(tell)}`,
+      hashFor({ tell, view: 'lead' }),
+      opener ?? (document.activeElement as HTMLElement | null),
+      `Close who moves first for ${tellName(tell)}`,
+    );
+    entry.dialog.classList.add('evx-dlg--lead');
+    body.appendChild(el('p', 'evx-lead-headline', story.headline));
+    body.appendChild(leadChart(story));
+    body.appendChild(el('p', 'evx-count', story.detail));
+    body.appendChild(el('p', 'evx-count evx-verdict-line', story.verdictLine));
+    entry.dialog.querySelector<HTMLElement>('.evx-close')?.focus();
+  }
+
   // ── Case file ───────────────────────────────────────────────────────────
 
   function chart(c: CaseFile): SVGSVGElement {
@@ -610,7 +724,8 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     closeAll();
     if (route.kind === 'tell') {
       const card = o.focusTell?.(route.tell) ?? null;
-      openDrawer(route.tell, route.evidence, card);
+      if (route.view === 'lead') openLead(route.tell, card);
+      else openDrawer(route.tell, route.evidence, card);
     } else {
       openCase(route.id, null);
     }
@@ -629,5 +744,5 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     else if (parseHash(location.hash, data) !== null && top()?.hash !== location.hash) applyHash();
   });
 
-  return { openDrawer, openCase, copyVerdict, applyHash, closeAll };
+  return { openDrawer, openLead, openCase, copyVerdict, applyHash, closeAll };
 }

@@ -295,7 +295,7 @@ describe('app-one smoke', () => {
 
     it('the counts on a score card are buttons with names, and each opens exactly its rows', () => {
       mountAppOne(document.getElementById('app') as HTMLElement);
-      const btns = [...card('tankers').querySelectorAll<HTMLElement>('.ev-btn')];
+      const btns = [...card('tankers').querySelectorAll<HTMLElement>('.ev-btn[data-kind]')];
       expect(btns.map((b) => b.textContent)).toEqual(['14 hits', '47 false alarms', '84 misses']);
       expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual([
         'Show the 14 hits for Tankers',
@@ -303,7 +303,7 @@ describe('app-one smoke', () => {
         'Show the 84 misses for Tankers',
       ]);
       expect(
-        [...card('fresh-wallets').querySelectorAll('.ev-btn')].map((b) => b.textContent),
+        [...card('fresh-wallets').querySelectorAll('.ev-btn[data-kind]')].map((b) => b.textContent),
       ).toEqual(['16 hits', '18 false alarms', '82 misses']);
       (btns[1] as HTMLElement).click();
       expect(document.querySelector('.evx-dlg h2')?.textContent).toBe('Tankers: 47 false alarms');
@@ -321,6 +321,37 @@ describe('app-one smoke', () => {
         'on 8 · 6 · 46 weeks',
       );
       expect(card('pizza')?.querySelector('.weeks-line') ?? null).toBeNull();
+    });
+
+    it('each card with lead-lag evidence has a Who moves first? button beside the counts', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      for (const tell of ['fresh-wallets', 'tankers']) {
+        const btn = card(tell).querySelector<HTMLElement>('.lead-btn') as HTMLElement;
+        expect(btn.textContent).toBe('Who moves first?');
+        expect(btn.getAttribute('aria-label')).toMatch(/^Who moves first, .+ or the price\?/);
+        expect(btn.parentElement?.querySelectorAll('.ev-btn[data-kind]')).toHaveLength(3);
+      }
+      expect(card('pizza')?.querySelector('.lead-btn') ?? null).toBeNull();
+      card('fresh-wallets').querySelector<HTMLElement>('.lead-btn')?.click();
+      expect(document.querySelector('.evx-dlg--lead .evx-lead-headline')?.textContent).toContain(
+        'New-wallet money comes first, by about 1 hour.',
+      );
+      expect(location.hash).toBe('#tell=fresh-wallets&view=lead');
+    });
+
+    it('the card says it in words, from the same story', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      expect(card('fresh-wallets').textContent).toContain(
+        'New-wallet money comes first, by about 1 hour.',
+      );
+      expect(card('fresh-wallets').textContent).not.toContain('Granger');
+    });
+
+    it('#tell=fresh-wallets&view=lead opens the panel on load', () => {
+      history.replaceState(null, '', '/#tell=fresh-wallets&view=lead');
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      expect(document.querySelector('.evx-dlg--lead')).not.toBeNull();
+      expect(card('fresh-wallets').classList.contains('card--focus')).toBe(true);
     });
 
     it('a Killed card says why it died, from its own numbers', () => {
@@ -488,7 +519,7 @@ describe('app-one smoke', () => {
         'vs the market with a base-rate shift',
         '+0.000',
         '[−0.005, +0.005]',
-        'Leads the price: no (lagged corr -0.06 forward, -0.08 back, n=215)',
+        'No lead: tanker counts and the price move together or not at all.',
       ]) {
         expect(t).toContain(v);
       }

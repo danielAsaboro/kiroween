@@ -51,6 +51,7 @@ import type { ValOf } from './mount.js';
 import type { EvidenceApi } from './evidence-ui.js';
 import { evidenceTells, KINDS, KIND_WORD, weekCounts } from '../evidence/evidence.js';
 import type { Kind } from '../evidence/evidence.js';
+import { leadStory } from '../evidence/lead.js';
 import { whyItDied } from '../evidence/why.js';
 import { shareText } from '../evidence/share.js';
 
@@ -1045,6 +1046,20 @@ export function createDesk(ctx: DeskContext): Desk {
       b.append(sw(swatch[k]), document.createTextNode(text));
       hl.appendChild(b);
     });
+    // "Did they move first?": the lead-lag evidence, where the study has some for this tell.
+    if (openable && data !== undefined && leadStory(data, c.tell) !== null) {
+      const dot = h('span', 'ev-dot', '·');
+      dot.setAttribute('aria-hidden', 'true');
+      const lead = h('button', 'ev-btn lead-btn', 'Who moves first?');
+      lead.type = 'button';
+      lead.dataset['tell'] = c.tell;
+      lead.dataset['view'] = 'lead';
+      lead.setAttribute(
+        'aria-label',
+        `Who moves first, ${label(c.tell)} or the price? Open the evidence`,
+      );
+      hl.append(dot, lead);
+    }
     card.appendChild(hl);
     // One surge is one reading shared by every market open that week: the same counts in separate weeks.
     if (openable && data !== undefined) {
@@ -1084,8 +1099,16 @@ export function createDesk(ctx: DeskContext): Desk {
       card.appendChild(r);
     }
     if (c.leadsPrice !== null) {
+      // In words from the study's own numbers, so the card and the panel say the same thing.
+      const story = data === undefined ? null : leadStory(data, c.tell);
       const lp = h('div', 'hl');
-      lp.appendChild(span(`Leads the price: ${c.leadsPrice}`));
+      lp.appendChild(
+        span(
+          story === null
+            ? `Leads the price: ${c.leadsPrice}`
+            : (story.headline.split('. ')[0]?.replace(/\.$/, '').concat('.') ?? ''),
+        ),
+      );
       card.appendChild(lp);
     }
     // Share the verdict: plain text on the clipboard, and a link that reopens this card.
@@ -1167,6 +1190,10 @@ export function createDesk(ctx: DeskContext): Desk {
   sc.addEventListener('click', (e) => {
     const target = e.target as Element;
     const ev = target.closest<HTMLElement>('.ev-btn');
+    if (ev?.dataset['view'] === 'lead' && ev.dataset['tell'] !== undefined) {
+      ctx.evidence?.openLead(ev.dataset['tell'], ev);
+      return;
+    }
     if (ev?.dataset['tell'] !== undefined && ev.dataset['kind'] !== undefined) {
       ctx.evidence?.openDrawer(ev.dataset['tell'], ev.dataset['kind'] as Kind, ev);
       return;

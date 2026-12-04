@@ -405,6 +405,14 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .evx-dot--ours { fill: var(--pumpkin); }
 .evx-outcome { stroke: var(--hair2); stroke-dasharray: 3 3; }
 .evx-axis { fill: var(--fg3); font: 500 10px var(--sans); }
+.evx-lead-headline { margin: 0; font: 600 16px/1.4 var(--sans); color: var(--fg); }
+.evx-bar { fill: var(--fg3); }
+.evx-bar--pair { fill: var(--ghost); }
+.evx-bar--peak { fill: var(--pumpkin); }
+.evx-zero { stroke: var(--hair2); stroke-width: 1; }
+.evx-side { fill: var(--fg2); font-size: 11px; }
+.evx-dlg--lead .evx-chart { max-height: 240px; }
+.evx-verdict-line { color: var(--fg); }
 .evx-fired--fresh-wallets { fill: var(--pumpkin); }
 .evx-fired--tankers { fill: var(--ghost); }
 .evx-legend { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--fg2); }

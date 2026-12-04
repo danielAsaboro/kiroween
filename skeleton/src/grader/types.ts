@@ -90,6 +90,25 @@ export interface Provenance {
   nMarketsScored: number;
 }
 
+/** Wallet money against the price change, by lag (hours). A positive lag is wallets first. */
+export interface LeadLagWallets {
+  markets: number;
+  hours: number;
+  /** One correlation per lag, in lag order (−24 … +24). */
+  xcorr: Array<{ lag: number; r: number }>;
+  peakLag: number;
+  peakCorr: number;
+  grangerWalletToPrice: number;
+  grangerPriceToWallet: number;
+}
+
+/** Tanker counts against the price: the lagged correlations, forward and back. */
+export interface LeadLagTankers {
+  n: number;
+  forward: number;
+  backward: number;
+}
+
 export interface BoardData {
   walkForward: {
     markets: MarketEntry[];
@@ -109,6 +128,8 @@ export interface BoardData {
   /** Headline Brier skill of the model in use against the market, with its 95 % interval. */
   headline?: { value: number; ci95: [number, number] };
   tells: Record<string, TellRecord>;
+  /** Lead-lag evidence per tell, from the study. */
+  leadLag?: { 'fresh-wallets'?: LeadLagWallets; tankers?: LeadLagTankers };
   replay?: ReplayData;
   notes?: BoardNote[];
   models?: ModelEntry[];

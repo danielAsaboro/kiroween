@@ -70,6 +70,55 @@ function optionalScore<K extends 'M2' | 'M2T'>(
   return {};
 }
 
+const num = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+
+/** The lead-lag blocks of the score table (leadlag_T2 for wallets, leadlag_T1 for tankers), when present and whole. */
+function leadLagOf(st: Record<string, unknown>): BoardData['leadLag'] {
+  const out: NonNullable<BoardData['leadLag']> = {};
+  const w = st['leadlag_T2'];
+  if (isRecord(w) && isRecord(w['xcorr'])) {
+    const xcorr = Object.entries(w['xcorr'])
+      .map(([lag, r]) => ({ lag: Number(lag), r: num(r) }))
+      .filter((x): x is { lag: number; r: number } => Number.isInteger(x.lag) && x.r !== undefined)
+      .sort((a, b) => a.lag - b.lag);
+    const m = num(w['markets']);
+    const h = num(w['hours']);
+    const pl = num(w['peak_lag_excl0']);
+    const pc = num(w['peak_corr']);
+    const g1 = num(w['granger_wallet_to_price_p']);
+    const g2 = num(w['granger_price_to_wallet_p']);
+    if (
+      xcorr.length > 0 &&
+      m !== undefined &&
+      h !== undefined &&
+      pl !== undefined &&
+      pc !== undefined &&
+      g1 !== undefined &&
+      g2 !== undefined
+    ) {
+      out['fresh-wallets'] = {
+        markets: m,
+        hours: h,
+        xcorr,
+        peakLag: pl,
+        peakCorr: pc,
+        grangerWalletToPrice: g1,
+        grangerPriceToWallet: g2,
+      };
+    }
+  }
+  const t = st['leadlag_T1'];
+  if (isRecord(t)) {
+    const n = num(t['n']);
+    const f = num(t['corr_forward']);
+    const b = num(t['corr_backward']);
+    if (n !== undefined && f !== undefined && b !== undefined)
+      out['tankers'] = { n, forward: f, backward: b };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function fireLinesOf(v: unknown): { fireLines?: Record<string, FireLine> } {
   if (!isRecord(v)) return {};
   const out: Record<string, FireLine> = {};
@@ -158,6 +207,8 @@ export function parseBoardData(raw: unknown): BoardData {
     const prov: Provenance = { preregSha256: p, inputHash: h, nRowsScored: nr, nMarketsScored: nm };
     out.provenance = prov;
   }
+  const leadLag = leadLagOf(st);
+  if (leadLag !== undefined) out.leadLag = leadLag;
   if (Array.isArray(root['notes'])) out.notes = root['notes'] as BoardNote[];
   return out;
 }

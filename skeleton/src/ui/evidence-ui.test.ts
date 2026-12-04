@@ -133,6 +133,65 @@ describe('evidence dialogs', () => {
     );
   });
 
+  it('opens "Who moves first?" with the headline, the bars, the detail and the verdict line', () => {
+    api.openLead('fresh-wallets', opener);
+    const dlg = document.querySelector('.evx-dlg--lead') as HTMLElement;
+    expect(dlg.getAttribute('role')).toBe('dialog');
+    expect(dlg.getAttribute('aria-modal')).toBe('true');
+    expect(document.getElementById(dlg.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+      'Who moves first? Fresh wallets',
+    );
+    expect(dlg.querySelector('.evx-close')?.getAttribute('aria-label')).toBe(
+      'Close who moves first for Fresh wallets',
+    );
+    expect(dlg.querySelector('.evx-lead-headline')?.textContent).toBe(
+      'New-wallet money comes first, by about 1 hour. The link is real but weak: correlation 0.10 at its peak.',
+    );
+    const chart = dlg.querySelector('svg.evx-lead') as SVGElement;
+    expect(chart.getAttribute('role')).toBe('img');
+    expect(chart.querySelectorAll('rect.evx-bar')).toHaveLength(49);
+    const peak = chart.querySelectorAll('rect.evx-bar--peak');
+    expect(peak).toHaveLength(1);
+    expect((peak[0] as SVGElement).dataset['lag']).toBe('1');
+    expect(chart.querySelector('line.evx-zero--v')).not.toBeNull();
+    const words = [...chart.querySelectorAll('text')].map((t) => t.textContent);
+    expect(words).toContain('price first');
+    expect(words).toContain('wallets first');
+    expect([...dlg.querySelectorAll('.evx-count')].map((p) => p.textContent)).toEqual([
+      '22 markets, 7,370 hours. Wallets → price: p < 1e-17. Price → wallets: p = 0.45.',
+      "An hour's head start is too short for a weekly forecast, so it doesn't change the grade.",
+    ]);
+    expect(location.hash).toBe('#tell=fresh-wallets&view=lead');
+  });
+
+  it('shows the two tanker correlations as two bars, traps focus and closes on Esc', () => {
+    api.openLead('tankers', opener);
+    const dlg = document.querySelector('.evx-dlg--lead') as HTMLElement;
+    expect(dlg.querySelector('.evx-lead-headline')?.textContent).toBe(
+      'No lead: tanker counts and the price move together or not at all.',
+    );
+    expect(dlg.querySelectorAll('rect.evx-bar')).toHaveLength(2);
+    expect(dlg.contains(document.activeElement)).toBe(true);
+    expect(host.querySelector('main')?.hasAttribute('inert')).toBe(true);
+    keydown(document.activeElement as Element, 'Tab');
+    expect(dlg.contains(document.activeElement)).toBe(true);
+    keydown(document.activeElement as Element, 'Escape');
+    expect(document.querySelector('.evx-dlg')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(location.hash).toBe('');
+  });
+
+  it('reopens from #tell=fresh-wallets&view=lead, and opens nothing for a tell without evidence', () => {
+    history.replaceState(null, '', '/app-one/#tell=fresh-wallets&view=lead');
+    api.applyHash();
+    expect(document.querySelector('.evx-dlg--lead h2')?.textContent).toBe(
+      'Who moves first? Fresh wallets',
+    );
+    api.closeAll();
+    api.openLead('pizza', opener);
+    expect(document.querySelector('.evx-dlg')).toBeNull();
+  });
+
   it('switches between the three counts inside the drawer', () => {
     api.openDrawer('fresh-wallets', 'hit', opener);
     const names = [...document.querySelectorAll('.evx-seg:not(.evx-seg--view) button')].map(

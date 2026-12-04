@@ -1,6 +1,7 @@
 import type { BoardData } from '../grader/types.js';
 import { DELTA_VS, countsPhrase, labelOf } from '../landing/verdict.js';
 import { KINDS, readingIsShared, weekCounts } from './evidence.js';
+import { leadStory } from './lead.js';
 import type { Kind } from './evidence.js';
 
 const signed3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3)}`;
@@ -27,14 +28,21 @@ export function shareText(data: BoardData, tell: string, boardUrl: string): stri
     t.verdict === 'killed'
       ? "Adding it didn't beat the market."
       : `Adding it changed forecasts by ΔBrier ${d === undefined ? 'n/a' : signed3(d)} ${DELTA_VS}.`;
-  return `${labelOf(tell)} as a strike omen: ${counts} on ${n.toString()} settled Polymarket markets. ${verdict} ${boardUrl}${hashFor({ tell })}`;
+  // Did they move first? One sentence from the lead-lag evidence, when there is any to give.
+  const lead = leadStory(data, tell)?.shareLine;
+  const tail = lead === null || lead === undefined ? verdict : `${verdict} ${lead}`;
+  return `${labelOf(tell)} as a strike omen: ${counts} on ${n.toString()} settled Polymarket markets. ${tail} ${boardUrl}${hashFor({ tell })}`;
 }
 
-export type Route = { kind: 'tell'; tell: string; evidence: Kind } | { kind: 'market'; id: string };
+export type Route =
+  { kind: 'tell'; tell: string; evidence: Kind; view?: 'lead' } | { kind: 'market'; id: string };
 
 /** The hash for a link: `#tell=tankers` (hits), `#tell=tankers&kind=miss` or `#market=508671`. */
-export function hashFor(r: { tell: string; evidence?: Kind } | { market: string }): string {
+export function hashFor(
+  r: { tell: string; evidence?: Kind; view?: 'lead' } | { market: string },
+): string {
   if ('market' in r) return `#market=${encodeURIComponent(r.market)}`;
+  if (r.view === 'lead') return `#tell=${encodeURIComponent(r.tell)}&view=lead`;
   const kind = r.evidence !== undefined && r.evidence !== 'hit' ? `&kind=${r.evidence}` : '';
   return `#tell=${encodeURIComponent(r.tell)}${kind}`;
 }
@@ -46,6 +54,10 @@ export function parseHash(hash: string, data: BoardData): Route | null {
   if (tell !== null && data.walkForward.fireLines?.[tell] !== undefined) {
     const k = p.get('kind');
     const kind = KINDS.find((x) => x === k) ?? 'hit';
+    // #tell=<id>&view=lead opens "Who moves first?" when there is lead-lag evidence for the tell.
+    if (p.get('view') === 'lead' && leadStory(data, tell) !== null) {
+      return { kind: 'tell', tell, evidence: kind, view: 'lead' };
+    }
     return { kind: 'tell', tell, evidence: kind };
   }
   const id = p.get('market');

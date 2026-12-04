@@ -242,7 +242,7 @@ describe('whyItDied', () => {
   it('says the wallets lead the price but the forecast has caught up, with the ΔBrier figure', () => {
     const w = whyItDied(data, 'fresh-wallets');
     expect(w).toBe(
-      'The wallets move before the price (about 1 h; Granger p<1e-17, reverse p=0.47), but by the weekly forecast the price has already caught up, so adding them made forecasts worse by 0.007 (ΔBrier −0.007 vs the market with a base-rate shift).',
+      'The wallets move before the price (about 1 h, correlation 0.10 at its peak), but by the weekly forecast the price has already caught up, so adding them made forecasts worse by 0.007 (ΔBrier −0.007 vs the market with a base-rate shift).',
     );
     expect(data.tells['fresh-wallets']?.leadsPrice).toContain('about 1 h');
   });

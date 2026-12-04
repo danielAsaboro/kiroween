@@ -1,5 +1,6 @@
 import type { BoardData } from '../grader/types.js';
 import { weekCounts } from './evidence.js';
+import { leadStory } from './lead.js';
 import { DELTA_VS, WORSE_BY } from '../landing/verdict.js';
 
 export { DELTA_VS };
@@ -33,7 +34,7 @@ export function whyItDied(data: BoardData, tell: string): string | null {
       delta <= -WORSE_BY
         ? `adding them made forecasts worse by ${Math.abs(delta).toFixed(3)}`
         : 'adding them did not improve forecasts';
-    return `The wallets move before the price (${leadText(t.leadsPrice)}), but by the weekly forecast the price has already caught up, so ${effect} (ΔBrier ${signed3(delta)} ${DELTA_VS}).`;
+    return `The wallets move before the price (${leadStory(data, tell)?.brief ?? leadText(t.leadsPrice)}), but by the weekly forecast the price has already caught up, so ${effect} (ΔBrier ${signed3(delta)} ${DELTA_VS}).`;
   }
 
   if (t.hits === undefined || t.falseAlarms === undefined) return null;
