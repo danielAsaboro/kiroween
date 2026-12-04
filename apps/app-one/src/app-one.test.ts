@@ -4,6 +4,8 @@ import { ADVICE, DEFAULT_PLAYHEAD, LASTH, SETTLED } from '@kiroween/skeleton';
 import type { ForwardSource, ForwardState } from '@kiroween/skeleton';
 import { layoutTree } from '@kiroween/skeleton';
 import { buildAppOneTree } from './seed.js';
+import { CALL_KEY, callVerdict, parseBoardData } from '@kiroween/skeleton';
+import boardData from '../../../fixtures/omens/board-data.json';
 import { mountAppOne } from './main.js';
 
 const island = (): string => document.querySelector('.island')?.textContent ?? '';
@@ -14,6 +16,8 @@ const NOW = (): number => Date.parse('2026-12-02T06:00:00Z');
 describe('app-one smoke', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="app"></div>';
+    // The call card is asked once per session; these tests start with it answered.
+    sessionStorage.setItem(CALL_KEY, 'skip');
   });
 
   it('mounts without throwing and shows the lead question in the index', () => {
@@ -86,6 +90,88 @@ describe('app-one smoke', () => {
     expect(document.querySelector('.card--killed .card-art')?.getAttribute('data-art')).toBe(
       'tombstone',
     );
+  });
+
+  describe('the call', () => {
+    const root = (): HTMLElement => document.getElementById('app') as HTMLElement;
+    const card = (): HTMLElement | null => document.querySelector('.call');
+    beforeEach(() => {
+      sessionStorage.clear();
+      history.replaceState(null, '', '/');
+    });
+
+    it('opens at the start with a card that has a name and three ways to start the replay', () => {
+      const ui = mountAppOne(root());
+      expect(ui.getPlayhead()).toBe(0);
+      const c = card() as HTMLElement;
+      expect(c.getAttribute('role')).toBe('dialog');
+      expect(c.getAttribute('aria-label')).toBe('Make your call');
+      expect(c.querySelector('.call-text')?.textContent).toBe(
+        'Feb 20. Tankers are surging: 14 aircraft, well above normal. The market says 26%. Will the US strike Iran by Feb 28?',
+      );
+      expect([...c.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+        "Yes, it's coming",
+        "No, it's routine",
+        'Skip',
+      ]);
+      expect(document.activeElement?.textContent).toBe("Yes, it's coming");
+      ui.pause();
+    });
+
+    it('each answer starts the replay and is kept for the session only', () => {
+      for (const [index, stored] of [
+        [0, 'yes'],
+        [1, 'no'],
+        [2, 'skip'],
+      ] as const) {
+        sessionStorage.clear();
+        document.body.innerHTML = '<div id="app"></div>';
+        const ui = mountAppOne(root());
+        (card()?.querySelectorAll('button')[index] as HTMLElement).click();
+        expect(card()).toBeNull();
+        expect(ui.isPlaying()).toBe(true);
+        expect(sessionStorage.getItem(CALL_KEY)).toBe(stored);
+        ui.pause();
+        expect(localStorage.getItem(CALL_KEY)).toBeNull();
+      }
+    });
+
+    it('Esc is Skip, and the board’s own shortcuts stay out of the card', () => {
+      const ui = mountAppOne(root());
+      const stray = vi.fn();
+      root().addEventListener('keydown', stray);
+      (document.activeElement as Element).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      expect(card()).toBeNull();
+      expect(sessionStorage.getItem(CALL_KEY)).toBe('skip');
+      expect(ui.isPlaying()).toBe(true);
+      expect(stray).not.toHaveBeenCalled();
+      ui.pause();
+    });
+
+    it('does not ask again after a reload in the same session, and opens at the settle', () => {
+      sessionStorage.setItem(CALL_KEY, 'no');
+      const ui = mountAppOne(root());
+      expect(card()).toBeNull();
+      expect(ui.getPlayhead()).toBe(SETTLED);
+    });
+
+    it('does not ask when opened from a link or at a chosen time', () => {
+      history.replaceState(null, '', '/#tell=tankers');
+      expect(mountAppOne(root()) && card()).toBeNull();
+      history.replaceState(null, '', '/#market=508671');
+      expect(mountAppOne(root()) && card()).toBeNull();
+      history.replaceState(null, '', '/');
+      const ui = mountAppOne(root(), undefined, undefined, 80);
+      expect(card()).toBeNull();
+      expect(ui.getPlayhead()).toBe(80);
+    });
+
+    it('the Keeper answers the call at the settle from the data', () => {
+      const data = parseBoardData(boardData);
+      expect(callVerdict(data, 'yes')).toContain('You said yes.');
+    });
   });
 
   describe('evidence', () => {
@@ -161,7 +247,7 @@ describe('app-one smoke', () => {
       });
       const text = (writeText.mock.calls[0] as unknown as [string])[0];
       expect(text).toMatch(
-        /^Tankers as a strike omen: 14 hits, 47 false alarms, 84 misses on 96 settled Polymarket markets\. Adding it didn't beat the market\. .+#tell=tankers$/,
+        /^Tankers as a strike omen: 14 hits, 47 false alarms \(on 14 separate weeks\), 84 misses on 96 settled Polymarket markets\. Adding it didn't beat the market\. .+#tell=tankers$/,
       );
       expect(card('pizza')?.querySelector('.copy') ?? null).toBeNull();
     });

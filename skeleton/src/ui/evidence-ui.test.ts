@@ -234,7 +234,7 @@ describe('evidence dialogs', () => {
   it('copies the verdict as plain text with the tell link', async () => {
     expect(await api.copyVerdict('tankers')).toBe(true);
     expect(written).toEqual([
-      "Tankers as a strike omen: 14 hits, 47 false alarms, 84 misses on 96 settled Polymarket markets. Adding it didn't beat the market. https://example.test/app-one/#tell=tankers",
+      "Tankers as a strike omen: 14 hits, 47 false alarms (on 14 separate weeks), 84 misses on 96 settled Polymarket markets. Adding it didn't beat the market. https://example.test/app-one/#tell=tankers",
     ]);
     expect(await api.copyVerdict('pizza')).toBe(false);
   });

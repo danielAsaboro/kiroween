@@ -327,6 +327,23 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
+/* the call: a small card over the lead cell's chart, asked before the replay */
+.call { position: absolute; z-index: 6; box-sizing: border-box; padding: 14px 16px 12px; border-radius: 12px; background: var(--raised); border: 1px solid var(--hair2); box-shadow: 0 8px 28px rgba(0,0,0,.45); display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; row-gap: 10px; }
+.call-ghost { width: 20px; height: 20px; margin-top: 2px; color: var(--ghost); }
+.call-ghost svg { display: block; width: 100%; height: 100%; }
+.call-text { margin: 0; font: 400 15px/1.45 var(--sans); letter-spacing: 0; color: var(--fg); }
+.call-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.call-btn { all: unset; box-sizing: border-box; cursor: pointer; height: 34px; padding: 0 16px; border-radius: 9px; font: 600 14px/34px var(--sans); color: var(--fg); background: var(--hover); border: 1px solid var(--hair2); }
+.call-btn:hover { border-color: var(--pumpkin); }
+.call-btn--yes { background: var(--pumpkin); color: var(--on-pumpkin); border-color: transparent; }
+.call-btn--yes:hover { background: var(--pumpkin-light); }
+.call-btn:focus-visible, .call-skip:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: 2px; }
+.call-skip { all: unset; box-sizing: border-box; cursor: pointer; margin-left: auto; padding: 0 4px; font: 400 13px/34px var(--sans); color: var(--fg2); text-decoration: underline; text-decoration-color: var(--hair2); text-underline-offset: 3px; }
+.call-skip:hover { color: var(--fg); }
+@media (prefers-reduced-motion: no-preference) { .call { animation: evx-pop .2s var(--ease); } }
+.cell-keeper-wrap { flex: none; display: grid; gap: 3px; }
+.cell-keeper-link { font: 500 13px/21px var(--sans); color: var(--fg2); margin-left: 26px; justify-self: start; }
+
 /* the play button carves a jack-o'-lantern face when you hover it */
 .play { position: relative; }
 .play svg { position: relative; z-index: 1; }
@@ -409,13 +426,25 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .cell-waiting { position: absolute; left: 24px; right: 24px; top: 50%; margin: 0; transform: translateY(-50%); text-align: center; font: 500 13px/1.45 var(--sans); color: var(--fg2); pointer-events: none; }
 
 @media (max-width: 900px) {
-  .omens-app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 480px 200px auto auto auto auto; grid-template-areas: "tick" "top" "banner" "board" "chart" "scrub" "right" "left" "foot"; }
+  .omens-app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 640px 200px auto auto auto auto; grid-template-areas: "tick" "top" "banner" "board" "chart" "scrub" "right" "left" "foot"; }
   .tick { flex-wrap: wrap; padding: 12px 16px; gap: 12px 16px; }
   .brand { width: auto; padding: 0; border: 0; }
   .kpis { flex-basis: 100%; flex-wrap: wrap; gap: 12px 20px; }
   .omens-app > .top { flex-wrap: wrap; padding-block: 8px; }
   .crumbs { flex-basis: 100%; }
   .omens-app > .margin { border-left: 0; border-top: 1px solid var(--hair); }
+  /* nothing may push the page wider than the screen */
+  .omens-app { overflow-x: hidden; max-width: 100vw; }
+  .omens-app > * { min-width: 0; max-width: 100%; }
+  .ph { height: auto; min-height: 36px; flex-wrap: wrap; padding-block: 8px; white-space: normal; gap: 4px 12px; }
+  .ph .rd { margin-left: 0; flex-wrap: wrap; gap: 2px 12px; }
+  .rd .rq { max-width: 100%; white-space: normal; }
+  .island { max-width: 100%; }
+  .tctl { flex-wrap: wrap; justify-content: flex-start; flex-basis: 100%; }
+  .seg { max-width: 100%; flex-wrap: wrap; }
+  .foot { flex-wrap: wrap; height: auto; padding-block: 8px; white-space: normal; gap: 4px 12px; }
+  .omens-app > .index { border-right: 0; border-top: 1px solid var(--hair); }
+  .call { max-width: calc(100% - 16px); }
 }
 @media (prefers-reduced-motion: reduce) { .play { transition: none; } }
 `.trim();

@@ -48,6 +48,8 @@ export interface CellNode {
   recordLine: string;
   /** The Keeper's caption. While it speaks it takes the place of the record line. */
   keeper?: string;
+  /** A link under the Keeper's answer (opens the cases it points to). */
+  keeperLink?: string;
   /** A graded tell's counts, shown as buttons when the cell is big enough. */
   counts?: { tell: string; hits: number; falseAlarms: number; misses: number };
   /** What an empty question cell is waiting for (one centred line). */

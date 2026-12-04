@@ -1,6 +1,6 @@
 import type { BoardData } from '../grader/types.js';
 import { DELTA_VS, countsPhrase, labelOf } from '../landing/verdict.js';
-import { KINDS } from './evidence.js';
+import { KINDS, readingIsShared, weekCounts } from './evidence.js';
 import type { Kind } from './evidence.js';
 
 const signed3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3)}`;
@@ -9,8 +9,18 @@ const signed3 = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFi
 export function shareText(data: BoardData, tell: string, boardUrl: string): string | null {
   const t = data.tells[tell];
   if (t === undefined || (t.verdict !== 'killed' && t.verdict !== 'graded')) return null;
-  const counts = countsPhrase(t);
-  if (counts === null) return null;
+  const plain = countsPhrase(t);
+  if (plain === null) return null;
+  // A tell whose reading is one number per week (tankers) counts one surge once per open market:
+  // say how many separate weeks the false alarms fall on.
+  const weeks = readingIsShared(data, tell) ? weekCounts(data, tell).falseAlarm : undefined;
+  const counts =
+    weeks === undefined
+      ? plain
+      : plain.replace(
+          /(\d+ false alarms?)/,
+          `$1 (on ${weeks.toString()} separate ${weeks === 1 ? 'week' : 'weeks'})`,
+        );
   const n = data.provenance?.nMarketsScored ?? data.walkForward.markets.length;
   const d = t.deltaBrier?.[0];
   const verdict =

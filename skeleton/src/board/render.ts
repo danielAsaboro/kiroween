@@ -40,7 +40,7 @@ function countsEl(c: NonNullable<CellNode['counts']>, name: string): HTMLElement
   return row;
 }
 
-function keeperEl(text: string): HTMLElement {
+function keeperEl(text: string, link?: string, tell = 'tankers'): HTMLElement {
   const p = document.createElement('p');
   p.className = 'cell-keeper';
   const ghost = hauntNode('ghost');
@@ -48,7 +48,18 @@ function keeperEl(text: string): HTMLElement {
   const t = document.createElement('span');
   t.textContent = text;
   p.append(ghost, t);
-  return p;
+  if (link === undefined) return p;
+  // The caption and, below it, a link to the cases it points to.
+  const wrap = document.createElement('div');
+  wrap.className = 'cell-keeper-wrap';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ev-btn cell-keeper-link';
+  b.dataset['tell'] = tell;
+  b.dataset['kind'] = 'falseAlarm';
+  b.textContent = link;
+  wrap.append(p, b);
+  return wrap;
 }
 
 function waitingEl(text: string): HTMLElement {
@@ -220,7 +231,7 @@ export function renderCell(
     hd.appendChild(countsEl(node.counts, node.name));
   if (node.epitaph !== undefined && opts?.epitaph === true) hd.appendChild(epitaphEl(node.epitaph));
   if (node.keeper !== undefined && opts?.record !== false) {
-    hd.appendChild(keeperEl(node.keeper));
+    hd.appendChild(keeperEl(node.keeper, node.keeperLink, node.counts?.tell ?? 'tankers'));
   } else if (node.recordLine !== '' && opts?.record !== false) {
     const rec = document.createElement('p');
     rec.className = 'cell-record';

@@ -48,6 +48,7 @@ export function mountAppOne(
     countsOf: countsAppOne(data),
     sigOf: signaturesAppOne(data),
     walletsId: 'iran.wallets.poly',
+    call: { ask: 'Will the US strike Iran' },
   });
 }
 

@@ -22,6 +22,7 @@ import {
   svgUrl,
   wallpaperSvg,
 } from '../src/ui/haunt.js';
+import { CALL_KEY } from '../src/ui/call.js';
 import { COLORS, rgba } from '../src/ui/look.js';
 import type { LandingFigures } from '../src/landing/figures.js';
 
@@ -181,7 +182,18 @@ export async function renderBoard(out: string = BOARD_PATH): Promise<void> {
     );
     try {
       res.setHeader('content-type', MIME[extname(path)] ?? 'application/octet-stream');
-      res.end(readFileSync(path));
+      const body = readFileSync(path);
+      // The picture is the board at the settle, so the call has already been answered.
+      res.end(
+        extname(path) === '.html'
+          ? body
+              .toString('utf8')
+              .replace(
+                '<head>',
+                `<head><script>sessionStorage.setItem('${CALL_KEY}','skip')</script>`,
+              )
+          : body,
+      );
     } catch {
       res.statusCode = 404;
       res.end();

@@ -46,7 +46,14 @@ function toLayoutRect(node: D3Node): LayoutRect {
  *   where questionFactor = graded ? 1.25 : 0.9
  *         sourceFactor   = graded ? 1.2 : (aiConnection ? 0.9 : 0.7)
  */
-export function layoutTree(root: BoardNode): LayoutRect {
+/**
+ * `size` is the world the cells are laid out in. A phone gives a tall one, so the
+ * lead question takes the full width and the others sit in a row beneath it.
+ */
+export function layoutTree(
+  root: BoardNode,
+  size: { w: number; h: number } = { w: WORLD_W, h: WORLD_H },
+): LayoutRect {
   const hier = d3h.hierarchy<BoardNode>(root, (d) => d.children ?? []);
 
   // Sum leaf values and sort descending (matches reference behaviour).
@@ -54,7 +61,7 @@ export function layoutTree(root: BoardNode): LayoutRect {
 
   const layout = d3h
     .treemap<BoardNode>()
-    .size([WORLD_W, WORLD_H])
+    .size([size.w, size.h])
     .tile(d3h.treemapSquarify.ratio(SQUARIFY_RATIO))
     .paddingInner((d) => {
       const dn = d as D3Node;

@@ -7,6 +7,8 @@
 import { brierPlain, labelOf, verdictOf } from '../landing/verdict.js';
 import { fireLines, tankersFired } from '../grader/desk.js';
 import type { BoardData, ReplayHour } from '../grader/types.js';
+import { callVerdict } from './call.js';
+import type { Call } from './call.js';
 import { SETTLED } from './replay.js';
 
 /** A tell stirring moves the market when its price changes by at least this much (2 points) in the 24 h to the firing. */
@@ -25,6 +27,8 @@ export interface KeeperState {
   data: BoardData;
   /** Replay position: an hour index, or SETTLED for the terminal state. */
   playhead: number;
+  /** What the visitor called before the replay. At the settle the Keeper answers it. */
+  call?: Call;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -79,7 +83,7 @@ function stirEvent(
  *  - the settle:  "<n> omens graded. <k> were ghost stories." and the verdict in plain words
  */
 export function keeperLine(state: KeeperState): string | null {
-  const { data, playhead } = state;
+  const { data, playhead, call } = state;
   const replay = data.replay;
   const first = replay?.hours[0];
   if (replay === undefined || first === undefined) return null;
@@ -122,7 +126,12 @@ export function keeperLine(state: KeeperState): string | null {
   const head = `${v.graded.toString()} omens graded. ${v.killed.toString()} ${v.killed === 1 ? 'was a ghost story' : 'were ghost stories'}.`;
   events.push({
     at: SETTLED,
-    line: data.headline === undefined ? head : `${head} ${brierPlain(data.headline, v.graded)}`,
+    line:
+      call !== undefined
+        ? (callVerdict(data, call) ?? head)
+        : data.headline === undefined
+          ? head
+          : `${head} ${brierPlain(data.headline, v.graded)}`,
   });
 
   // Events in time order; of those already reached, the latest one speaks.

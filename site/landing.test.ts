@@ -63,6 +63,8 @@ describe('landing figures', () => {
       'Tankers: killed. Fired 61 times, right 14. A surge was more often routine than a strike.',
       'Pentagon pizza index: still collecting. Not enough settled markets to grade it yet.',
     ]);
+    // The interval is one unbreakable piece.
+    expect(rows[0]?.querySelector('.stat .nowrap')?.textContent).toBe('[−0.015, +0.001]');
     expect(rows.map((r) => r.querySelector('.stat')?.textContent ?? null)).toEqual([
       'ΔBrier −0.007 [−0.015, +0.001] vs the market with a base-rate shift · 34 firings, 16 right',
       '14 hits · 47 false alarms · 84 misses',
@@ -128,12 +130,33 @@ describe('verdict', () => {
     expect(body).toBe('Fired 61 times, right 14. A surge was no reliable sign of a strike.');
   });
 
-  it('keeps the chips readable and the interval on one line', () => {
+  it('keeps the chips readable and the interval on one line, and stacks a row on a phone', () => {
     const css = readFileSync(join(ROOT, 'site/landing.css'), 'utf8');
+    expect(css).toMatch(
+      /@media \(max-width: 760px\) \{[^@]*\.tells li \{\s*flex-direction: column/,
+    );
     const chip = /\.chip \{[^}]*font:\s*\d+\s+(\d+)px/.exec(css);
     expect(Number(chip?.[1])).toBeGreaterThanOrEqual(12);
     expect(css).toMatch(/\.nowrap \{[^}]*white-space:\s*nowrap/);
-    expect(css).toMatch(/\.stat \{[^}]*font:\s*400 13px\/1\.45 var\(--sans\)/);
+    // The statistics line: at least 13px, in a colour that reads on the page (4.5:1).
+    const stat =
+      /\.stat \{[^}]*font:\s*400 (\d+)px\/[\d.]+ var\(--sans\);[^}]*color:\s*var\(--(\w+)\)/.exec(
+        css,
+      );
+    expect(Number(stat?.[1])).toBeGreaterThanOrEqual(13);
+    const token = (name: string): string =>
+      new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1] ?? '';
+    const lum = (hex: string): number => {
+      const n = Number.parseInt(hex.slice(1), 16);
+      const lin = (c: number): number => {
+        const x = c / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    };
+    const a = lum(token(stat?.[2] ?? ''));
+    const b = lum(token('rail'));
+    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('shows the board at the settle under the call to action, lazily loaded, linked to the board', () => {

@@ -27,6 +27,9 @@ import { layoutTree } from './layout.js';
 import { createEvidence } from './evidence-ui.js';
 import type { EvidenceApi } from './evidence-ui.js';
 import { hauntNode } from './haunt.js';
+import { callLink, callPrompt, readStoredCall, storeCall } from './call.js';
+import type { Call, StoredCall } from './call.js';
+import { parseHash } from '../evidence/share.js';
 import { keeperLine } from './keeper.js';
 import { COLORS, LOOK } from './look.js';
 import { DEFAULT_PLAYHEAD, LASTH, SETTLED } from './replay.js';
@@ -52,6 +55,8 @@ export interface MountOptions {
   replayStart?: string;
   /** Replay position the board opens at. Defaults to the settle on a board with a replay. */
   initialPlayhead?: number;
+  /** Ask the visitor to call the lead question before the replay (first visit in a session only). */
+  call?: { ask: string };
   /** Plain-text status line above the board (e.g. the ungraded notice). */
   banner?: string;
   /** Numeric history for a node's strip chart. Nodes without one get an empty strip. */
@@ -246,7 +251,9 @@ export function mountBoard(o: MountOptions): BoardUI {
   const notesEl = el('div', 'notes');
 
   // ── Cells ────────────────────────────────────────────────────────────────
-  const layout = layoutTree(o.tree);
+  // A narrow screen lays the board out tall, so the lead question has the width.
+  const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches;
+  const layout = layoutTree(o.tree, narrow ? { w: 1000, h: 1700 } : undefined);
   const byId = new Map<string, BoardNode>();
   const namesPath = new Map<string, string[]>();
   (function walk(n: BoardNode, path: string[]): void {
@@ -274,10 +281,35 @@ export function mountBoard(o: MountOptions): BoardUI {
   // The Keeper speaks in the lead cell while the replay runs, and holds its last word at the settle.
   let playing = false;
   let keeperOn = false;
+  // What the visitor called, if they did. It is kept for the session only.
+  let call: Call | undefined;
+  let callCard: HTMLElement | undefined;
+  const store = ((): Storage | undefined => {
+    try {
+      return typeof sessionStorage === 'undefined' ? undefined : sessionStorage;
+    } catch {
+      return undefined;
+    }
+  })();
   const keeperCaption = (): string | null =>
     o.data !== undefined && (playing || (keeperOn && playhead >= SETTLED))
-      ? keeperLine({ data: o.data, playhead })
+      ? keeperLine({ data: o.data, playhead, ...(call !== undefined ? { call } : {}) })
       : null;
+  /** The link under the Keeper's answer, once there is an answer to give. */
+  const keeperLinkText = (): string | null =>
+    o.data !== undefined && call !== undefined && keeperOn && playhead >= SETTLED
+      ? callLink(o.data)
+      : null;
+  // The card asks only on a first visit that opens at the start: not from a link, a time or a repeat.
+  const prompt =
+    o.call !== undefined && o.data !== undefined && hasReplay && o.initialPlayhead === undefined
+      ? callPrompt(o.data, o.call.ask)
+      : null;
+  const askCall =
+    prompt !== null &&
+    o.data !== undefined &&
+    readStoredCall(store) === null &&
+    parseHash(location.hash, o.data) === null;
   const measure = makeMeasure();
   const cells = new Map<string, CellState>();
 
@@ -316,6 +348,9 @@ export function mountBoard(o: MountOptions): BoardUI {
       },
       recordLine: rec,
       ...(keeper !== null ? { keeper } : {}),
+      ...(keeper !== null && keeperLinkText() !== null
+        ? { keeperLink: keeperLinkText() as string }
+        : {}),
       ...(n.id === o.leadId ? { omen: true } : {}),
       ...(epi !== null ? { epitaph: epi } : {}),
       ...(cnt !== null ? { counts: cnt } : {}),
@@ -337,6 +372,7 @@ export function mountBoard(o: MountOptions): BoardUI {
         c: v.gap,
         rec: keeper ?? rec,
         ...(keeper !== null ? { keeperLine: true } : {}),
+        ...(keeper !== null && keeperLinkText() !== null ? { keeperLink: true } : {}),
         ...(epi !== null ? { epitaph: epi } : {}),
         ...(cnt !== null
           ? {
@@ -602,7 +638,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     notesEl,
     outBtn,
     maxPlayhead: hasReplay ? SETTLED : 0,
-    initialPlayhead: hasReplay ? (o.initialPlayhead ?? DEFAULT_PLAYHEAD) : 0,
+    initialPlayhead: hasReplay ? (askCall ? 0 : (o.initialPlayhead ?? DEFAULT_PLAYHEAD)) : 0,
     ...(o.replayStart !== undefined ? { replayStart: o.replayStart } : {}),
     onUpdate: (p) => {
       playhead = p;
@@ -619,6 +655,7 @@ export function mountBoard(o: MountOptions): BoardUI {
     },
     onPainted: () => {
       if (ready) desk.update();
+      if (callCard !== undefined) placeCall();
     },
     onPlayState: (isPlaying) => {
       playing = isPlaying;
@@ -634,6 +671,74 @@ export function mountBoard(o: MountOptions): BoardUI {
   ready = true;
   desk.update();
   evidence?.applyHash();
+
+  // ── The call: asked once per session, before the replay ────────────────
+  if (askCall && prompt !== null) {
+    const card = el('div', 'call');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', 'Make your call');
+    const ghost = el('span', 'call-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.appendChild(hauntNode('ghost'));
+    const text = el('p', 'call-text', prompt);
+    const actions = el('div', 'call-actions');
+    const choose = (v: StoredCall): void => {
+      storeCall(store, v);
+      call = v === 'skip' ? undefined : v;
+      card.remove();
+      callCard = undefined;
+      ui.play();
+    };
+    const yes = el('button', 'call-btn call-btn--yes', "Yes, it's coming");
+    yes.type = 'button';
+    yes.addEventListener('click', () => choose('yes'));
+    const no = el('button', 'call-btn', "No, it's routine");
+    no.type = 'button';
+    no.addEventListener('click', () => choose('no'));
+    const skip = el('button', 'call-skip', 'Skip');
+    skip.type = 'button';
+    skip.addEventListener('click', () => choose('skip'));
+    actions.append(yes, no, skip);
+    card.append(ghost, text, actions);
+    card.addEventListener('keydown', (e) => {
+      // Esc counts as Skip; the board's shortcuts stay out of the card.
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        choose('skip');
+      }
+    });
+    viewport.appendChild(card);
+    callCard = card;
+    placeCall();
+    yes.focus();
+  }
+
+  /** Sit over the lead cell's chart; on a small screen, the whole width of the board. */
+  function placeCall(): void {
+    if (callCard === undefined) return;
+    const lead = viewport.querySelector<HTMLElement>(`.cell[data-id="${CSS.escape(o.leadId)}"]`);
+    const strip = lead?.querySelector<HTMLElement>('.cell-strip');
+    const vp = viewport.getBoundingClientRect();
+    const maxW = Math.max(240, Math.min(560, viewport.clientWidth - 16));
+    let left = 8;
+    let top = 56;
+    let width = maxW;
+    if (lead !== null && lead !== undefined) {
+      const lr = lead.getBoundingClientRect();
+      const sr = strip?.getBoundingClientRect();
+      left = (sr?.width ?? 0) > 0 ? (sr as DOMRect).left - vp.left : lr.left - vp.left + 16;
+      top =
+        (sr?.height ?? 0) > 0
+          ? (sr as DOMRect).top - vp.top - 6
+          : lr.top - vp.top + lr.height * 0.28;
+      width = Math.min(maxW, Math.max(240, (sr?.width ?? lr.width) || maxW));
+    }
+    left = Math.max(8, Math.min(left, viewport.clientWidth - width - 8));
+    callCard.style.left = `${left.toFixed(0)}px`;
+    callCard.style.top = `${Math.max(8, top).toFixed(0)}px`;
+    callCard.style.width = `${width.toFixed(0)}px`;
+  }
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => ui.refresh()).observe(viewport);
   }

@@ -197,3 +197,48 @@ describe('counts on a cell', () => {
     }
   });
 });
+
+describe('the Keeper’s link', () => {
+  it('sits under the answer and opens the false alarms', () => {
+    const base: CellNode = {
+      id: 'iran',
+      kind: 'question',
+      name: 'US strikes Iran',
+      ancestorNames: [],
+      weight: 1,
+      slots: {
+        labelA: 'Tells',
+        valueA: '11.7%',
+        labelB: 'Market',
+        valueB: '13.5%',
+        labelC: 'Gap',
+        valueC: '−1.8 pts',
+        lit: false,
+        sig: '',
+      },
+      recordLine: 'Brier 0.226 board',
+      keeper: 'You said yes. This time the tankers were right.',
+      keeperLink: "See the 47 times it wasn't",
+      focused: false,
+    };
+    const cell = renderCell(base, 'full', document.createElement('div'), {
+      screenW: 700,
+      screenH: 400,
+      headerH: 400,
+    });
+    expect(cell.querySelector('.cell-record')).toBeNull();
+    expect(cell.querySelector('.cell-keeper')?.textContent).toBe(
+      'You said yes. This time the tankers were right.',
+    );
+    const link = cell.querySelector<HTMLElement>('.cell-keeper-link');
+    expect(link?.textContent).toBe("See the 47 times it wasn't");
+    expect([link?.dataset['tell'], link?.dataset['kind']]).toEqual(['tankers', 'falseAlarm']);
+    const none = renderCell(
+      { ...base, keeperLink: undefined as unknown as string },
+      'full',
+      document.createElement('div'),
+      { screenW: 700, screenH: 400, headerH: 400 },
+    );
+    expect(none.querySelector('.cell-keeper-link') ?? null).toBeNull();
+  });
+});

@@ -35,6 +35,8 @@ export interface FitContent {
   epitaph?: string;
   /** `rec` is the Keeper's caption: set in the larger caption face. */
   keeperLine?: boolean;
+  /** The Keeper's answer has a link line under it. */
+  keeperLink?: boolean;
   /** The counts line ("16 hits · 18 false alarms · 82 misses"), shown as buttons when it fits on one line. */
   counts?: string;
   /** Six-hour change shown beside the card's primary value, and beside slots A and B. */
@@ -138,7 +140,7 @@ export function fitsTier(
   return (
     n <= 2 &&
     rl < 99 &&
-    hh >= 146 + n * f.line + rl * rf.line &&
+    hh >= 146 + n * f.line + rl * rf.line + (rl > 0 && c.keeperLink === true ? 24 : 0) &&
     measure(c.a, FONTS.num) +
       measure(c.b, FONTS.num) +
       measure(c.c, FONTS.num) +
@@ -173,7 +175,11 @@ export function epitaphFits(
   const n = wrapLines(c.headline, f.font, iw, measure);
   const rf = recFace(c);
   const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, rf.font, iw - rf.icon, measure) : 0;
-  const need = (tier === 'full' ? 146 : 70) + n * f.line + rl * rf.line;
+  const need =
+    (tier === 'full' ? 146 : 70) +
+    n * f.line +
+    rl * rf.line +
+    (rl > 0 && c.keeperLink === true ? 24 : 0);
   return hh >= need + above + lines * EPITAPH_LINE + 8;
 }
 
@@ -184,7 +190,12 @@ function baseNeed(tier: Tier, c: FitContent, iw: number, measure: Measure): numb
   const n = wrapLines(c.headline, f.font, iw, measure);
   const rf = recFace(c);
   const rl = tier === 'full' && c.rec !== '' ? wrapLines(c.rec, rf.font, iw - rf.icon, measure) : 0;
-  return (tier === 'full' ? 146 : 70) + n * f.line + rl * rf.line;
+  return (
+    (tier === 'full' ? 146 : 70) +
+    n * f.line +
+    rl * rf.line +
+    (rl > 0 && c.keeperLink === true ? 24 : 0)
+  );
 }
 
 /**

@@ -48,7 +48,17 @@ if (rows !== null) {
     if (r.stats !== '') {
       const stats = document.createElement('p');
       stats.className = 'stat';
-      stats.textContent = r.stats;
+      // An interval stays whole: the line may break between items, never inside [lo, hi].
+      for (const part of r.stats.split(/(\[[^\]]*\])/)) {
+        if (part.startsWith('[')) {
+          const keep = document.createElement('span');
+          keep.className = 'nowrap';
+          keep.textContent = part;
+          stats.appendChild(keep);
+        } else if (part !== '') {
+          stats.append(part);
+        }
+      }
       text.appendChild(stats);
     }
     li.append(chip, text);

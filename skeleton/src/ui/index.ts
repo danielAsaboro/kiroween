@@ -34,3 +34,5 @@ export { epitaph, hauntNode, HAUNT, meaningOf } from './haunt.js';
 export type { EpitaphTell, HauntName } from './haunt.js';
 export { keeperLine, MARKET_MOVE, START_HOLD_HOURS } from './keeper.js';
 export type { KeeperState } from './keeper.js';
+export { CALL_KEY, callLink, callPrompt, callVerdict, readStoredCall, storeCall } from './call.js';
+export type { Call, StoredCall } from './call.js';

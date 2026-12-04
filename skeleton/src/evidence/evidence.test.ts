@@ -276,11 +276,23 @@ describe('whyItDied', () => {
 describe('shareText', () => {
   it('reads the verdict out of the data', () => {
     expect(shareText(data, 'tankers', 'https://example.test/app-one/')).toBe(
-      "Tankers as a strike omen: 14 hits, 47 false alarms, 84 misses on 96 settled Polymarket markets. Adding it didn't beat the market. https://example.test/app-one/#tell=tankers",
+      "Tankers as a strike omen: 14 hits, 47 false alarms (on 14 separate weeks), 84 misses on 96 settled Polymarket markets. Adding it didn't beat the market. https://example.test/app-one/#tell=tankers",
     );
     expect(shareText(data, 'fresh-wallets', 'https://x.test/')).toContain(
       '16 hits, 18 false alarms, 82 misses on 96 settled Polymarket markets',
     );
+  });
+
+  it('every number in it matches the rows: counts and separate weeks', () => {
+    const text = shareText(data, 'tankers', 'https://x.test/') ?? '';
+    const c = evidenceCounts(data, 'tankers');
+    const w = new Set(evidenceRows(data, 'tankers', 'falseAlarm').map((r) => r.t)).size;
+    expect(text).toContain(
+      `${c.hit} hits, ${c.falseAlarm} false alarms (on ${w} separate weeks), ${c.miss} misses`,
+    );
+    expect(text).toContain(`on ${data.provenance?.nMarketsScored} settled Polymarket markets`);
+    // Fresh wallets read one number per market, so they keep the plain counts.
+    expect(shareText(data, 'fresh-wallets', 'https://x.test/')).not.toContain('separate weeks');
   });
 
   it('has nothing to share for a tell with no verdict', () => {
