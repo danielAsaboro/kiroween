@@ -91,6 +91,24 @@ export const MONTH_CSS = `
 .month-record-line { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--fg); }
 .month-keeper { margin: 0; }
 
+/* the trades behind the totals */
+.month-trades-block { display: grid; gap: 8px; margin-top: 4px; }
+.month-trades-toggle { all: unset; cursor: pointer; justify-self: start; font: 500 13px/20px var(--sans); color: var(--fg2); text-decoration: underline; text-decoration-color: var(--hair2); text-underline-offset: 3px; }
+.month-trades-toggle:hover { color: var(--fg); text-decoration-color: var(--pumpkin); }
+.month-trades-toggle:focus-visible, .month-wallet:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: 2px; border-radius: 3px; }
+.month-trades[hidden] { display: none; }
+.month-wallet { all: unset; cursor: pointer; font: 600 12.5px/18px var(--sans); color: var(--ghost); text-decoration: underline; text-decoration-color: var(--hair2); text-underline-offset: 3px; }
+.month-wallet:hover { color: var(--fg); }
+.month-trade-table td, .month-trade-table th { font-size: 12.5px; }
+.month-trade-group th { text-align: left; font-weight: 600; color: var(--fg); background: var(--raised); padding: 6px 10px; }
+.month-trade--before td { background: color-mix(in srgb, var(--pumpkin) 6%, transparent); }
+.month-trade-mark { color: var(--pumpkin); width: 24px; text-align: center; }
+.month-notable { display: grid; gap: 6px; padding: 12px 14px; background: var(--card); border: 1px solid var(--hair); border-radius: 10px; }
+.month-notable h3 { margin: 0; font: 600 13px/18px var(--sans); color: var(--fg2); }
+.month-notable ul { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.5; color: var(--fg); }
+.month-notable li::marker { color: var(--pumpkin); }
+.month-wallet-header { color: var(--fg) !important; font-size: 14px !important; }
+
 @media (max-width: 900px) {
   .omens-app--month { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto; grid-template-areas: "tick" "main" "scrub" "left" "foot"; overflow-x: hidden; max-width: 100vw; }
   .omens-app--month > * { min-width: 0; max-width: 100%; }

@@ -405,7 +405,7 @@ describe('monthKeeperLine', () => {
     const rsa = story('rsa');
     expect(monthKeeperLine(rsa, storySpan(rsa).end)).toBe('No market in this story has settled.');
     expect(monthKeeperLine(rsa, ms('2026-11-30T21:30:00+00:00'))).toBe(
-      'Nov 30. Report: Anthropic plans post-quantum encryption announcement: first seen by GDELT.',
+      `Nov 30. ${rsa.news[0]?.label}: first seen by GDELT.`,
     );
   });
 });
@@ -424,6 +424,7 @@ describe('monthAsserts', () => {
       'No outcome before the market settles',
       'Before-the-news money recomputed from hourly rows',
       'Record recomputed from the markets',
+      'Trades sum to the totals',
       'No trading advice',
     ]);
     expect(results.every((r) => r.pass)).toBe(true);
@@ -444,7 +445,7 @@ describe('monthAsserts', () => {
     });
     expect(r[0]?.pass).toBe(false);
     expect(r[1]?.pass).toBe(false);
-    expect(r[4]?.pass).toBe(false);
+    expect(r[5]?.pass).toBe(false);
   });
   it('fail when the file’s dollars disagree with its hourly rows', () => {
     const bad = structuredClone(data);

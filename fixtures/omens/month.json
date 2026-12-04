@@ -4,6 +4,7 @@
   "fillMinUsd": 500,
   "freshDays": 7,
   "windowHours": 72,
+  "freshTrades": "one row per $500+ fill by a fresh wallet; wallet labels are arbitrary and stable across markets; times rounded to the hour, dollars to $10",
   "anchor": "earlier of GDELT first-seen and the first hour the price moved 30+ points (toward the outcome if settled)"
  },
  "stories": [
@@ -1798,7 +1799,1017 @@
       "kind": "price",
       "gdeltAt": "2026-11-23T21:30:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": [
+      {
+       "t": "2026-11-12T06:00:00+00:00",
+       "wallet": "W1",
+       "side": "YES",
+       "usd": 1000,
+       "walletAgeHours": 6.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-12T07:00:00+00:00",
+       "wallet": "W2",
+       "side": "NO",
+       "usd": 1000,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-12T08:00:00+00:00",
+       "wallet": "W1",
+       "side": "NO",
+       "usd": 600,
+       "walletAgeHours": 9.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-12T12:00:00+00:00",
+       "wallet": "W3",
+       "side": "YES",
+       "usd": 960,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-12T14:00:00+00:00",
+       "wallet": "W4",
+       "side": "NO",
+       "usd": 610,
+       "walletAgeHours": 0.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-13T04:00:00+00:00",
+       "wallet": "W2",
+       "side": "YES",
+       "usd": 1420,
+       "walletAgeHours": 21.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-13T12:00:00+00:00",
+       "wallet": "W5",
+       "side": "YES",
+       "usd": 1000,
+       "walletAgeHours": 58.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-13T21:00:00+00:00",
+       "wallet": "W6",
+       "side": "YES",
+       "usd": 970,
+       "walletAgeHours": 44.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-13T21:00:00+00:00",
+       "wallet": "W6",
+       "side": "YES",
+       "usd": 2000,
+       "walletAgeHours": 44.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-14T04:00:00+00:00",
+       "wallet": "W7",
+       "side": "YES",
+       "usd": 2400,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-14T07:00:00+00:00",
+       "wallet": "W8",
+       "side": "YES",
+       "usd": 790,
+       "walletAgeHours": 98.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-14T09:00:00+00:00",
+       "wallet": "W5",
+       "side": "NO",
+       "usd": 780,
+       "walletAgeHours": 79.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T15:00:00+00:00",
+       "wallet": "W9",
+       "side": "NO",
+       "usd": 1230,
+       "walletAgeHours": 1.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T19:00:00+00:00",
+       "wallet": "W10",
+       "side": "YES",
+       "usd": 2400,
+       "walletAgeHours": 141.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T19:00:00+00:00",
+       "wallet": "W11",
+       "side": "YES",
+       "usd": 500,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T21:00:00+00:00",
+       "wallet": "W9",
+       "side": "NO",
+       "usd": 500,
+       "walletAgeHours": 7.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T21:00:00+00:00",
+       "wallet": "W12",
+       "side": "YES",
+       "usd": 1250,
+       "walletAgeHours": 0.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T21:00:00+00:00",
+       "wallet": "W9",
+       "side": "NO",
+       "usd": 500,
+       "walletAgeHours": 7.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T22:00:00+00:00",
+       "wallet": "W12",
+       "side": "YES",
+       "usd": 1140,
+       "walletAgeHours": 1.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T22:00:00+00:00",
+       "wallet": "W13",
+       "side": "YES",
+       "usd": 820,
+       "walletAgeHours": 45.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T23:00:00+00:00",
+       "wallet": "W14",
+       "side": "YES",
+       "usd": 2400,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T23:00:00+00:00",
+       "wallet": "W15",
+       "side": "YES",
+       "usd": 530,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T23:00:00+00:00",
+       "wallet": "W16",
+       "side": "YES",
+       "usd": 960,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T23:00:00+00:00",
+       "wallet": "W17",
+       "side": "YES",
+       "usd": 1620,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-15T23:00:00+00:00",
+       "wallet": "W18",
+       "side": "NO",
+       "usd": 1740,
+       "walletAgeHours": 113.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T02:00:00+00:00",
+       "wallet": "W19",
+       "side": "YES",
+       "usd": 570,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T02:00:00+00:00",
+       "wallet": "W20",
+       "side": "YES",
+       "usd": 1910,
+       "walletAgeHours": 33.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T04:00:00+00:00",
+       "wallet": "W21",
+       "side": "YES",
+       "usd": 950,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T07:00:00+00:00",
+       "wallet": "W22",
+       "side": "YES",
+       "usd": 520,
+       "walletAgeHours": 98.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T14:00:00+00:00",
+       "wallet": "W23",
+       "side": "YES",
+       "usd": 960,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T15:00:00+00:00",
+       "wallet": "W24",
+       "side": "YES",
+       "usd": 4270,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T15:00:00+00:00",
+       "wallet": "W25",
+       "side": "YES",
+       "usd": 1000,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T15:00:00+00:00",
+       "wallet": "W25",
+       "side": "YES",
+       "usd": 1970,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T17:00:00+00:00",
+       "wallet": "W9",
+       "side": "YES",
+       "usd": 950,
+       "walletAgeHours": 27.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T17:00:00+00:00",
+       "wallet": "W9",
+       "side": "YES",
+       "usd": 950,
+       "walletAgeHours": 27.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T17:00:00+00:00",
+       "wallet": "W17",
+       "side": "NO",
+       "usd": 570,
+       "walletAgeHours": 18.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T02:00:00+00:00",
+       "wallet": "W17",
+       "side": "YES",
+       "usd": 1430,
+       "walletAgeHours": 26.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T04:00:00+00:00",
+       "wallet": "W26",
+       "side": "YES",
+       "usd": 3110,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T04:00:00+00:00",
+       "wallet": "W25",
+       "side": "YES",
+       "usd": 500,
+       "walletAgeHours": 13.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T04:00:00+00:00",
+       "wallet": "W25",
+       "side": "YES",
+       "usd": 940,
+       "walletAgeHours": 13.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T08:00:00+00:00",
+       "wallet": "W27",
+       "side": "NO",
+       "usd": 880,
+       "walletAgeHours": 0.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T09:00:00+00:00",
+       "wallet": "W25",
+       "side": "YES",
+       "usd": 910,
+       "walletAgeHours": 17.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T10:00:00+00:00",
+       "wallet": "W25",
+       "side": "NO",
+       "usd": 560,
+       "walletAgeHours": 18.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T10:00:00+00:00",
+       "wallet": "W25",
+       "side": "NO",
+       "usd": 1040,
+       "walletAgeHours": 19.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T10:00:00+00:00",
+       "wallet": "W25",
+       "side": "NO",
+       "usd": 990,
+       "walletAgeHours": 19.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T12:00:00+00:00",
+       "wallet": "W9",
+       "side": "NO",
+       "usd": 900,
+       "walletAgeHours": 46.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T16:00:00+00:00",
+       "wallet": "W18",
+       "side": "YES",
+       "usd": 2750,
+       "walletAgeHours": 153.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T16:00:00+00:00",
+       "wallet": "W18",
+       "side": "NO",
+       "usd": 820,
+       "walletAgeHours": 153.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T16:00:00+00:00",
+       "wallet": "W28",
+       "side": "NO",
+       "usd": 580,
+       "walletAgeHours": 73.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T16:00:00+00:00",
+       "wallet": "W28",
+       "side": "NO",
+       "usd": 620,
+       "walletAgeHours": 73.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T16:00:00+00:00",
+       "wallet": "W28",
+       "side": "YES",
+       "usd": 820,
+       "walletAgeHours": 73.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T17:00:00+00:00",
+       "wallet": "W29",
+       "side": "YES",
+       "usd": 960,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T17:00:00+00:00",
+       "wallet": "W28",
+       "side": "YES",
+       "usd": 840,
+       "walletAgeHours": 73.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T17:00:00+00:00",
+       "wallet": "W30",
+       "side": "YES",
+       "usd": 950,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T17:00:00+00:00",
+       "wallet": "W28",
+       "side": "YES",
+       "usd": 680,
+       "walletAgeHours": 73.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T19:00:00+00:00",
+       "wallet": "W28",
+       "side": "YES",
+       "usd": 840,
+       "walletAgeHours": 75.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T20:00:00+00:00",
+       "wallet": "W31",
+       "side": "YES",
+       "usd": 900,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T20:00:00+00:00",
+       "wallet": "W28",
+       "side": "YES",
+       "usd": 950,
+       "walletAgeHours": 77.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T22:00:00+00:00",
+       "wallet": "W17",
+       "side": "NO",
+       "usd": 1320,
+       "walletAgeHours": 46.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T22:00:00+00:00",
+       "wallet": "W17",
+       "side": "NO",
+       "usd": 1240,
+       "walletAgeHours": 46.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T22:00:00+00:00",
+       "wallet": "W17",
+       "side": "YES",
+       "usd": 1210,
+       "walletAgeHours": 46.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T22:00:00+00:00",
+       "wallet": "W28",
+       "side": "NO",
+       "usd": 530,
+       "walletAgeHours": 78.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T22:00:00+00:00",
+       "wallet": "W28",
+       "side": "NO",
+       "usd": 560,
+       "walletAgeHours": 78.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-17T22:00:00+00:00",
+       "wallet": "W32",
+       "side": "YES",
+       "usd": 960,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-18T15:00:00+00:00",
+       "wallet": "W33",
+       "side": "NO",
+       "usd": 3000,
+       "walletAgeHours": 2.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-18T15:00:00+00:00",
+       "wallet": "W34",
+       "side": "NO",
+       "usd": 720,
+       "walletAgeHours": 32.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-18T16:00:00+00:00",
+       "wallet": "W34",
+       "side": "NO",
+       "usd": 720,
+       "walletAgeHours": 32.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-18T17:00:00+00:00",
+       "wallet": "W35",
+       "side": "YES",
+       "usd": 1890,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-18T20:00:00+00:00",
+       "wallet": "W36",
+       "side": "NO",
+       "usd": 17610,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-20T03:00:00+00:00",
+       "wallet": "W20",
+       "side": "NO",
+       "usd": 1160,
+       "walletAgeHours": 130.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-20T17:00:00+00:00",
+       "wallet": "W29",
+       "side": "NO",
+       "usd": 690,
+       "walletAgeHours": 72.6,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-21T01:00:00+00:00",
+       "wallet": "W31",
+       "side": "NO",
+       "usd": 700,
+       "walletAgeHours": 77.1,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-21T04:00:00+00:00",
+       "wallet": "W25",
+       "side": "NO",
+       "usd": 560,
+       "walletAgeHours": 109.3,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-21T11:00:00+00:00",
+       "wallet": "W37",
+       "side": "YES",
+       "usd": 500,
+       "walletAgeHours": 3.9,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-22T18:00:00+00:00",
+       "wallet": "W38",
+       "side": "NO",
+       "usd": 2770,
+       "walletAgeHours": 118.8,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-22T19:00:00+00:00",
+       "wallet": "W38",
+       "side": "NO",
+       "usd": 7510,
+       "walletAgeHours": 119.6,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-22T21:00:00+00:00",
+       "wallet": "W38",
+       "side": "NO",
+       "usd": 1560,
+       "walletAgeHours": 121.0,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T03:00:00+00:00",
+       "wallet": "W39",
+       "side": "YES",
+       "usd": 2000,
+       "walletAgeHours": 0.1,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T04:00:00+00:00",
+       "wallet": "W40",
+       "side": "YES",
+       "usd": 990,
+       "walletAgeHours": 0.0,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T06:00:00+00:00",
+       "wallet": "W41",
+       "side": "YES",
+       "usd": 5000,
+       "walletAgeHours": 0.0,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T07:00:00+00:00",
+       "wallet": "W38",
+       "side": "NO",
+       "usd": 4730,
+       "walletAgeHours": 131.8,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T10:00:00+00:00",
+       "wallet": "W42",
+       "side": "YES",
+       "usd": 880,
+       "walletAgeHours": 0.0,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T11:00:00+00:00",
+       "wallet": "W36",
+       "side": "YES",
+       "usd": 15960,
+       "walletAgeHours": 111.7,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T11:00:00+00:00",
+       "wallet": "W38",
+       "side": "NO",
+       "usd": 4190,
+       "walletAgeHours": 135.7,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T13:00:00+00:00",
+       "wallet": "W43",
+       "side": "NO",
+       "usd": 3640,
+       "walletAgeHours": 133.7,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W44",
+       "side": "NO",
+       "usd": 690,
+       "walletAgeHours": 141.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W42",
+       "side": "NO",
+       "usd": 4410,
+       "walletAgeHours": 3.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W45",
+       "side": "NO",
+       "usd": 840,
+       "walletAgeHours": 141.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W46",
+       "side": "NO",
+       "usd": 560,
+       "walletAgeHours": 153.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W47",
+       "side": "NO",
+       "usd": 1310,
+       "walletAgeHours": 114.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W48",
+       "side": "NO",
+       "usd": 2470,
+       "walletAgeHours": 87.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W49",
+       "side": "NO",
+       "usd": 2380,
+       "walletAgeHours": 117.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W50",
+       "side": "NO",
+       "usd": 1220,
+       "walletAgeHours": 163.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W51",
+       "side": "NO",
+       "usd": 780,
+       "walletAgeHours": 140.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W52",
+       "side": "NO",
+       "usd": 890,
+       "walletAgeHours": 163.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W51",
+       "side": "NO",
+       "usd": 780,
+       "walletAgeHours": 140.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W53",
+       "side": "NO",
+       "usd": 1350,
+       "walletAgeHours": 164.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W54",
+       "side": "NO",
+       "usd": 610,
+       "walletAgeHours": 139.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W55",
+       "side": "NO",
+       "usd": 3550,
+       "walletAgeHours": 94.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W56",
+       "side": "NO",
+       "usd": 2820,
+       "walletAgeHours": 7.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W57",
+       "side": "NO",
+       "usd": 2760,
+       "walletAgeHours": 120.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W58",
+       "side": "YES",
+       "usd": 4920,
+       "walletAgeHours": 109.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W58",
+       "side": "YES",
+       "usd": 6580,
+       "walletAgeHours": 109.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W58",
+       "side": "YES",
+       "usd": 3150,
+       "walletAgeHours": 109.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W59",
+       "side": "NO",
+       "usd": 530,
+       "walletAgeHours": 3.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W58",
+       "side": "YES",
+       "usd": 1920,
+       "walletAgeHours": 109.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W30",
+       "side": "NO",
+       "usd": 5870,
+       "walletAgeHours": 141.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W32",
+       "side": "NO",
+       "usd": 8740,
+       "walletAgeHours": 136.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T14:00:00+00:00",
+       "wallet": "W60",
+       "side": "NO",
+       "usd": 2840,
+       "walletAgeHours": 141.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "YES",
+       "usd": 1930,
+       "walletAgeHours": 110.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "YES",
+       "usd": 7160,
+       "walletAgeHours": 110.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W26",
+       "side": "NO",
+       "usd": 28780,
+       "walletAgeHours": 155.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W61",
+       "side": "NO",
+       "usd": 1140,
+       "walletAgeHours": 103.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W62",
+       "side": "NO",
+       "usd": 650,
+       "walletAgeHours": 142.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "NO",
+       "usd": 4390,
+       "walletAgeHours": 110.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "NO",
+       "usd": 5530,
+       "walletAgeHours": 110.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "NO",
+       "usd": 1210,
+       "walletAgeHours": 111.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "NO",
+       "usd": 3980,
+       "walletAgeHours": 111.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "NO",
+       "usd": 4970,
+       "walletAgeHours": 111.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T15:00:00+00:00",
+       "wallet": "W58",
+       "side": "NO",
+       "usd": 3220,
+       "walletAgeHours": 111.2,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T16:00:00+00:00",
+       "wallet": "W63",
+       "side": "NO",
+       "usd": 860,
+       "walletAgeHours": 22.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T16:00:00+00:00",
+       "wallet": "W64",
+       "side": "NO",
+       "usd": 3970,
+       "walletAgeHours": 5.7,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T17:00:00+00:00",
+       "wallet": "W65",
+       "side": "NO",
+       "usd": 2360,
+       "walletAgeHours": 7.8,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T18:00:00+00:00",
+       "wallet": "W37",
+       "side": "NO",
+       "usd": 2020,
+       "walletAgeHours": 59.4,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T18:00:00+00:00",
+       "wallet": "W66",
+       "side": "NO",
+       "usd": 560,
+       "walletAgeHours": 15.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-23T20:00:00+00:00",
+       "wallet": "W67",
+       "side": "NO",
+       "usd": 2620,
+       "walletAgeHours": 10.0,
+       "beforeNews": false
+      }
+     ]
     },
     {
      "id": "0x50ceca9a07",
@@ -4281,7 +5292,8 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-06T04:00:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": []
     },
     {
      "id": "0x602bf4a63f",
@@ -5834,7 +6846,73 @@
       }
      ],
      "url": "https://polymarket.com/event/jensen-huang-out-as-nvidia-ceo-again-byptptpt",
-     "anchor": null
+     "anchor": null,
+     "freshTrades": [
+      {
+       "t": "2026-11-24T01:00:00+00:00",
+       "wallet": "W68",
+       "side": "YES",
+       "usd": 1040,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-24T10:00:00+00:00",
+       "wallet": "W69",
+       "side": "YES",
+       "usd": 740,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-24T12:00:00+00:00",
+       "wallet": "W68",
+       "side": "YES",
+       "usd": 1270,
+       "walletAgeHours": 11.3,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-24T13:00:00+00:00",
+       "wallet": "W70",
+       "side": "NO",
+       "usd": 1880,
+       "walletAgeHours": 0.6,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-24T16:00:00+00:00",
+       "wallet": "W68",
+       "side": "NO",
+       "usd": 2520,
+       "walletAgeHours": 14.9,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-25T20:00:00+00:00",
+       "wallet": "W71",
+       "side": "YES",
+       "usd": 1810,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-28T03:00:00+00:00",
+       "wallet": "W69",
+       "side": "NO",
+       "usd": 850,
+       "walletAgeHours": 89.5,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-12-03T15:00:00+00:00",
+       "wallet": "W72",
+       "side": "YES",
+       "usd": 750,
+       "walletAgeHours": 0.0,
+       "beforeNews": false
+      }
+     ]
     }
    ]
   },
@@ -6461,7 +7539,41 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-14T20:00:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": [
+      {
+       "t": "2026-11-14T00:00:00+00:00",
+       "wallet": "W18",
+       "side": "NO",
+       "usd": 1940,
+       "walletAgeHours": 65.2,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-14T16:00:00+00:00",
+       "wallet": "W73",
+       "side": "NO",
+       "usd": 2390,
+       "walletAgeHours": 71.1,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-15T14:00:00+00:00",
+       "wallet": "W74",
+       "side": "YES",
+       "usd": 500,
+       "walletAgeHours": 0.1,
+       "beforeNews": false
+      },
+      {
+       "t": "2026-11-16T02:00:00+00:00",
+       "wallet": "W74",
+       "side": "YES",
+       "usd": 800,
+       "walletAgeHours": 12.5,
+       "beforeNews": false
+      }
+     ]
     },
     {
      "id": "0x9c8c0ef1a5",
@@ -7066,7 +8178,17 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-14T20:00:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": [
+      {
+       "t": "2026-11-13T21:00:00+00:00",
+       "wallet": "W18",
+       "side": "NO",
+       "usd": 2810,
+       "walletAgeHours": 62.8,
+       "beforeNews": true
+      }
+     ]
     },
     {
      "id": "0x222f9065c3",
@@ -7671,7 +8793,17 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-14T20:00:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": [
+      {
+       "t": "2026-11-14T15:00:00+00:00",
+       "wallet": "W73",
+       "side": "NO",
+       "usd": 2380,
+       "walletAgeHours": 70.0,
+       "beforeNews": true
+      }
+     ]
     },
     {
      "id": "0x99a73ace81",
@@ -8264,7 +9396,25 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-14T20:00:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": [
+      {
+       "t": "2026-11-14T16:00:00+00:00",
+       "wallet": "W73",
+       "side": "NO",
+       "usd": 2380,
+       "walletAgeHours": 71.6,
+       "beforeNews": true
+      },
+      {
+       "t": "2026-11-14T21:00:00+00:00",
+       "wallet": "W73",
+       "side": "NO",
+       "usd": 2380,
+       "walletAgeHours": 76.4,
+       "beforeNews": false
+      }
+     ]
     }
    ]
   },
@@ -8274,7 +9424,7 @@
    "news": [
     {
      "id": "rumor",
-     "label": "Report: Anthropic plans post-quantum encryption announcement",
+     "label": "Reuters: Anthropic plans post-quantum encryption announcement",
      "firstSeen": "2026-11-30T21:30:00+00:00",
      "source": {
       "domain": "bdnews24.com",
@@ -8857,7 +10007,8 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-30T21:30:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": []
     },
     {
      "id": "0x11921d4ea5",
@@ -11340,7 +12491,8 @@
       "kind": "gdelt",
       "gdeltAt": "2026-11-30T21:30:00+00:00",
       "moveRule": 0.3
-     }
+     },
+     "freshTrades": []
     }
    ]
   }

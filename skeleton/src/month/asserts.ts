@@ -4,6 +4,7 @@
  */
 import { ADVICE } from '../grader/desk.js';
 import { leanOf, ms, recomputeBefore, settledBy, storyRecord } from './lines.js';
+import { BANNED } from './trades.js';
 import type { MonthData } from './types.js';
 
 export interface MonthAssert {
@@ -73,6 +74,27 @@ export function monthAsserts(data: MonthData, t: number, shown: MonthShown): Mon
     if (r.k !== k || r.n !== n) recordOk = false;
   }
 
+  // The trades behind the totals: those inside the window add up to the market's dollars, within
+  // rounding ($10 a fill), and each fill's window flag agrees with its time.
+  const withTrades = all.filter(({ m }) => m.beforeNews !== null && m.anchor !== null);
+  const tradesOk = withTrades.every(({ m }) => {
+    const b = m.beforeNews;
+    const a = m.anchor;
+    if (b === null || a === null) return true;
+    const inWindow = m.freshTrades.filter((x) => x.beforeNews);
+    const yes = inWindow.filter((x) => x.side === 'YES').reduce((n, x) => n + x.usd, 0);
+    const no = inWindow.filter((x) => x.side === 'NO').reduce((n, x) => n + x.usd, 0);
+    const slack = 10 * inWindow.length;
+    const at = ms(a.at);
+    const flagsOk = m.freshTrades.every((x) => {
+      const t = ms(x.t);
+      return x.beforeNews === (t >= at - data.rules.windowHours * 3_600_000 && t < at);
+    });
+    return (
+      flagsOk && Math.abs(yes - b.freshYes72h) <= slack && Math.abs(no - b.freshNo72h) <= slack
+    );
+  });
+
   return [
     {
       label: 'No news before its first-seen time',
@@ -96,9 +118,10 @@ export function monthAsserts(data: MonthData, t: number, shown: MonthShown): Mon
       count: withBefore.length,
     },
     { label: 'Record recomputed from the markets', pass: recordOk, count: recordCount },
+    { label: 'Trades sum to the totals', pass: tradesOk, count: withTrades.length },
     {
       label: 'No trading advice',
-      pass: shown.texts.every((x) => !ADVICE.test(x)),
+      pass: shown.texts.every((x) => !ADVICE.test(x) && !BANNED.test(x)),
       count: shown.texts.length,
     },
   ];

@@ -13,6 +13,8 @@ import { segmented } from '../ui/seg.js';
 import { MONTH_CSS } from './css.js';
 import { monthAsserts } from './asserts.js';
 import type { MonthShown } from './asserts.js';
+import { openDialog } from './dialog.js';
+import type { MonthDialog } from './dialog.js';
 import { monthKeeperLine } from './keeper.js';
 import {
   beforeNewsLine,
@@ -31,7 +33,8 @@ import {
   storySpan,
   verdictAt,
 } from './lines.js';
-import type { MonthData, MonthStory } from './types.js';
+import { ageLabel, notable, tradesOf, walletHeader, walletTrades, walletsOf } from './trades.js';
+import type { MonthData, MonthMarket, MonthStory } from './types.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SPEEDS: ReplaySpeed[] = [1, 5, 20];
@@ -102,13 +105,24 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   while (root.firstChild) root.removeChild(root.firstChild);
   root.classList.add('omens-app', 'omens-app--month');
 
+  // A link can name a story (#story=faa) or a wallet (#wallet=W73), which opens its drawer.
+  const hashWallet = /^#wallet=(W\d+)$/.exec(location.hash)?.[1];
+  const walletStory =
+    hashWallet === undefined
+      ? undefined
+      : data.stories.find((s) => s.id === walletTrades(data, hashWallet)[0]?.storyId);
   let story =
-    data.stories.find((s) => `#story=${s.id}` === location.hash) ?? (data.stories[0] as MonthStory);
+    walletStory ??
+    data.stories.find((s) => `#story=${s.id}` === location.hash) ??
+    (data.stories[0] as MonthStory);
   let p = SETTLED;
   let timer = 0;
   let speed: ReplaySpeed = 1;
   let keeperOn = false;
   let openNews: string | null = null;
+  /** The markets whose trades are shown, and the wallet drawer if one is open. */
+  const openTrades = new Set<string>();
+  let walletDialog: MonthDialog | null = null;
 
   const span = (): { start: number; end: number } => storySpan(story);
   const timeAt = (pos: number): number => {
@@ -229,6 +243,11 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       `A fill counts at ${fmtUsd(r.fillMinUsd)} or more · a wallet is fresh when its first Polymarket activity was within ${r.freshDays.toString()} days before the fill · ${r.windowHours.toString()} h before the news`,
     ),
     el('span', 'sp'),
+    el(
+      'span',
+      undefined,
+      'Wallets are labelled W1, W2…; no address is stored. Times are rounded to the hour and dollars to $10.',
+    ),
     el('span', undefined, 'Signals, not advice'),
   );
 
@@ -605,6 +624,220 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     return { svg, shown, notes };
   }
 
+  // ── Trades and wallets ───────────────────────────────────────────────────
+  /** A wallet label that opens its drawer. */
+  function walletButton(wallet: string): HTMLButtonElement {
+    const b = el('button', 'month-wallet', wallet);
+    b.type = 'button';
+    b.dataset['wallet'] = wallet;
+    b.setAttribute('aria-label', `Show all trades by wallet ${wallet}`);
+    b.addEventListener('click', () => openWallet(wallet, b));
+    return b;
+  }
+
+  /** The "Show the n trades" toggle and the trades under it, oldest first. */
+  function tradesBlock(
+    m: MonthMarket,
+    trades: ReturnType<typeof tradesOf>,
+    t: number,
+    texts: string[],
+  ): HTMLElement {
+    const block = el('div', 'month-trades-block');
+    const open = openTrades.has(m.id);
+    const panelId = `trades-${m.id}`;
+    const toggle = el(
+      'button',
+      'month-trades-toggle',
+      `${open ? 'Hide' : 'Show'} the ${trades.length.toString()} ${trades.length === 1 ? 'fill' : 'trades'}`,
+    );
+    toggle.type = 'button';
+    toggle.dataset['trades'] = m.id;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-controls', panelId);
+    toggle.addEventListener('click', () => {
+      if (openTrades.has(m.id)) openTrades.delete(m.id);
+      else openTrades.add(m.id);
+      paint();
+      page.querySelector<HTMLElement>(`[data-trades="${CSS.escape(m.id)}"]`)?.focus();
+    });
+    texts.push(toggle.textContent ?? '');
+    const panel = el('div', 'month-trades');
+    panel.id = panelId;
+    panel.hidden = !open;
+    if (open) panel.appendChild(tradesTable(m, trades, t));
+    block.append(toggle, panel);
+    return block;
+  }
+
+  function tradesTable(
+    m: MonthMarket,
+    trades: ReturnType<typeof tradesOf>,
+    t: number,
+  ): HTMLElement {
+    const table = el('table', 'evx-table month-trade-table');
+    table.appendChild(
+      el('caption', 'evx-sr', `Fresh-wallet trades on ${m.question}, oldest first`),
+    );
+    const hr = el('tr');
+    for (const [label, cls] of [
+      ['Time', ''],
+      ['Wallet', ''],
+      ['Wallet age', ''],
+      ['Side', ''],
+      ['Dollars', 'r'],
+      ['', ''],
+    ] as const) {
+      const th = el('th', cls === '' ? undefined : cls, label);
+      th.scope = 'col';
+      if (label === '') th.setAttribute('aria-label', 'Before the news');
+      hr.appendChild(th);
+    }
+    const thead = el('thead');
+    thead.appendChild(hr);
+    const tb = el('tbody');
+    const seen = seenAt(story, m);
+    // Groups say which trades fell in the 72 h before the news, once the news has been seen.
+    const grouped =
+      m.anchor !== null && seen !== null && seen <= t && trades.some((x) => x.beforeNews);
+    let group = '';
+    for (const x of trades) {
+      if (grouped) {
+        const g = x.beforeNews
+          ? 'Before the news'
+          : ms(x.t) < ms((m.anchor as NonNullable<typeof m.anchor>).at)
+            ? 'Earlier'
+            : 'After';
+        if (g !== group) {
+          group = g;
+          const gr = el('tr', 'month-trade-group');
+          const th = el('th', undefined, g);
+          th.colSpan = 6;
+          th.scope = 'colgroup';
+          gr.appendChild(th);
+          tb.appendChild(gr);
+        }
+      }
+      const tr = el(
+        'tr',
+        grouped && x.beforeNews ? 'month-trade month-trade--before' : 'month-trade',
+      );
+      const w = el('td');
+      w.appendChild(walletButton(x.wallet));
+      const mark = el('td', 'month-trade-mark');
+      if (grouped && x.beforeNews) {
+        mark.textContent = '●';
+        mark.title = 'In the 72 hours before the news';
+        mark.setAttribute('aria-label', 'Before the news');
+      }
+      tr.append(
+        el('td', undefined, utc(ms(x.t))),
+        w,
+        el('td', undefined, ageLabel(x.walletAgeHours)),
+        el('td', undefined, x.side),
+        el('td', 'r', fmtUsd(x.usd)),
+        mark,
+      );
+      tb.appendChild(tr);
+    }
+    table.append(thead, tb);
+    const wrap = el('div', 'evx-scroll');
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', `Trades on ${m.question}`);
+    wrap.appendChild(table);
+    return wrap;
+  }
+
+  /** Every fill a wallet label made on the board, in a drawer. */
+  function openWallet(wallet: string, opener: HTMLElement | null): void {
+    const header = walletHeader(data, wallet);
+    if (header === null) return;
+    walletDialog?.close();
+    try {
+      history.replaceState(null, '', `${location.pathname}${location.search}#wallet=${wallet}`);
+    } catch {
+      // a sandboxed frame may refuse
+    }
+    walletDialog = openDialog({
+      host: root,
+      title: `Wallet ${wallet}`,
+      closeName: `Close the trades of wallet ${wallet}`,
+      opener,
+      openerSelector: `.month-wallet[data-wallet="${wallet}"]`,
+      onClose: () => {
+        walletDialog = null;
+        try {
+          history.replaceState(
+            null,
+            '',
+            `${location.pathname}${location.search}#story=${story.id}`,
+          );
+        } catch {
+          // a sandboxed frame may refuse
+        }
+      },
+      fill: (body) => {
+        body.appendChild(el('p', 'evx-count month-wallet-header', header));
+        const table = el('table', 'evx-table');
+        table.appendChild(el('caption', 'evx-sr', `All trades by wallet ${wallet}, oldest first`));
+        const hr = el('tr');
+        for (const [label, cls] of [
+          ['Time', ''],
+          ['Story', ''],
+          ['Market', ''],
+          ['Side', ''],
+          ['Dollars', 'r'],
+          ['Wallet age', ''],
+          ['Before the news', ''],
+        ] as const) {
+          const th = el('th', cls === '' ? undefined : cls, label);
+          th.scope = 'col';
+          hr.appendChild(th);
+        }
+        const thead = el('thead');
+        thead.appendChild(hr);
+        const tb = el('tbody');
+        for (const x of walletTrades(data, wallet)) {
+          const st = data.stories.find((y) => y.id === x.storyId) as MonthStory;
+          const mk = st.markets.find((y) => y.id === x.marketId) as MonthMarket;
+          // On the story being replayed, say nothing about the news before it is first seen.
+          const seen = seenAt(st, mk);
+          const known = st.id !== story.id || seen === null || seen <= now();
+          tb.appendChild(
+            (() => {
+              const tr = el('tr');
+              tr.append(
+                el('td', undefined, utc(ms(x.t))),
+                el('td', undefined, shortTitle(st.title, false)),
+                el('td', undefined, x.question),
+                el('td', undefined, x.side),
+                el('td', 'r', fmtUsd(x.usd)),
+                el('td', undefined, ageLabel(x.walletAgeHours)),
+                el(
+                  'td',
+                  undefined,
+                  known && mk.anchor !== null
+                    ? x.beforeNews
+                      ? `Yes, 72 h before ${x.ref}`
+                      : 'No'
+                    : '—',
+                ),
+              );
+              return tr;
+            })(),
+          );
+        }
+        table.append(thead, tb);
+        const wrap = el('div', 'evx-scroll');
+        wrap.tabIndex = 0;
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', `Trades by wallet ${wallet}`);
+        wrap.appendChild(table);
+        body.appendChild(wrap);
+      },
+    });
+  }
+
   // ── The page for one story ───────────────────────────────────────────────
   function paintStory(): MonthShown {
     const t = now();
@@ -709,9 +942,26 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       const verdict = verdictAt(m, story, t);
       card.appendChild(say(el('p', 'month-verdict'), verdict));
       if (verdict.includes('It settled')) settledShown.push(m.id);
+      const trades = tradesOf(m, t);
+      if (trades.length > 0) card.appendChild(tradesBlock(m, trades, t, texts));
       list.appendChild(card);
     });
     page.appendChild(list);
+
+    // What stands out: patterns in the trades, each linked to its wallet. Only once the news is seen.
+    const standout = notable(story, data).filter((n) => n.at === null || n.at <= t);
+    if (standout.length > 0) {
+      const box = el('section', 'month-notable');
+      box.appendChild(say(el('h3'), 'What stands out'));
+      const ul = el('ul');
+      for (const n of standout) {
+        const li = el('li');
+        li.append(say(el('span'), n.text), ' ', walletButton(n.wallet));
+        ul.appendChild(li);
+      }
+      box.appendChild(ul);
+      page.appendChild(box);
+    }
 
     // The record: the Keeper while it plays, the record otherwise.
     const rec = storyRecord(story, t);
@@ -810,6 +1060,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     const next = data.stories.find((s) => s.id === id);
     if (next === undefined) return;
     stop();
+    walletDialog?.close();
     story = next;
     p = SETTLED;
     keeperOn = false;
@@ -831,6 +1082,8 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     }, 120);
   });
   paint();
+  if (hashWallet !== undefined && walletsOf(data).includes(hashWallet))
+    openWallet(hashWallet, null);
   return {
     select,
     setPlayhead(pos) {

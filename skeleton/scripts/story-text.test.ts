@@ -18,6 +18,8 @@ import { epitaph } from '../src/ui/haunt.js';
 import { keeperLine } from '../src/ui/keeper.js';
 import { SETTLED } from '../src/ui/replay.js';
 import { quietRelays } from '../src/nostr/forward.js';
+import { parseMonth } from '../src/month/parse.js';
+import { BANNED, notable, walletHeader, walletsOf } from '../src/month/trades.js';
 import { findAdvice } from './no-advice.js';
 
 const raw: unknown = JSON.parse(
@@ -66,6 +68,29 @@ describe('the words the board writes about itself', () => {
     texts.push(quietRelays(undefined, 0), quietRelays(10_000, 0));
     expect(texts.length).toBeGreaterThan(200);
     for (const t of texts) expect(findAdvice(t), t).toBeUndefined();
+  });
+});
+
+describe('the words about wallets on the month board', () => {
+  it('no line about a fill or a wallet says what the wallet is or knew, or tells anyone what to do', () => {
+    const month = parseMonth(
+      JSON.parse(
+        readFileSync(
+          join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/omens/month.json'),
+          'utf8',
+        ),
+      ) as unknown,
+    );
+    const texts = [
+      month.rules.freshTrades ?? '',
+      ...month.stories.flatMap((s) => notable(s, month).map((n) => n.text)),
+      ...walletsOf(month).map((w) => walletHeader(month, w) ?? ''),
+    ];
+    expect(texts.length).toBeGreaterThan(50);
+    for (const t of texts) {
+      expect(findAdvice(t), t).toBeUndefined();
+      expect(BANNED.test(t), t).toBe(false);
+    }
   });
 });
 

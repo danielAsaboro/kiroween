@@ -1,5 +1,6 @@
 import type {
   Anchor,
+  FreshTrade,
   BeforeNews,
   HourRow,
   MonthData,
@@ -70,6 +71,26 @@ function before(v: unknown, where: string): BeforeNews | null {
   };
 }
 
+/** A wallet is only ever a label like "W73". Anything shaped like an address is refused. */
+const WALLET = /^W\d+$/;
+
+function trade(v: unknown, where: string): FreshTrade {
+  const r = rec(v, where);
+  const side = r['side'];
+  if (side !== 'YES' && side !== 'NO') invalid(`${where}.side must be YES or NO`);
+  const wallet = str(r['wallet'], `${where}.wallet`);
+  if (!WALLET.test(wallet)) invalid(`${where}.wallet must be a label like W1, never an address`);
+  if (typeof r['beforeNews'] !== 'boolean') invalid(`${where}.beforeNews must be true or false`);
+  return {
+    t: str(r['t'], `${where}.t`),
+    wallet,
+    side: side as 'YES' | 'NO',
+    usd: num(r['usd'], `${where}.usd`),
+    walletAgeHours: num(r['walletAgeHours'], `${where}.walletAgeHours`),
+    beforeNews: r['beforeNews'] as boolean,
+  };
+}
+
 function market(v: unknown, where: string): MonthMarket {
   const m = rec(v, where);
   const status = m['status'];
@@ -101,6 +122,12 @@ function market(v: unknown, where: string): MonthMarket {
     url: str(m['url'], `${where}.url`),
     anchor: anchor(m['anchor'], `${where}.anchor`),
     beforeNews: before(m['beforeNews'], `${where}.beforeNews`),
+    freshTrades:
+      m['freshTrades'] === undefined
+        ? []
+        : arr(m['freshTrades'], `${where}.freshTrades`).map((x, i) =>
+            trade(x, `${where}.freshTrades[${i.toString()}]`),
+          ),
     hourly,
   };
 }
@@ -136,6 +163,7 @@ export function parseMonth(raw: unknown): MonthData {
       freshDays: num(rules['freshDays'], 'rules.freshDays'),
       windowHours: num(rules['windowHours'], 'rules.windowHours'),
       anchor: str(rules['anchor'], 'rules.anchor'),
+      ...(typeof rules['freshTrades'] === 'string' ? { freshTrades: rules['freshTrades'] } : {}),
     },
     stories,
     coverage: {

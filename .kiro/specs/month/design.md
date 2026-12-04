@@ -34,3 +34,7 @@ Over the settled markets with a lean: k right (lean equals outcome) of n. Distin
 ## Reuse
 
 The shell CSS and tokens, the ghost and candle shapes, the Keeper's caption style, the segmented control and the asserts panel look come from the shared UI. The Iran-specific desk (ticker, Wire, Record, Forward) does not fit a story page and is not used.
+
+## Trades and wallets
+
+`trades.ts` holds the pure functions: `tradesOf(market, t)` (oldest first, up to `t`), `walletTrades(data, wallet)`, `walletHeader`, `ageLabel`/`ageAdjective` (days are floored, so 111.7 h is "4-day-old") and `notable`. Each `Notable` carries `at`, the time its news is first seen, so the page can hold it back. `dialog.ts` is a small generic modal (focus trap, Esc, `inert` behind it, focus back by selector, because the page is rebuilt on each change). The expanded markets live in a closure set so a repaint keeps them open. Opening a drawer sets `#wallet=<label>`; closing it puts `#story=<id>` back.

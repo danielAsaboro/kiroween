@@ -9,6 +9,8 @@ export interface MonthRules {
   windowHours: number;
   /** In words: how the anchor time is chosen. */
   anchor: string;
+  /** In words: what one row of `freshTrades` is. Absent in older files. */
+  freshTrades?: string;
 }
 
 export interface NewsSource {
@@ -50,6 +52,21 @@ export interface HourRow {
   freshNo: number;
 }
 
+/**
+ * One $500-or-more fill by a fresh wallet. The wallet is an arbitrary label
+ * (W1, W2…), stable across the whole board. Times are rounded to the hour and
+ * dollars to $10. There is never an address.
+ */
+export interface FreshTrade {
+  t: string;
+  wallet: string;
+  side: 'YES' | 'NO';
+  usd: number;
+  walletAgeHours: number;
+  /** True when the fill is inside the 72 h before the market's anchor. */
+  beforeNews: boolean;
+}
+
 export interface MonthMarket {
   id: string;
   slug: string;
@@ -65,6 +82,8 @@ export interface MonthMarket {
   url: string;
   anchor: Anchor | null;
   beforeNews: BeforeNews | null;
+  /** The fresh-wallet trades behind the totals. Empty when there are none. */
+  freshTrades: FreshTrade[];
   hourly: HourRow[];
 }
 

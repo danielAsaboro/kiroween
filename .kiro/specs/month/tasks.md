@@ -7,3 +7,4 @@
 5. `apps/app-three`, base path, og meta, workspace and tsconfig wiring.
 6. Landing link and README line.
 7. `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`; Pages run.
+8. Trades: `FreshTrade` type and parser, `trades.ts` (`notable`, `walletHeader`, age words, `BANNED`) with tests, the "Trades sum to the totals" assert, the per-market toggle, the wallet drawer (`dialog.ts`) with `#wallet=` hash, the "What stands out" list, the footer line, and tests in `app-three`.

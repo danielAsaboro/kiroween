@@ -15,7 +15,7 @@ Each odd public signal (a "tell") is a lane on the board, drawn under the market
 
 The verdict in the data: 96 settled markets and 318 forecasts graded. Fresh wallets are Killed and tankers are Killed. The fused line (market plus both tells) scores Brier 0.2258 against 0.1975 for the market alone, a Brier skill of −0.143 [−0.233, −0.068]. The pizza index is still collecting and is not graded. The Layoffs board is ungraded. Every number on the boards comes from `fixtures/omens/board-data.json`.
 
-A third board, **This month**, asks the same question of three stories people are arguing about now (`fixtures/omens/month.json`): did new wallets put money down before the news? Each story has a replay in which no news item appears before GDELT first saw it, a plain line per market on what fresh wallets did in the 72 h before the news, and an honest record ("too few to grade").
+A third board, **This month**, asks the same question of three stories people are arguing about now (`fixtures/omens/month.json`): did new wallets put money down before the news? Each story has a replay in which no news item appears before GDELT first saw it, a plain line per market on what fresh wallets did in the 72 h before the news, and an honest record ("too few to grade"). Under each market a toggle shows the trades behind the totals (wallet labels W1, W2…, no address), and a wallet label opens a drawer with every trade it made (`#wallet=W73`).
 
 ## Why this is a Frankenstein entry
 
@@ -38,7 +38,7 @@ Everything under [`.kiro/`](.kiro/).
   - `grader-tests-on-save`: on saving anything under `skeleton/src/grader/` or a `tell-*` spec, runs `pnpm test`.
   - `no-advice`: before any file write, blocks text that uses the four advice words from the honesty rules as advice.
 - **MCP server** ([`skeleton/mcp/`](skeleton/mcp/), registered in [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json)): one tool, `what_is_lining_up`, returns for each question the gap between the fused tells and the market, the lead source, and every tell's verdict and n.
-- **Tests:** 565 tests in 33 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
+- **Tests:** 592 tests in 34 files (`pnpm test`), including fast-check property tests for the grader, the fit check and the board cell.
 - **Use Omens in your own Kiro:** the folder [`power/omens/`](power/omens/) is a Kiro Power (Agent Plugins format).
   1. Clone this repo, run `pnpm install`, and set `OMENS_REPO` to the clone's path.
   2. In Kiro: Powers panel, Add Custom Power, Import power from a repository URL, and enter `https://github.com/danielasaboro/kiroween/tree/main/power/omens`.
