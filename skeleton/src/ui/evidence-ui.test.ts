@@ -78,11 +78,68 @@ describe('evidence dialogs', () => {
     expect(location.hash).toBe('#tell=tankers');
   });
 
+  it('says how many separate weeks the rows fall on, and that a surge counts once per open market', () => {
+    api.openDrawer('tankers', 'falseAlarm', opener);
+    expect(document.querySelector('.evx-weeks')?.textContent).toBe(
+      '47 false alarms on 14 separate weeks. One surge counts once per open market.',
+    );
+    api.openDrawer('fresh-wallets', 'hit', null);
+    expect(document.querySelector('.evx-weeks')?.textContent).toBe('16 hits on 8 separate weeks.');
+  });
+
+  it('groups by week on request: one line per week with the readings, markets open, YES and NO', () => {
+    api.openDrawer('tankers', 'falseAlarm', opener);
+    const toggle = [...document.querySelectorAll<HTMLElement>('.evx-seg--view button')];
+    expect(toggle.map((b) => b.textContent)).toEqual(['By market', 'By week']);
+    expect(toggle.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(document.querySelectorAll('.evx-dlg tbody tr')).toHaveLength(47);
+    (toggle[1] as HTMLElement).click();
+    expect(document.querySelectorAll('.evx-dlg')).toHaveLength(1);
+    const heads = [...document.querySelectorAll('.evx-dlg thead th')].map((t) => t.textContent);
+    expect(heads).toEqual([
+      'Week',
+      'Reading · fire line',
+      'Markets open',
+      'Resolved YES',
+      'Resolved NO',
+      'Markets (false alarms)',
+    ]);
+    const lines = [...document.querySelectorAll('.evx-dlg tbody tr')];
+    expect(lines).toHaveLength(14);
+    for (const tr of lines) {
+      const cells = [...tr.querySelectorAll('td')];
+      expect(Number(cells[2]?.textContent)).toBe(
+        Number(cells[3]?.textContent) + Number(cells[4]?.textContent),
+      );
+    }
+    // The toggle and the counts keep the view; the open count of the market view is restored.
+    (document.querySelectorAll('.evx-seg:not(.evx-seg--view) button')[0] as HTMLElement).click();
+    expect(document.querySelectorAll('.evx-dlg tbody tr')).toHaveLength(6);
+    (document.querySelectorAll('.evx-seg--view button')[0] as HTMLElement).click();
+    expect(document.querySelectorAll('.evx-dlg tbody tr')).toHaveLength(14);
+  });
+
+  it('a case file lists the weeks a tell fired, in plain words', () => {
+    const id = data.walkForward.markets.find((m) =>
+      data.walkForward.rows.some((r) => r.market === m.id && (r.T ?? 0) >= 2),
+    )?.id;
+    api.openCase(id ?? '', opener);
+    const lines = [...document.querySelectorAll('.evx-fired-lines li')].map(
+      (l) => l.textContent ?? '',
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines[0]).toMatch(
+      /: tankers at T [\d.]+ \(line 2\)\. The market said \d+%\. It settled (YES|NO)\.$/,
+    );
+  });
+
   it('switches between the three counts inside the drawer', () => {
     api.openDrawer('fresh-wallets', 'hit', opener);
-    const names = [...document.querySelectorAll('.evx-seg button')].map((b) => b.textContent);
+    const names = [...document.querySelectorAll('.evx-seg:not(.evx-seg--view) button')].map(
+      (b) => b.textContent,
+    );
     expect(names).toEqual(['16 hits', '18 false alarms', '82 misses']);
-    (document.querySelectorAll('.evx-seg button')[2] as HTMLElement).click();
+    (document.querySelectorAll('.evx-seg:not(.evx-seg--view) button')[2] as HTMLElement).click();
     expect(document.querySelectorAll('.evx-dlg')).toHaveLength(1);
     expect(document.querySelectorAll('.evx-dlg tbody tr')).toHaveLength(82);
     expect(location.hash).toBe('#tell=fresh-wallets&kind=miss');

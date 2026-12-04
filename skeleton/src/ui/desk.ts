@@ -49,7 +49,7 @@ import type { BoardNode, NoteEntry, NoteKind } from './types.js';
 import { formatInstant, formatWhen } from './when.js';
 import type { ValOf } from './mount.js';
 import type { EvidenceApi } from './evidence-ui.js';
-import { evidenceTells, KINDS, KIND_WORD } from '../evidence/evidence.js';
+import { evidenceTells, KINDS, KIND_WORD, weekCounts } from '../evidence/evidence.js';
 import type { Kind } from '../evidence/evidence.js';
 import { whyItDied } from '../evidence/why.js';
 import { shareText } from '../evidence/share.js';
@@ -1045,6 +1045,17 @@ export function createDesk(ctx: DeskContext): Desk {
       hl.appendChild(b);
     });
     card.appendChild(hl);
+    // One surge is one reading shared by every market open that week: the same counts in separate weeks.
+    if (openable && data !== undefined) {
+      const w = weekCounts(data, c.tell);
+      const wl = h(
+        'div',
+        'hl weeks-line',
+        `on ${w.hit.toString()} · ${w.falseAlarm.toString()} · ${w.miss.toString()} weeks`,
+      );
+      wl.title = `Separate weeks behind each count: ${w.hit.toString()} for hits, ${w.falseAlarm.toString()} for false alarms, ${w.miss.toString()} for misses. A reading is shared by every market open that week.`;
+      card.appendChild(wl);
+    }
     if (c.pYesGivenFired !== null && c.baseRate !== null) {
       card.appendChild(
         kv(

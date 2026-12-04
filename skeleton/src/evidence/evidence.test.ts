@@ -5,13 +5,20 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseBoardData } from '../grader/parse.js';
 import type { BoardData, WalkForwardRow } from '../grader/types.js';
+import type { Kind } from './evidence.js';
 import {
   KINDS,
   caseFile,
   caseLine,
   evidenceCounts,
   evidenceRows,
+  distinctWeeks,
   evidenceTells,
+  firingLines,
+  readingIsShared,
+  weekCounts,
+  weekGroups,
+  weekLabel,
   formatLine,
   formatReading,
   kindOf,
@@ -242,7 +249,7 @@ describe('whyItDied', () => {
 
   it('counts the tankers firing, the false alarms and P(YES | fired) against the base rate', () => {
     expect(whyItDied(data, 'tankers')).toBe(
-      'It fired 61 times and 47 were false alarms: when it fired, YES came 0.24 of the time, below the 0.31 base rate.',
+      'It fired 61 times on 14 separate weeks; 47 were false alarms: when it fired, YES came 0.24 of the time, below the 0.31 base rate.',
     );
   });
 
@@ -250,10 +257,14 @@ describe('whyItDied', () => {
     const d = structuredClone(data);
     const t = d.tells['tankers'];
     if (t !== undefined) t.pYesGivenFired = 0.4;
-    expect(whyItDied(d, 'tankers')).toBe('It fired 61 times and 47 were false alarms.');
+    expect(whyItDied(d, 'tankers')).toBe(
+      'It fired 61 times on 14 separate weeks; 47 were false alarms.',
+    );
     const w = d.tells['fresh-wallets'];
     if (w !== undefined) w.leadsPrice = 'no (lagged corr 0.0)';
-    expect(whyItDied(d, 'fresh-wallets')).toMatch(/^It fired 34 times and 18 were false alarms/);
+    expect(whyItDied(d, 'fresh-wallets')).toMatch(
+      /^It fired 34 times on 9 separate weeks; 18 were false alarms/,
+    );
   });
 
   it('is null for a tell that is not killed', () => {
@@ -307,5 +318,101 @@ describe('hash', () => {
     expect(parseHash('#tell=pizza', data)).toBeNull();
     expect(parseHash('#market=nope', data)).toBeNull();
     expect(parseHash('', data)).toBeNull();
+  });
+});
+
+describe('separate weeks', () => {
+  /** Recount from the raw rows, without going through evidenceRows. */
+  const recount = (tell: 'fresh-wallets' | 'tankers'): Record<Kind, number> => {
+    const line = data.walkForward.fireLines?.[tell] as { field: 'T' | 'wUsd'; atLeast: number };
+    const weeks: Record<Kind, Set<string>> = {
+      hit: new Set(),
+      falseAlarm: new Set(),
+      miss: new Set(),
+    };
+    for (const r of rows) {
+      const v = r[line.field];
+      const fired = v !== null && v !== undefined && v >= line.atLeast;
+      if (fired) weeks[r.y === 1 ? 'hit' : 'falseAlarm'].add(r.t);
+      else if (r.y === 1) weeks.miss.add(r.t);
+    }
+    return { hit: weeks.hit.size, falseAlarm: weeks.falseAlarm.size, miss: weeks.miss.size };
+  };
+
+  it('distinctWeeks counts each date once', () => {
+    expect(distinctWeeks([])).toBe(0);
+    expect(distinctWeeks([{ t: 'a' }, { t: 'a' }, { t: 'b' }])).toBe(2);
+  });
+
+  it('gives each kind its weeks, recomputed from the rows', () => {
+    for (const tell of ['tankers', 'fresh-wallets'] as const) {
+      const expected = recount(tell);
+      for (const k of KINDS) {
+        expect(distinctWeeks(evidenceRows(data, tell, k)), `${tell} ${k}`).toBe(expected[k]);
+        expect(weekCounts(data, tell)[k]).toBe(expected[k]);
+        // Fewer weeks than rows: one surge is counted once per open market.
+        expect(expected[k]).toBeLessThanOrEqual(evidenceRows(data, tell, k).length);
+      }
+    }
+  });
+
+  it("matches the reviewer's figures: tankers 6 and 14, fresh wallets 8 and 6 (hit weeks, false-alarm weeks)", () => {
+    const t = recount('tankers');
+    const w = recount('fresh-wallets');
+    expect([t.hit, t.falseAlarm]).toEqual([6, 14]);
+    expect([w.hit, w.falseAlarm]).toEqual([8, 6]);
+    expect(weekCounts(data, 'tankers').fired).toBe(14);
+  });
+
+  it('counts the weeks a tell fired once, even when a hit and a false alarm share a week', () => {
+    const w = weekCounts(data, 'fresh-wallets');
+    expect(w.fired).toBeLessThanOrEqual(w.hit + w.falseAlarm);
+    expect(w.fired).toBeGreaterThanOrEqual(Math.max(w.hit, w.falseAlarm));
+  });
+
+  it('weekGroups: one entry per week, newest first, markets and YES/NO counted from the rows', () => {
+    for (const k of KINDS) {
+      const groups = weekGroups(data, 'tankers', k);
+      expect(groups).toHaveLength(weekCounts(data, 'tankers')[k]);
+      expect(groups.reduce((n, g) => n + g.markets.length, 0)).toBe(
+        evidenceRows(data, 'tankers', k).length,
+      );
+      for (const g of groups) {
+        const open = rows.filter((r) => r.t === g.t);
+        expect(g.open).toBe(open.length);
+        expect(g.yes).toBe(open.filter((r) => r.y === 1).length);
+        expect(g.yes + g.no).toBe(g.open);
+        expect(g.reading.min).toBe(g.reading.max);
+      }
+      const dates = groups.map((g) => g.t);
+      expect([...dates].sort().reverse()).toEqual(dates);
+    }
+  });
+
+  it('knows that the tanker reading is one number per week and the wallet reading is not', () => {
+    expect(readingIsShared(data, 'tankers')).toBe(true);
+    expect(readingIsShared(data, 'fresh-wallets')).toBe(false);
+  });
+
+  it('writes a line for each week a tell fired in a case file', () => {
+    const firedMarket = data.walkForward.markets.find((m) =>
+      rows.some((r) => r.market === m.id && (r.T ?? 0) >= 2),
+    );
+    const c = caseFile(data, firedMarket?.id ?? '');
+    const lines = firingLines(c as NonNullable<typeof c>);
+    expect(lines.length).toBeGreaterThan(0);
+    const w = c?.weeks.find((x) => x.firings.some((f) => f.tell === 'tankers'));
+    const f = w?.firings.find((x) => x.tell === 'tankers');
+    expect(lines).toContain(
+      `${weekLabel(w?.t ?? '')}: tankers at T ${(f?.reading ?? 0).toFixed(1)} (line 2). The market said ${Math.round((w?.pMarket ?? 0) * 100).toString()}%. It settled ${c?.outcome ?? ''}.`,
+    );
+    expect(
+      lines.every((l) =>
+        /^[A-Z][a-z]{2} \d+: .+ at .+ \(line .+\)\. The market said \d+%\. It settled (YES|NO)\.$/.test(
+          l,
+        ),
+      ),
+    ).toBe(true);
+    expect(weekLabel('2025-03-29')).toBe('Mar 29');
   });
 });

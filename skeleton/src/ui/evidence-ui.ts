@@ -11,19 +11,26 @@ import {
   caseFile,
   evidenceCounts,
   evidenceRows,
+  firingLines,
   formatLine,
   formatReading,
+  readingIsShared,
   tellName,
+  weekCounts,
+  weekGroups,
 } from '../evidence/evidence.js';
-import type { CaseFile, Closer, EvidenceRow, Kind } from '../evidence/evidence.js';
+import type { CaseFile, Closer, EvidenceRow, Kind, WeekGroup } from '../evidence/evidence.js';
 import { hashFor, parseHash, shareText } from '../evidence/share.js';
 import type { BoardData } from '../grader/types.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** How the drawer lists its rows: one per market, or one per week. */
+export type DrawerView = 'market' | 'week';
+
 export interface EvidenceApi {
   /** Open the rows behind one count of a tell. */
-  openDrawer(tell: string, kind: Kind, opener?: HTMLElement | null): void;
+  openDrawer(tell: string, kind: Kind, opener?: HTMLElement | null, view?: DrawerView): void;
   /** Open the case file of one market. */
   openCase(id: string, opener?: HTMLElement | null): void;
   /** Copy a tell's verdict as plain text; resolves true when it was copied. */
@@ -267,7 +274,72 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     return t;
   }
 
-  function openDrawer(tell: string, kind: Kind, opener: HTMLElement | null = null): void {
+  function weekTable(tell: string, kind: Kind, groups: WeekGroup[]): HTMLElement {
+    const t = el('table', 'evx-table');
+    t.appendChild(
+      el(
+        'caption',
+        'evx-sr',
+        `${groups.length.toString()} separate weeks of ${KIND_WORD[kind]} for ${tellName(tell)}`,
+      ),
+    );
+    const hr = el('tr');
+    for (const [label, cls] of [
+      ['Week', ''],
+      ['Reading · fire line', 'r'],
+      ['Markets open', 'r'],
+      ['Resolved YES', 'r'],
+      ['Resolved NO', 'r'],
+      [`Markets (${KIND_WORD[kind]})`, ''],
+    ] as const) {
+      const th = el('th', cls === '' ? undefined : cls, label);
+      th.scope = 'col';
+      hr.appendChild(th);
+    }
+    const thead = el('thead');
+    thead.appendChild(hr);
+    const tb = el('tbody');
+    for (const g of groups) {
+      const tr = el('tr');
+      const reading =
+        g.reading.min === g.reading.max
+          ? formatReading(g.field, g.reading.min)
+          : `${formatReading(g.field, g.reading.min)}–${formatReading(g.field, g.reading.max)}`;
+      const list = el('td', 'evx-list');
+      g.markets.slice(0, 3).forEach((m, i) => {
+        if (i > 0) list.append('; ');
+        const b = el('button', 'evx-link', m.short);
+        b.type = 'button';
+        b.title = m.question;
+        b.dataset['market'] = m.id;
+        b.setAttribute('aria-label', `Open the case file: ${m.question}`);
+        list.appendChild(b);
+      });
+      if (g.markets.length > 3) {
+        const more = el('span', undefined, ` +${(g.markets.length - 3).toString()} more`);
+        more.title = g.markets.map((m) => m.question).join('\n');
+        list.appendChild(more);
+      }
+      tr.append(
+        el('td', undefined, g.t),
+        el('td', 'r', `${reading} · ${formatLine(g.field, g.line)}`),
+        el('td', 'r', g.open.toString()),
+        el('td', 'r', g.yes.toString()),
+        el('td', 'r', g.no.toString()),
+        list,
+      );
+      tb.appendChild(tr);
+    }
+    t.append(thead, tb);
+    return t;
+  }
+
+  function openDrawer(
+    tell: string,
+    kind: Kind,
+    opener: HTMLElement | null = null,
+    view: DrawerView = 'market',
+  ): void {
     if (data.walkForward.fireLines?.[tell] === undefined) return;
     // Switching kind inside a drawer replaces it rather than stacking.
     const was = top();
@@ -289,13 +361,26 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     );
     const rule = data.tells[tell]?.rule;
     if (rule !== undefined) body.appendChild(el('p', 'evx-rule', rule));
+    // One surge is one reading for every market open that week: say how many separate weeks these are.
+    const weeks = weekCounts(data, tell)[kind];
+    const noun = tell === 'tankers' ? 'surge' : 'signal';
+    const shared = readingIsShared(data, tell) ? ` One ${noun} counts once per open market.` : '';
     body.appendChild(
       el(
         'p',
-        'evx-count',
-        `${rows.length.toString()} ${KIND_WORD[kind]}, newest first. Forecast column: the market with ${tellName(tell)} added.`,
+        'evx-count evx-weeks',
+        `${rows.length.toString()} ${KIND_WORD[kind]} on ${weeks.toString()} separate ${weeks === 1 ? 'week' : 'weeks'}.${shared}`,
       ),
     );
+    if (view === 'market') {
+      body.appendChild(
+        el(
+          'p',
+          'evx-count',
+          `Newest first. Forecast column: the market with ${tellName(tell)} added.`,
+        ),
+      );
+    }
     const seg = el('div', 'evx-seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Which rows');
@@ -304,16 +389,37 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
       b.type = 'button';
       b.setAttribute('aria-pressed', k === kind ? 'true' : 'false');
       b.addEventListener('click', () => {
-        if (k !== kind) openDrawer(tell, k, null);
+        if (k !== kind) openDrawer(tell, k, null, view);
       });
       seg.appendChild(b);
     }
     body.appendChild(seg);
+    const how = el('div', 'evx-seg evx-seg--view');
+    how.setAttribute('role', 'group');
+    how.setAttribute('aria-label', 'How to group the rows');
+    for (const [v, text] of [
+      ['market', 'By market'],
+      ['week', 'By week'],
+    ] as const) {
+      const b = el('button', undefined, text);
+      b.type = 'button';
+      b.dataset['view'] = v;
+      b.setAttribute('aria-pressed', v === view ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        if (v !== view) openDrawer(tell, kind, null, v);
+      });
+      how.appendChild(b);
+    }
+    body.appendChild(how);
     const wrap = el('div', 'evx-scroll');
     wrap.tabIndex = 0;
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', `${tellName(tell)} ${KIND_WORD[kind]}`);
-    wrap.appendChild(drawerTable(tell, kind, rows));
+    wrap.appendChild(
+      view === 'market'
+        ? drawerTable(tell, kind, rows)
+        : weekTable(tell, kind, weekGroups(data, tell, kind)),
+    );
     body.appendChild(wrap);
     wrap.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('.evx-link');
@@ -416,6 +522,12 @@ export function createEvidence(o: EvidenceOptions): EvidenceApi {
     body.appendChild(meta);
     body.appendChild(el('p', 'evx-line-verdict', c.line));
     body.appendChild(chart(c));
+    const fired = firingLines(c);
+    if (fired.length > 0) {
+      const ul = el('ul', 'evx-fired-lines');
+      for (const line of fired) ul.appendChild(el('li', undefined, line));
+      body.appendChild(ul);
+    }
     const legend = el('p', 'evx-legend');
     legend.append(
       el('span', 'evx-key evx-key--market', 'Market'),

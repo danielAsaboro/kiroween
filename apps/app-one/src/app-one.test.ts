@@ -114,10 +114,21 @@ describe('app-one smoke', () => {
       expect(document.querySelector('.evx-dlg')).toBeNull();
     });
 
+    it('a card shows the separate weeks behind its counts', () => {
+      mountAppOne(document.getElementById('app') as HTMLElement);
+      expect(card('tankers').querySelector('.weeks-line')?.textContent).toBe(
+        'on 6 · 14 · 40 weeks',
+      );
+      expect(card('fresh-wallets').querySelector('.weeks-line')?.textContent).toBe(
+        'on 8 · 6 · 46 weeks',
+      );
+      expect(card('pizza')?.querySelector('.weeks-line') ?? null).toBeNull();
+    });
+
     it('a Killed card says why it died, from its own numbers', () => {
       mountAppOne(document.getElementById('app') as HTMLElement);
       expect(card('tankers').querySelector('.why')?.textContent).toBe(
-        'It fired 61 times and 47 were false alarms: when it fired, YES came 0.24 of the time, below the 0.31 base rate.',
+        'It fired 61 times on 14 separate weeks; 47 were false alarms: when it fired, YES came 0.24 of the time, below the 0.31 base rate.',
       );
       expect(card('fresh-wallets').querySelector('.why')?.textContent).toContain(
         'The wallets move before the price',

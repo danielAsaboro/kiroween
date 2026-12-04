@@ -353,6 +353,13 @@ kbd { font: 500 11px/1 var(--sans); color: var(--fg2); padding: 3px 5px; border-
 .evx-seg { display: inline-flex; align-self: flex-start; flex-wrap: wrap; gap: 4px; }
 .evx-seg button { all: unset; box-sizing: border-box; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; line-height: 28px; color: var(--fg2); border: 1px solid var(--hair); }
 .evx-seg button[aria-pressed="true"] { color: var(--fg); background: var(--raised); border-color: var(--hair2); }
+.evx-weeks { color: var(--fg); font-size: 13.5px; }
+.evx-seg--view { margin-top: -4px; }
+.evx-list { white-space: normal !important; min-width: 260px; }
+.evx-list .evx-link { display: inline; max-width: none; }
+.evx-fired-lines { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--fg); }
+.evx-fired-lines li::marker { color: var(--pumpkin); }
+.weeks-line { font-size: 11.5px; color: var(--fg3); }
 .evx-scroll { overflow: auto; min-height: 0; border: 1px solid var(--hair); border-radius: 8px; }
 .evx-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .evx-table th { position: sticky; top: 0; background: var(--card); text-align: left; font-weight: 500; color: var(--fg3); padding: 8px 10px; border-bottom: 1px solid var(--hair); white-space: nowrap; }

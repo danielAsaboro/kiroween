@@ -126,6 +126,116 @@ export function evidenceCounts(data: BoardData, tell: string): Record<Kind, numb
   return c;
 }
 
+/**
+ * How many separate weeks a set of rows falls on. A tell's reading is shared by
+ * every market open that week, so one surge counts once per open market in the
+ * hits and false alarms; this counts the surge once.
+ */
+export function distinctWeeks(rows: readonly { t: string }[]): number {
+  return new Set(rows.map((r) => r.t)).size;
+}
+
+/** The distinct weeks of each kind for a tell, and of the weeks it fired at all (hits and false alarms together). */
+export function weekCounts(
+  data: BoardData,
+  tell: string,
+): Record<Kind, number> & { fired: number } {
+  const out = { hit: 0, falseAlarm: 0, miss: 0, fired: 0 };
+  const line = fireLineOf(data, tell);
+  if (line === undefined) return out;
+  const by: Record<Kind, WalkForwardRow[]> = { hit: [], falseAlarm: [], miss: [] };
+  for (const row of data.walkForward.rows) {
+    const k = kindOf(row, line);
+    if (k !== null) by[k].push(row);
+  }
+  return {
+    hit: distinctWeeks(by.hit),
+    falseAlarm: distinctWeeks(by.falseAlarm),
+    miss: distinctWeeks(by.miss),
+    fired: distinctWeeks([...by.hit, ...by.falseAlarm]),
+  };
+}
+
+export interface WeekGroup {
+  t: string;
+  field: FireLine['field'];
+  line: number;
+  /** The tell's reading across this week's rows of the kind (one value when they agree). */
+  reading: { min: number | null; max: number | null };
+  /** Markets with a scored row that week, and how many of them resolved YES and NO. */
+  open: number;
+  yes: number;
+  no: number;
+  /** The markets whose rows are of this kind. */
+  markets: Array<{ id: string; question: string; short: string; y: 0 | 1 }>;
+}
+
+/** The rows of one kind grouped to one entry per week, newest first. */
+export function weekGroups(data: BoardData, tell: string, kind: Kind): WeekGroup[] {
+  const line = fireLineOf(data, tell);
+  if (line === undefined) return [];
+  const questions = questionOf(data);
+  const all = new Map<string, WalkForwardRow[]>();
+  for (const r of data.walkForward.rows) all.set(r.t, [...(all.get(r.t) ?? []), r]);
+  const groups = new Map<string, WeekGroup>();
+  for (const row of data.walkForward.rows) {
+    if (kindOf(row, line) !== kind) continue;
+    const open = all.get(row.t) ?? [];
+    const q = questions.get(row.market) ?? row.market;
+    const reading = readingOf(row, line);
+    const g = groups.get(row.t) ?? {
+      t: row.t,
+      field: line.field,
+      line: line.atLeast,
+      reading: { min: reading, max: reading },
+      open: open.length,
+      yes: open.filter((r) => r.y === 1).length,
+      no: open.filter((r) => r.y === 0).length,
+      markets: [],
+    };
+    if (reading !== null) {
+      g.reading.min = g.reading.min === null ? reading : Math.min(g.reading.min, reading);
+      g.reading.max = g.reading.max === null ? reading : Math.max(g.reading.max, reading);
+    }
+    g.markets.push({ id: row.market, question: q, short: shortQuestion(q), y: row.y });
+    groups.set(row.t, g);
+  }
+  return [...groups.values()].sort((a, b) => (a.t < b.t ? 1 : -1));
+}
+
+/** True when every week's rows agree on the tell's reading: one surge, seen by every open market. */
+export function readingIsShared(data: BoardData, tell: string): boolean {
+  const line = fireLineOf(data, tell);
+  if (line === undefined) return false;
+  const seen = new Map<string, number | null>();
+  for (const r of data.walkForward.rows) {
+    const v = readingOf(r, line);
+    if (seen.has(r.t) && seen.get(r.t) !== v) return false;
+    seen.set(r.t, v);
+  }
+  return true;
+}
+
+/** "Mar 29" for a week's date. */
+export function weekLabel(t: string): string {
+  const MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  const d = new Date(`${t}T00:00:00Z`);
+  return `${MONTHS[d.getUTCMonth()] ?? ''} ${d.getUTCDate().toString()}`;
+}
+
 /** Tells with a fire line and settled history: the ones whose counts can be opened. */
 export function evidenceTells(data: BoardData): string[] {
   return Object.keys(data.walkForward.fireLines ?? {}).filter((t) => {
@@ -152,6 +262,11 @@ export function formatLine(field: FireLine['field'], atLeast: number): string {
   return field === 'wUsd' ? `≥ ${usd(atLeast)}` : fmtT(atLeast).replace('T ', 'T ≥ ');
 }
 
+/** A fire line as a bare value: "$10k" or "2". */
+export function lineValue(field: FireLine['field'], atLeast: number): string {
+  return field === 'wUsd' ? usd(atLeast) : atLeast.toString();
+}
+
 // ── Case file ────────────────────────────────────────────────────────────
 
 export interface CaseWeek {
@@ -164,6 +279,10 @@ export interface CaseWeek {
   closer: Closer;
   /** Ids of the tells that fired this week. */
   fired: string[];
+  /** One entry per tell that fired: its reading that week and its line. */
+  firings: Array<{ tell: string; field: FireLine['field']; reading: number | null; line: number }>;
+  /** The outcome of the market, for the sentence about this week. */
+  outcome: 'YES' | 'NO';
 }
 
 export interface CaseFile {
@@ -207,6 +326,10 @@ export function caseFile(data: BoardData, id: string): CaseFile | undefined {
     brierOurs: (r.m2 - r.y) ** 2,
     closer: closerOf(r.pMarket, r.m2, r.y),
     fired: lines.filter(([, l]) => firedOn(r, l)).map(([t]) => t),
+    firings: lines
+      .filter(([, l]) => firedOn(r, l))
+      .map(([tell, l]) => ({ tell, field: l.field, reading: readingOf(r, l), line: l.atLeast })),
+    outcome: (market.outcome === 1 ? 'YES' : 'NO') as 'YES' | 'NO',
   }));
   const marketCloser = weeks.filter((w) => w.closer === 'market').length;
   const oursCloser = weeks.filter((w) => w.closer === 'ours').length;
@@ -224,3 +347,13 @@ export function caseFile(data: BoardData, id: string): CaseFile | undefined {
 
 /** A tell's name for a drawer title. */
 export const tellName = (tell: string): string => labelOf(tell);
+
+/** One plain line per tell that fired in a week: "Mar 29: tankers at T 4.2 (line 2). The market said 46%. It settled NO." */
+export function firingLines(c: CaseFile): string[] {
+  return c.weeks.flatMap((w) =>
+    w.firings.map(
+      (f) =>
+        `${weekLabel(w.t)}: ${tellName(f.tell).toLowerCase()} at ${formatReading(f.field, f.reading)} (line ${lineValue(f.field, f.line)}). The market said ${Math.round(w.pMarket * 100).toString()}%. It settled ${w.outcome}.`,
+    ),
+  );
+}
