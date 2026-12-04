@@ -320,6 +320,23 @@ export function shortTitle(title: string, first = true): string {
   return first || !/^The /.test(cut) ? cut : `the ${cut.slice(4)}`;
 }
 
+/** A story's name for a table cell, in one style: title-like, with no leading "the". */
+export function storyName(title: string): string {
+  const plain = shortTitle(title, true).replace(/^The /, '');
+  return plain;
+}
+
+/**
+ * What the card says about fills. The market's own count only covers fills of
+ * $500 or more inside the weeks the chart shows, so the line says so.
+ */
+export function fillsLine(market: MonthMarket): string {
+  if (market.fills === 0) return 'No fills of $500+ in these weeks';
+  const own = market.freshTrades.length;
+  const all = `${market.fills.toLocaleString('en-US')} ${market.fills === 1 ? 'fill' : 'fills'} of $500+ in these weeks`;
+  return `${all} · ${own === 0 ? 'none' : own.toLocaleString('en-US')} from new wallets`;
+}
+
 /** "This month: Nvidia's CEO, the FAA outage, RSA-2048" for the landing page. */
 export function landingLink(data: MonthData): string {
   return `This month: ${data.stories.map((s, i) => shortTitle(s.title, i === 0)).join(', ')}`;

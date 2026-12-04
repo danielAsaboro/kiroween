@@ -247,8 +247,8 @@ describe('app-three, the month board', () => {
       mountAppThree(root());
       const toggles = [...document.querySelectorAll<HTMLButtonElement>('.month-trades-toggle')];
       expect(toggles.map((b) => b.textContent)).toEqual([
-        'Show the 126 trades',
-        'Show the 8 trades',
+        'Show the 126 new-wallet fills',
+        'Show the 8 new-wallet fills',
       ]);
       for (const b of toggles) {
         expect(b.getAttribute('aria-expanded')).toBe('false');
@@ -265,7 +265,7 @@ describe('app-three, the month board', () => {
       const toggle = document.querySelector('.month-trades-toggle') as HTMLButtonElement;
       toggle.click();
       const open = document.querySelector('.month-trades-toggle') as HTMLButtonElement;
-      expect(open.textContent).toBe('Hide the 126 trades');
+      expect(open.textContent).toBe('Hide the 126 new-wallet fills');
       expect(open.getAttribute('aria-expanded')).toBe('true');
       // Focus stays on the toggle after the page is rebuilt.
       expect(document.activeElement).toBe(open);
@@ -305,7 +305,7 @@ describe('app-three, the month board', () => {
       const link = document.querySelector(
         '.month-notable .month-wallet[data-wallet="W73"]',
       ) as HTMLButtonElement;
-      expect(link.getAttribute('aria-label')).toBe('Show all trades by wallet W73');
+      expect(link.getAttribute('aria-label')).toBe('Show all fills by wallet W73');
       link.click();
       const dlg = document.querySelector('.evx-dlg') as HTMLElement;
       expect(dlg.getAttribute('role')).toBe('dialog');
@@ -314,12 +314,12 @@ describe('app-three, the month board', () => {
         'Wallet W73',
       );
       expect(text('.month-wallet-header')).toBe(
-        'W73: 4 trades on 3 markets in 1 story, all toward NO. First seen 70 h before its first one here.',
+        'W73: 4 fills on 3 markets, all toward NO. Its first Polymarket activity was 2 days before its first fill here.',
       );
       expect(dlg.querySelectorAll('tbody tr')).toHaveLength(4);
       expect(location.hash).toBe('#wallet=W73');
       expect(dlg.querySelector('.evx-close')?.getAttribute('aria-label')).toBe(
-        'Close the trades of wallet W73',
+        'Close the fills of wallet W73',
       );
       // Esc closes it, the hash goes back to the story and focus returns to the label.
       keydown(document.activeElement as Element, 'Escape');
@@ -362,7 +362,7 @@ describe('app-three, the month board', () => {
     it('says what stands out under the markets, each line linked to a wallet', () => {
       const board = mountAppThree(root());
       expect(all('.month-notable li > span')).toEqual([
-        '3 h before the price jump, a 4-day-old wallet sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity.',
+        '3 h before the price jump, a 4-day-old wallet sold $16k of NO it had bought on Nov 18, under an hour after its first activity.',
         'A wallet under an hour old bought $5k of YES 8 h before the price jump.',
       ]);
       expect(
@@ -437,6 +437,39 @@ describe('app-three, the month board', () => {
       expect(text('#month-explain')).toBe(line);
       expect(document.activeElement?.getAttribute('data-help')).toBe('kpi');
       expect(document.querySelector('.month-help')?.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('says what a card’s fill count covers, and how many came from new wallets', () => {
+      mountAppThree(root());
+      const meta = all('.month-market .meta, .month-market .month-meta');
+      expect(meta.join('\n')).toContain(
+        '1,015 fills of $500+ in these weeks · 126 from new wallets',
+      );
+      expect(meta.join('\n')).toContain('No fills of $500+ in these weeks');
+      expect(meta.join('\n')).toContain('200 fills of $500+ in these weeks · 8 from new wallets');
+      expect(document.body.textContent).not.toMatch(/\d fills\b(?! of)/);
+    });
+
+    it('lays each drawer row out as cells a phone can stack, with the story named in one style', () => {
+      const board = mountAppThree(root());
+      board.select('faa');
+      (document.querySelector('.month-wallet[data-wallet="W73"]') as HTMLButtonElement).click();
+      const rows = [...document.querySelectorAll('.month-wallet-table tbody tr')];
+      expect(rows).toHaveLength(4);
+      const first = rows[0] as HTMLElement;
+      const cell = (c: string): string => first.querySelector(`.${c}`)?.textContent ?? '';
+      expect(cell('w-did')).toBe('Bought NO');
+      expect(cell('w-usd')).toBe('$2.4k');
+      expect(cell('w-toward')).toBe('→ NO');
+      expect(cell('w-time')).toBe('Nov 14, 15:00 UTC');
+      expect(cell('w-market')).toBe('FAA outage attributed to a foreign actor?');
+      expect(cell('w-age')).toBe('2 days');
+      expect(cell('w-story')).toBe('FAA outage');
+      expect(cell('w-before')).toBe('Before the news');
+      expect((rows[3] as HTMLElement).querySelector('.w-before')?.className).toContain(
+        'w-before--no',
+      );
+      (document.querySelector('.evx-close') as HTMLElement).click();
     });
 
     it('says in the footer that no address is stored', () => {

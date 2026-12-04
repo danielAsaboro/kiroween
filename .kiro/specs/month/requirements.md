@@ -56,7 +56,7 @@ The landing page links to the board next to the Layoffs one: "This month: Nvidia
 
 Each market carries `freshTrades[]` in `month.json`: hour-rounded time, a wallet label (`W1`, `W2`…), side, dollars rounded to $10, wallet age in hours, and whether it fell in the 72 h before the market's anchor. There is no address, and `parseMonth` rejects a label that is not `W<number>`.
 
-- Under each market card with trades, a button "Show the n trades" is collapsed by default (`aria-expanded`, `aria-controls`). Rows are time, wallet, wallet age, side and dollars, oldest first. Once the news is seen, rows in the window get a quiet marker and sit under a "Before the news" heading. A single one reads "1 fill", because the bare noun is an advice word.
+- Under each market card with trades, a button "Show the n new-wallet fills" is collapsed by default (`aria-expanded`, `aria-controls`). Rows are time, wallet, wallet age, side and dollars, oldest first. Once the news is seen, rows in the window get a quiet marker and sit under a "Before the news" heading. These rows are called fills everywhere, because the bare noun "trade" is an advice word.
 - A wallet label opens a drawer with every trade that label made on the board and a plain header from the data. The drawer has a focus trap, Esc, a named close button, focus restored to the opener, and the hash `#wallet=W73`.
 - `notable(story, data)` is pure and returns up to three lines, each linked to its wallet drawer: the largest single trade in a window, a wallet under 24 h old trading before the news, and one wallet on 3 or more markets of the story. A line shows only once the news it mentions is seen. "took", not "bet".
 - Generated text never uses "insider", "knew", "cheat", "fraud", "suspicious" or "manipulation". The no-advice assert and `story-text.test.ts` block them.
@@ -68,7 +68,15 @@ Each market carries `freshTrades[]` in `month.json`: hour-rounded time, a wallet
 A fill's `side` is the direction of its exposure: buying YES or selling NO is YES-side, buying NO or selling YES is NO-side. Each row also carries `action` (bought or sold) and `shares` (YES or NO), and `parseMonth` rejects a row where the three disagree. Almost half the fills are sales, so the board says what was done and uses "toward" for the totals.
 
 - Rows and the wallet drawer read "Bought YES" or "Sold NO" with the dollars, and the side as a quiet second cue ("→ YES").
-- `notable` lines say what was done: "…a 4-day-old wallet sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity." The tail is added when the same wallet's earlier rows on that market hold the buy of those shares, and is built from those rows.
+- `notable` lines say what was done: "…a 4-day-old wallet sold $16k of NO it had bought on Nov 18, under an hour after its first activity." The earlier purchase is named by its date, never by a duration from it, and only when the wallet's own age puts it after the wallet's first activity. The tail is built from the same wallet's earlier rows on that market.
 - Totals read "new-wallet fills moved $X toward YES and $Y toward NO", and the lean reads "New-wallet fills leaned YES".
 - A "?" by the totals and a footer line say: "Buying YES or selling NO both move money toward YES."
 - The assert "Trades sum to the totals" also checks that each side follows from action and shares.
+
+## R13 Counts and wallet ages read true
+
+- One formatter gives a wallet's age everywhere (`ageLabel`, `ageAdjective`): whole hours up to two days, then whole days, rounded down, so an age never reads longer than it is. A test over every notable line checks that no wallet duration in a line exceeds the wallet's age, and that a named purchase is not dated before the wallet's first activity.
+- A card says what its fill count covers: "1,015 fills of $500+ in these weeks · 126 from new wallets", or "No fills of $500+ in these weeks". The count is the market's own, so new-wallet fills can never exceed it.
+- The wallet header reads "W36: 2 fills on 1 market, 1 toward YES and 1 toward NO. Its first Polymarket activity was under an hour before its first fill here." and drops "in n stories" for one story.
+- Story names in the drawer are in one style: no leading "the" (`storyName`).
+- Below 600 px the drawer shows each fill as a short stacked block (what was done, dollars, side, time; the market; wallet age and "Before the news") and does not scroll sideways.

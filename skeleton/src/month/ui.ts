@@ -28,7 +28,9 @@ import {
   seenAt,
   settledAfterData,
   settledBy,
+  fillsLine,
   shortTitle,
+  storyName,
   storyRecord,
   storySpan,
   verdictAt,
@@ -653,7 +655,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     const b = el('button', 'month-wallet', wallet);
     b.type = 'button';
     b.dataset['wallet'] = wallet;
-    b.setAttribute('aria-label', `Show all trades by wallet ${wallet}`);
+    b.setAttribute('aria-label', `Show all fills by wallet ${wallet}`);
     b.addEventListener('click', () => openWallet(wallet, b));
     return b;
   }
@@ -671,7 +673,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     const toggle = el(
       'button',
       'month-trades-toggle',
-      `${open ? 'Hide' : 'Show'} the ${trades.length.toString()} ${trades.length === 1 ? 'fill' : 'trades'}`,
+      `${open ? 'Hide' : 'Show'} the ${trades.length.toString()} ${trades.length === 1 ? 'new-wallet fill' : 'new-wallet fills'}`,
     );
     toggle.type = 'button';
     toggle.dataset['trades'] = m.id;
@@ -698,9 +700,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     t: number,
   ): HTMLElement {
     const table = el('table', 'evx-table month-trade-table');
-    table.appendChild(
-      el('caption', 'evx-sr', `Fresh-wallet trades on ${m.question}, oldest first`),
-    );
+    table.appendChild(el('caption', 'evx-sr', `New-wallet fills on ${m.question}, oldest first`));
     const hr = el('tr');
     for (const [label, cls] of [
       ['Time', ''],
@@ -768,7 +768,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     const wrap = el('div', 'evx-scroll');
     wrap.tabIndex = 0;
     wrap.setAttribute('role', 'region');
-    wrap.setAttribute('aria-label', `Trades on ${m.question}`);
+    wrap.setAttribute('aria-label', `Fills on ${m.question}`);
     wrap.appendChild(table);
     return wrap;
   }
@@ -786,7 +786,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     walletDialog = openDialog({
       host: root,
       title: `Wallet ${wallet}`,
-      closeName: `Close the trades of wallet ${wallet}`,
+      closeName: `Close the fills of wallet ${wallet}`,
       opener,
       openerSelector: `.month-wallet[data-wallet="${wallet}"]`,
       onClose: () => {
@@ -803,8 +803,8 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       },
       fill: (body) => {
         body.appendChild(el('p', 'evx-count month-wallet-header', header));
-        const table = el('table', 'evx-table');
-        table.appendChild(el('caption', 'evx-sr', `All trades by wallet ${wallet}, oldest first`));
+        const table = el('table', 'evx-table month-wallet-table');
+        table.appendChild(el('caption', 'evx-sr', `All fills by wallet ${wallet}, oldest first`));
         const hr = el('tr');
         for (const [label, cls] of [
           ['Time', ''],
@@ -833,21 +833,19 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
             (() => {
               const tr = el('tr');
               tr.append(
-                el('td', undefined, utc(ms(x.t))),
-                el('td', undefined, shortTitle(st.title, false)),
-                el('td', undefined, x.question),
-                el('td', undefined, `${capital(x.action)} ${x.shares}`),
-                el('td', 'r', fmtUsd(x.usd)),
-                el('td', 'month-quiet', `→ ${x.side}`),
-                el('td', undefined, ageLabel(x.walletAgeHours)),
+                el('td', 'w-time', utc(ms(x.t))),
+                el('td', 'w-story', storyName(st.title)),
+                el('td', 'w-market', x.question),
+                el('td', 'w-did', `${capital(x.action)} ${x.shares}`),
+                el('td', 'r w-usd', fmtUsd(x.usd)),
+                el('td', 'month-quiet w-toward', `→ ${x.side}`),
+                el('td', 'w-age', ageLabel(x.walletAgeHours)),
                 el(
                   'td',
-                  undefined,
-                  known && mk.anchor !== null
-                    ? x.beforeNews
-                      ? `Yes, 72 h before ${x.ref}`
-                      : 'No'
-                    : '—',
+                  known && mk.anchor !== null && x.beforeNews
+                    ? 'w-before'
+                    : 'w-before w-before--no',
+                  known && mk.anchor !== null ? (x.beforeNews ? 'Before the news' : 'No') : '—',
                 ),
               );
               return tr;
@@ -858,7 +856,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         const wrap = el('div', 'evx-scroll');
         wrap.tabIndex = 0;
         wrap.setAttribute('role', 'region');
-        wrap.setAttribute('aria-label', `Trades by wallet ${wallet}`);
+        wrap.setAttribute('aria-label', `Fills by wallet ${wallet}`);
         wrap.appendChild(table);
         body.appendChild(wrap);
       },
@@ -967,7 +965,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       link.rel = 'noopener noreferrer';
       q.append(key, link);
       texts.push(m.question);
-      const meta = `Opened ${dayLabel(ms(m.opened))} · ${bigUsd(m.volumeUsd)} traded · ${m.fills.toLocaleString('en-US')} fills`;
+      const meta = `Opened ${dayLabel(ms(m.opened))} · ${bigUsd(m.volumeUsd)} traded · ${fillsLine(m)}`;
       card.append(q, say(el('p', 'month-meta'), meta));
       const seen = seenAt(story, m);
       if (seen === null || seen <= t)

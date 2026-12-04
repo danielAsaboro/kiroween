@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ADVICE } from '../grader/desk.js';
 import { monthAsserts } from './asserts.js';
-import { ms } from './lines.js';
+import { dayLabel, fillsLine, ms, storyName } from './lines.js';
 import { parseMonth } from './parse.js';
 import {
   BANNED,
@@ -86,7 +86,7 @@ describe('words for ages and trades', () => {
 describe('walletHeader', () => {
   it('says how many trades, markets and stories, which side, and how old it was at its first fill', () => {
     expect(walletHeader(data, 'W73')).toBe(
-      'W73: 4 trades on 3 markets in 1 story, all toward NO. First seen 70 h before its first one here.',
+      'W73: 4 fills on 3 markets, all toward NO. Its first Polymarket activity was 2 days before its first fill here.',
     );
     const trades = walletTrades(data, 'W73');
     expect(trades).toHaveLength(4);
@@ -102,7 +102,7 @@ describe('walletHeader', () => {
     const d = structuredClone(data);
     const t = d.stories[1]?.markets[0]?.freshTrades.find((x) => x.wallet === 'W73');
     if (t !== undefined) t.side = 'YES';
-    expect(walletHeader(d, 'W73')).toMatch(/1 toward YES, 3 toward NO\./);
+    expect(walletHeader(d, 'W73')).toMatch(/1 toward YES and 3 toward NO\./);
     expect(walletHeader(data, 'W9999')).toBeNull();
   });
 });
@@ -113,7 +113,7 @@ describe('notable', () => {
     expect(nv[0]).toMatchObject({
       kind: 'largest',
       wallet: 'W36',
-      text: '3 h before the price jump, a 4-day-old wallet sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity.',
+      text: '3 h before the price jump, a 4-day-old wallet sold $16k of NO it had bought on Nov 18, under an hour after its first activity.',
     });
   });
   it('picks a wallet under 24 h old trading before the news, and not the line above again', () => {
@@ -170,7 +170,7 @@ describe('notable', () => {
 });
 
 describe('what a fill did', () => {
-  it('builds W36’s sale of NO from the wallet’s own rows on that market', () => {
+  it('builds W36’s sale of NO from the wallet’s own rows on that market, naming the purchase by its date', () => {
     const m = market('next-ceo-of-nvidia');
     const rows = m.freshTrades.filter((x) => x.wallet === 'W36');
     const sale = rows.find((x) => x.action === 'sold');
@@ -178,29 +178,33 @@ describe('what a fill did', () => {
       ['bought', 'NO', 'NO'],
       ['sold', 'NO', 'YES'],
     ]);
-    expect(didPhrase(sale as FreshTrade, m)).toBe(
-      'sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity',
-    );
-    expect(didPhrase(rows[0] as FreshTrade, m)).toBe('bought $18k of NO');
+    expect(didPhrase(sale as FreshTrade, m)).toEqual({
+      text: 'sold $16k of NO it had bought on Nov 18, under an hour after its first activity',
+      boughtAt: rows[0]?.t,
+    });
+    expect(didPhrase(rows[0] as FreshTrade, m)).toEqual({
+      text: 'bought $18k of NO',
+      boughtAt: null,
+    });
   });
   it('says only what was done when there is no earlier purchase of those shares on the market', () => {
     const m = structuredClone(market('next-ceo-of-nvidia'));
     m.freshTrades = m.freshTrades.filter((x) => !(x.wallet === 'W36' && x.action === 'bought'));
     const sale = m.freshTrades.find((x) => x.wallet === 'W36') as FreshTrade;
-    expect(didPhrase(sale, m)).toBe('sold $16k of NO');
+    expect(didPhrase(sale, m).text).toBe('sold $16k of NO');
   });
-  it('counts short gaps in hours and a first activity in the same minute as “at”', () => {
+  it('does not name a purchase that the wallet’s own age puts before its first activity', () => {
     const m = structuredClone(market('next-ceo-of-nvidia'));
     const sale = m.freshTrades.find((x) => x.wallet === 'W36' && x.action === 'sold') as FreshTrade;
     const entry = m.freshTrades.find(
       (x) => x.wallet === 'W36' && x.action === 'bought',
     ) as FreshTrade;
-    entry.t = '2026-11-23T08:00:00+00:00';
-    entry.walletAgeHours = 0;
-    expect(didPhrase(sale, m)).toBe('sold $16k of NO it bought 3 h earlier, at its first activity');
-    entry.walletAgeHours = 5;
-    expect(didPhrase(sale, m)).toBe(
-      'sold $16k of NO it bought 3 h earlier, 5 h after its first activity',
+    sale.walletAgeHours = 20;
+    expect(didPhrase(sale, m)).toEqual({ text: 'sold $16k of NO', boughtAt: null });
+    sale.walletAgeHours = 111.7;
+    entry.walletAgeHours = 30;
+    expect(didPhrase(sale, m).text).toBe(
+      'sold $16k of NO it had bought on Nov 18, 30 hours after its first activity',
     );
   });
   it('keeps side as the direction of exposure for every row, and parse refuses a row that disagrees', () => {
@@ -213,6 +217,114 @@ describe('what a fill did', () => {
     const first = bad.stories[0]?.markets[0]?.freshTrades[0];
     if (first !== undefined) first.side = first.side === 'YES' ? 'NO' : 'YES';
     expect(() => parseMonth(bad)).toThrow(/side disagrees/);
+  });
+});
+
+describe('one formatter for a wallet’s age', () => {
+  it('rounds down, so an age never reads longer than it is, and agrees across label and adjective', () => {
+    const cases: Array<[number, string, string]> = [
+      [0, 'under an hour', 'under-an-hour-old'],
+      [0.9, 'under an hour', 'under-an-hour-old'],
+      [1, '1 hour', '1-hour-old'],
+      [47.9, '47 hours', '47-hour-old'],
+      [48, '2 days', '2-day-old'],
+      [111.7, '4 days', '4-day-old'],
+    ];
+    for (const [h, label, adjective] of cases) {
+      expect(ageLabel(h)).toBe(label);
+      expect(ageAdjective(h)).toBe(adjective);
+    }
+  });
+});
+
+describe('every notable line the fixture produces', () => {
+  const HOUR = 3_600_000;
+  const lines = data.stories.flatMap((s) => notable(s, data));
+  it('has some lines to check', () => {
+    expect(lines.length).toBeGreaterThanOrEqual(4);
+  });
+  it('names no duration longer than the wallet’s age in the same line', () => {
+    let checked = 0;
+    for (const n of lines) {
+      if (n.ageHours === null) continue;
+      // Every wallet duration in the line: "4-day-old", "under an hour old", "1 day after its first activity".
+      const found: number[] = [];
+      for (const m of n.text.matchAll(/(\d+)-(hour|day)-old/g))
+        found.push(Number(m[1]) * (m[2] === 'day' ? 24 : 1));
+      for (const m of n.text.matchAll(/(\d+) (hours?|days?) (old|after its first activity)/g))
+        found.push(Number(m[1]) * (m[2]?.startsWith('day') ? 24 : 1));
+      for (const h of found) {
+        expect(h, n.text).toBeLessThanOrEqual(n.ageHours);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(1);
+  });
+  it('never dates an earlier purchase before the wallet’s first activity, or after the fill', () => {
+    const named = lines.filter((n) => n.boughtAt !== null);
+    expect(named.length).toBeGreaterThanOrEqual(1);
+    for (const n of named) {
+      const first = ms(n.fillAt as string) - (n.ageHours as number) * HOUR;
+      const bought = ms(n.boughtAt as string);
+      // Times are rounded to the hour, so allow one hour.
+      expect(bought, n.text).toBeGreaterThanOrEqual(first - HOUR);
+      expect(bought, n.text).toBeLessThan(ms(n.fillAt as string));
+      expect(n.text).toContain(dayLabel(bought));
+    }
+  });
+  it('says no more than the wallet’s age about how soon after its first activity it bought', () => {
+    const w36 = lines.find((n) => n.wallet === 'W36');
+    expect(w36?.text).toMatch(/under an hour after its first activity/);
+    expect(w36?.text).not.toMatch(/5 days|6 minutes/);
+  });
+});
+
+describe('the fills line on a card', () => {
+  it('says what the count covers, and how many came from new wallets', () => {
+    expect(fillsLine(market('next-ceo-of-nvidia'))).toBe(
+      '1,015 fills of $500+ in these weeks · 126 from new wallets',
+    );
+    expect(fillsLine(market('nvidias-market-cap'))).toBe('No fills of $500+ in these weeks');
+    expect(fillsLine(market('will-rsa-2048'))).toBe(
+      '37 fills of $500+ in these weeks · none from new wallets',
+    );
+    const one = structuredClone(market('faa-outage-attributed-to-a-f'));
+    one.fills = 1;
+    expect(fillsLine(one)).toBe('1 fill of $500+ in these weeks · 1 from new wallets');
+  });
+  it('never has more new-wallet fills than fills', () => {
+    for (const m of data.stories.flatMap((s) => s.markets))
+      expect(m.freshTrades.length, m.slug).toBeLessThanOrEqual(m.fills);
+  });
+});
+
+describe('a wallet’s header', () => {
+  it('drops "in n stories" for one story, names a single fill, and uses the age formatter', () => {
+    expect(walletHeader(data, 'W36')).toBe(
+      'W36: 2 fills on 1 market, 1 toward YES and 1 toward NO. Its first Polymarket activity was under an hour before its first fill here.',
+    );
+    const one = walletsOf(data).find((w) => walletTrades(data, w).length === 1) as string;
+    expect(walletHeader(data, one)).toMatch(
+      /^W\d+: 1 fill on 1 market, toward (YES|NO)\. Its first Polymarket activity was .+ before this fill\.$/,
+    );
+    const many = walletsOf(data).find(
+      (w) => new Set(walletTrades(data, w).map((x) => x.storyId)).size > 1,
+    );
+    if (many !== undefined) expect(walletHeader(data, many)).toMatch(/ in \d+ stories,/);
+  });
+  it('says "fills", never the bare noun the advice rule blocks', () => {
+    for (const w of walletsOf(data))
+      expect(ADVICE.test(walletHeader(data, w) ?? ''), w).toBe(false);
+  });
+});
+
+describe('story names in a table', () => {
+  it('are in one style: no leading "the", first letter kept as in the title', () => {
+    expect(data.stories.map((s) => storyName(s.title))).toEqual([
+      "Nvidia's CEO",
+      'FAA outage',
+      'RSA-2048',
+    ]);
   });
 });
 

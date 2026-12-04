@@ -95,6 +95,26 @@ export const MONTH_CSS = `
 .omens-app--month .foot { white-space: normal; flex-wrap: wrap; gap: 2px 16px; padding: 6px 16px; line-height: 1.4; }
 .omens-app--month .foot .sp { display: none; }
 
+/* the wallet drawer on a phone: one short block per fill, nothing to scroll sideways */
+@media (max-width: 600px) {
+  .month-wallet-table, .month-wallet-table tbody { display: block; width: 100%; }
+  .month-wallet-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .month-wallet-table tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); column-gap: 8px; row-gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--hair); }
+  .month-wallet-table td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; text-align: left; }
+  .month-wallet-table .w-did { grid-row: 1; grid-column: 1; font-weight: 600; color: var(--fg); }
+  .month-wallet-table .w-usd { grid-row: 1; grid-column: 2; font-weight: 600; color: var(--fg); }
+  .month-wallet-table .w-toward { grid-row: 1; grid-column: 3; }
+  .month-wallet-table .w-time { grid-row: 1; grid-column: 4; text-align: right; font-size: 12px; color: var(--fg2); }
+  .month-wallet-table .w-market { grid-row: 2; grid-column: 1 / -1; font-size: 13px; color: var(--fg2); }
+  .month-wallet-table .w-story { display: none; }
+  .month-wallet-table .w-age { grid-row: 3; grid-column: 1 / 4; font-size: 12px; color: var(--fg3, var(--fg2)); }
+  .month-wallet-table .w-age::before { content: 'Wallet age '; }
+  .month-wallet-table .w-before { grid-row: 3; grid-column: 4; text-align: right; font-size: 12px; color: var(--pumpkin); }
+  .month-wallet-table .w-before--no { display: none; }
+  .month-wallet-header { overflow-wrap: anywhere; }
+  .evx-dlg--drawer .evx-scroll { overflow-x: hidden; }
+}
+
 /* the trades behind the totals */
 .month-quiet { color: var(--fg3, var(--fg2)); font-size: 12px; opacity: 0.8; }
 .month-help { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border: 1px solid var(--hair2); border-radius: 50%; font: 600 11px/1 var(--sans); color: var(--fg2); }

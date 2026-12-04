@@ -3,7 +3,7 @@
  * Wallets are labels (W1, W2…) and nothing here ever holds an address. These are
  * patterns in the data, not claims about who a wallet is or what it knew.
  */
-import { fmtUsd, ms, seenAt } from './lines.js';
+import { dayLabel, fmtUsd, ms, seenAt } from './lines.js';
 import type { FreshTrade, MonthData, MonthMarket, MonthStory } from './types.js';
 
 /** A wallet under this many hours old is called out when it trades before the news. */
@@ -24,19 +24,27 @@ export function tradesOf(market: MonthMarket, t: number = Infinity): FreshTrade[
     .sort((a, b) => ms(a.t) - ms(b.t) || a.wallet.localeCompare(b.wallet, 'en', { numeric: true }));
 }
 
-/** "under an hour", "3 hours", "4 days": a wallet's age for a table. */
-export function ageLabel(hours: number): string {
-  if (hours < 1) return 'under an hour';
-  if (hours < 2) return '1 hour';
-  if (hours < 48) return `${Math.floor(hours).toString()} hours`;
-  return `${Math.floor(hours / 24).toString()} days`;
+/**
+ * The one formatter for a wallet's age on this board: whole hours up to two
+ * days, then whole days, rounded down so an age never reads longer than it is.
+ */
+function agePart(hours: number): { n: number; unit: 'hour' | 'day' } | null {
+  if (hours < 1) return null;
+  if (hours < 48) return { n: Math.floor(hours), unit: 'hour' };
+  return { n: Math.floor(hours / 24), unit: 'day' };
 }
 
-/** "4-day-old", "3-hour-old", "under-an-hour-old": a wallet's age before a noun. */
+/** "under an hour", "1 hour", "3 hours", "4 days". */
+export function ageLabel(hours: number): string {
+  const p = agePart(hours);
+  if (p === null) return 'under an hour';
+  return `${p.n.toString()} ${p.unit}${p.n === 1 ? '' : 's'}`;
+}
+
+/** "4-day-old", "3-hour-old", "under-an-hour-old": the same age before a noun. */
 export function ageAdjective(hours: number): string {
-  if (hours < 1) return 'under-an-hour-old';
-  if (hours < 48) return `${Math.floor(hours).toString()}-hour-old`;
-  return `${Math.floor(hours / 24).toString()}-day-old`;
+  const p = agePart(hours);
+  return p === null ? 'under-an-hour-old' : `${p.n.toString()}-${p.unit}-old`;
 }
 
 /** The wallet labels on the board, in order of first appearance as W1, W2…. */
@@ -76,29 +84,28 @@ const plural = (n: number, one: string, many: string): string =>
   `${n.toString()} ${n === 1 ? one : many}`;
 
 /**
- * A plain header for a wallet, built from its trades:
- * "W73: 4 trades on 3 markets in 1 story, all NO. First seen 70 h before its first one here."
+ * A plain header for a wallet, built from its fills:
+ * "W73: 4 fills on 3 markets, all toward NO. Its first Polymarket activity was
+ * 2 days before its first fill here."
  */
 export function walletHeader(data: MonthData, wallet: string): string | null {
-  const trades = walletTrades(data, wallet);
-  const first = trades[0];
+  const fills = walletTrades(data, wallet);
+  const first = fills[0];
   if (first === undefined) return null;
-  const markets = new Set(trades.map((x) => x.marketId)).size;
-  const stories = new Set(trades.map((x) => x.storyId)).size;
-  const yes = trades.filter((x) => x.side === 'YES').length;
-  const no = trades.length - yes;
+  const markets = new Set(fills.map((x) => x.marketId)).size;
+  const stories = new Set(fills.map((x) => x.storyId)).size;
+  const yes = fills.filter((x) => x.side === 'YES').length;
+  const no = fills.length - yes;
+  const one = fills.length === 1;
   const sides =
     no === 0
-      ? 'all toward YES'
+      ? `${one ? '' : 'all '}toward YES`
       : yes === 0
-        ? 'all toward NO'
-        : `${yes.toString()} toward YES, ${no.toString()} toward NO`;
-  const age =
-    first.walletAgeHours < 1 ? 'under an hour' : `${Math.round(first.walletAgeHours).toString()} h`;
-  // The bare noun is one of the advice words the board never prints, so a single one is a "fill".
-  const count = trades.length === 1 ? '1 fill' : `${trades.length.toString()} trades`;
-  const when = trades.length === 1 ? 'before it' : 'before its first one here';
-  return `${wallet}: ${count} on ${plural(markets, 'market', 'markets')} in ${plural(stories, 'story', 'stories')}, ${sides}. First seen ${age} ${when}.`;
+        ? `${one ? '' : 'all '}toward NO`
+        : `${yes.toString()} toward YES and ${no.toString()} toward NO`;
+  const where = `${plural(markets, 'market', 'markets')}${stories > 1 ? ` in ${stories.toString()} stories` : ''}`;
+  const fill = one ? 'this fill' : 'its first fill here';
+  return `${wallet}: ${plural(fills.length, 'fill', 'fills')} on ${where}, ${sides}. Its first Polymarket activity was ${ageLabel(first.walletAgeHours)} before ${fill}.`;
 }
 
 /** One line under the before-the-news lines, and the wallet it belongs to. */
@@ -108,43 +115,48 @@ export interface Notable {
   wallet: string;
   /** The earliest time the line can be shown: when the news it mentions is first seen. Null when there is no such time. */
   at: number | null;
+  /** The wallet's age at the fill the line is about, in hours. Null when the line is about several fills. */
+  ageHours: number | null;
+  /** The earlier purchase the line names, if it names one. */
+  boughtAt: string | null;
+  /** The fill the line is about. */
+  fillAt: string | null;
 }
 
-const plural2 = (n: number, one: string): string => `${n.toString()} ${one}${n === 1 ? '' : 's'}`;
-
-/** A span of hours in the words a line uses: "3 h" up to two days, then whole days. */
-function spanWords(hours: number): string {
-  return hours < 48 ? `${Math.round(hours).toString()} h` : plural2(Math.round(hours / 24), 'day');
-}
-
-/** How long after its first activity a wallet was: "6 minutes", "3 h", "4 days". */
-function afterFirst(ageHours: number): string {
-  if (ageHours < 0.05) return 'at its first activity';
-  if (ageHours < 1)
-    return `${plural2(Math.round(ageHours * 60), 'minute')} after its first activity`;
-  return `${spanWords(ageHours)} after its first activity`;
+/** What a fill did, in words, and the earlier purchase the words name (when they name one). */
+export interface Did {
+  text: string;
+  boughtAt: string | null;
 }
 
 /**
  * What a fill did, from its own words: "bought $5k of YES", or "sold $16k of NO
- * it bought 5 days earlier, 6 minutes after its first activity" when the same
- * wallet's earlier rows on this market hold the purchase of those shares.
+ * it had bought on Nov 18, under an hour after its first activity" when the
+ * same wallet's earlier rows on this market hold the purchase of those shares.
+ * The purchase is named by its date, never by a duration from it, so the line
+ * cannot say a wallet bought something before it existed. A purchase that the
+ * wallet's own age puts before its first activity is not named.
  */
-export function didPhrase(tx: FreshTrade, market: MonthMarket): string {
+export function didPhrase(tx: FreshTrade, market: MonthMarket): Did {
   const base = `${tx.action} ${fmtUsd(tx.usd)} of ${tx.shares}`;
-  if (tx.action !== 'sold') return base;
+  if (tx.action !== 'sold') return { text: base, boughtAt: null };
+  // The wallet's first activity, from this fill's own age. Times are rounded to the hour.
+  const firstActivity = ms(tx.t) - tx.walletAgeHours * 3_600_000;
   const entry = market.freshTrades
     .filter(
       (r) =>
         r.wallet === tx.wallet &&
         r.action === 'bought' &&
         r.shares === tx.shares &&
-        ms(r.t) < ms(tx.t),
+        ms(r.t) < ms(tx.t) &&
+        ms(r.t) >= firstActivity - 3_600_000,
     )
     .sort((p, q) => ms(p.t) - ms(q.t))[0];
-  if (entry === undefined) return base;
-  const gap = spanWords((ms(tx.t) - ms(entry.t)) / 3_600_000);
-  return `${base} it bought ${gap} earlier, ${afterFirst(entry.walletAgeHours)}`;
+  if (entry === undefined) return { text: base, boughtAt: null };
+  return {
+    text: `${base} it had bought on ${dayLabel(ms(entry.t))}, ${ageLabel(entry.walletAgeHours)} after its first activity`,
+    boughtAt: entry.t,
+  };
 }
 
 interface Before {
@@ -178,26 +190,32 @@ export function notable(story: MonthStory, data: MonthData): Notable[] {
   const first = biggest(before);
   if (first !== undefined) {
     const { tx, market, hours, at } = first;
+    const did = didPhrase(tx, market);
     out.push({
       kind: 'largest',
-      text: `${hours.toString()} h before ${refOf(market)}, a ${ageAdjective(tx.walletAgeHours)} wallet ${didPhrase(tx, market)}.`,
+      text: `${hours.toString()} h before ${refOf(market)}, a ${ageAdjective(tx.walletAgeHours)} wallet ${did.text}.`,
       wallet: tx.wallet,
       at,
+      ageHours: tx.walletAgeHours,
+      boughtAt: did.boughtAt,
+      fillAt: tx.t,
     });
   }
 
   const young = biggest(before.filter((b) => b.tx.walletAgeHours < YOUNG_HOURS && b !== first));
   if (young !== undefined) {
     const { tx, market, hours, at } = young;
-    const age =
-      tx.walletAgeHours < 1
-        ? 'under an hour old'
-        : `${Math.floor(tx.walletAgeHours).toString()} hours old`;
+    const did = didPhrase(tx, market);
+    // With a purchase named in the line, a comma keeps the time from reading as part of it.
+    const comma = did.boughtAt === null ? '' : ',';
     out.push({
       kind: 'young',
-      text: `A wallet ${age} ${didPhrase(tx, market)}${didPhrase(tx, market).includes(' earlier, ') ? ',' : ''} ${hours.toString()} h before ${refOf(market)}.`,
+      text: `A wallet ${ageLabel(tx.walletAgeHours)} old ${did.text}${comma} ${hours.toString()} h before ${refOf(market)}.`,
       wallet: tx.wallet,
       at,
+      ageHours: tx.walletAgeHours,
+      boughtAt: did.boughtAt,
+      fillAt: tx.t,
     });
   }
 
@@ -236,6 +254,9 @@ export function notable(story: MonthStory, data: MonthData): Notable[] {
           : `One new wallet’s fills moved toward ${side} on ${where}.`,
       wallet,
       at: times.length === 0 ? null : Math.min(...times),
+      ageHours: null,
+      boughtAt: null,
+      fillAt: null,
     });
   }
   return out.slice(0, MAX_NOTABLE);
