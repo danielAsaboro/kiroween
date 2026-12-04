@@ -56,8 +56,8 @@ describe('app-three, the month board', () => {
       'Board reinstates Huang',
     ]);
     const legend = text('.month-legend');
-    expect(legend).toContain('New-wallet money on YES (above the axis)');
-    expect(legend).toContain('on NO (below)');
+    expect(legend).toContain('New-wallet fills toward YES (above the axis)');
+    expect(legend).toContain('toward NO (below)');
     expect(legend).toContain('Nvidia’s market cap below $4T'.replace('’', "'"));
     expect(document.querySelectorAll('.month-market')).toHaveLength(3);
   });
@@ -74,13 +74,13 @@ describe('app-three, the month board', () => {
     mountAppThree(root());
     const lines = all('.month-before');
     expect(lines).toContain(
-      'In the 72 h before the price jump, new wallets put $25k on YES and $26k on NO. The price went from 10% to 18%.',
+      'In the 72 h before the price jump, new-wallet fills moved $25k toward YES and $26k toward NO. The price went from 10% to 18%.',
     );
     expect(lines).toContain(
-      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 9% to 19%.',
+      'In the 72 h before the first report, new-wallet fills moved $0 toward YES and $0 toward NO. The price went from 9% to 19%.',
     );
     expect(all('.month-verdict')).toEqual([
-      'New money was split ($25k YES, $26k NO). It settled YES.',
+      'New-wallet fills were split ($25k toward YES, $26k toward NO). It settled YES.',
       'Still open.',
       'Still open.',
     ]);
@@ -103,11 +103,13 @@ describe('app-three, the month board', () => {
     board.select('faa');
     expect(location.hash).toBe('#story=faa');
     expect(all('.month-before')).toContain(
-      'This market opened 21 h before the first report. In those hours new wallets put $0 on YES and $4.3k on NO.',
+      'This market opened 21 h before the first report. In those hours new-wallet fills moved $0 toward YES and $4.3k toward NO.',
     );
-    expect(all('.month-verdict')).toEqual(Array(4).fill('New money leaned NO. It settled NO.'));
+    expect(all('.month-verdict')).toEqual(
+      Array(4).fill('New-wallet fills leaned NO. It settled NO.'),
+    );
     expect(all('.month-record-line')).toEqual([
-      'New money leaned the right way on 4 of 4 settled markets this month.',
+      'New-wallet fills leaned the right way on 4 of 4 settled markets this month.',
       'They share 1 news item, so this is 1 test, not 4.',
       'Too few to grade. A tell needs 30 settled markets before it gets a weight.',
     ]);
@@ -121,8 +123,8 @@ describe('app-three, the month board', () => {
     expect(all('.month-news text')).toEqual([rsaNews?.label]);
     expect(document.querySelector('.month-note')).toBeNull();
     expect(all('.month-before')).toEqual([
-      'This market opened 18 h before the first report. In those hours new wallets put $0 on YES and $0 on NO.',
-      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 2.1% to 2.2%.',
+      'This market opened 18 h before the first report. In those hours new-wallet fills moved $0 toward YES and $0 toward NO.',
+      'In the 72 h before the first report, new-wallet fills moved $0 toward YES and $0 toward NO. The price went from 2.1% to 2.2%.',
     ]);
     expect(all('.month-verdict')).toEqual(['Still open.', 'Still open.']);
     expect(all('.month-record-line')[0]).toBe('No market in this story has settled.');
@@ -158,10 +160,10 @@ describe('app-three, the month board', () => {
     const summary = text('.month-summary');
     expect(summary).toBe(monthSummary(data));
     expect(summary).toContain(
-      'new money leaned the right way on 4 of 4 settled markets, all from one story.',
+      'new-wallet fills leaned the right way on 4 of 4 settled markets, all from one story.',
     );
     expect(summary).toContain('1 market moved before the press.');
-    expect(summary).toContain('3 markets had no new money before the news.');
+    expect(summary).toContain('3 markets had no new-wallet fills before the news.');
     const page = document.querySelector('.month-story') as HTMLElement;
     expect(page.firstElementChild?.classList.contains('month-summary')).toBe(true);
   });
@@ -283,8 +285,9 @@ describe('app-three, the month board', () => {
         'Nov 12, 06:00 UTC',
         'W1',
         '6 hours',
-        'YES',
+        'Bought YES',
         '$1k',
+        '→ YES',
         '',
       ]);
       open.click();
@@ -311,7 +314,7 @@ describe('app-three, the month board', () => {
         'Wallet W73',
       );
       expect(text('.month-wallet-header')).toBe(
-        'W73: 4 trades on 3 markets in 1 story, all NO. First seen 70 h before its first one here.',
+        'W73: 4 trades on 3 markets in 1 story, all toward NO. First seen 70 h before its first one here.',
       );
       expect(dlg.querySelectorAll('tbody tr')).toHaveLength(4);
       expect(location.hash).toBe('#wallet=W73');
@@ -359,15 +362,15 @@ describe('app-three, the month board', () => {
     it('says what stands out under the markets, each line linked to a wallet', () => {
       const board = mountAppThree(root());
       expect(all('.month-notable li > span')).toEqual([
-        '3 h before the price jump, a 4-day-old wallet put $16k on YES.',
-        'A wallet under an hour old put $5k on YES 8 h before the price jump.',
+        '3 h before the price jump, a 4-day-old wallet sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity.',
+        'A wallet under an hour old bought $5k of YES 8 h before the price jump.',
       ]);
       expect(
         [...document.querySelectorAll('.month-notable .month-wallet')].map((b) => b.textContent),
       ).toEqual(['W36', 'W41']);
       board.select('faa');
       expect(all('.month-notable li > span')).toContain(
-        'One new wallet took NO on 3 of the 4 markets.',
+        'One new wallet’s fills moved toward NO on 3 of the 4 markets.',
       );
       // The page order: the markets, then what stands out, then the record.
       const order = [...(document.querySelector('.month-story')?.children ?? [])].map(
@@ -383,6 +386,57 @@ describe('app-three, the month board', () => {
       expect(document.querySelector('.month-notable')).toBeNull();
       expect(document.querySelectorAll('.month-trade-group')).toHaveLength(0);
       expect(document.querySelectorAll('.month-trade--before')).toHaveLength(0);
+    });
+
+    it('says what was done on each row, with the side as a quiet second cue', () => {
+      mountAppThree(root());
+      (document.querySelector('.month-trades-toggle') as HTMLButtonElement).click();
+      const rows = [...document.querySelectorAll('.month-trades tbody tr.month-trade')];
+      const cells = rows.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
+      // A sale of NO shares is a fill toward YES, and says so.
+      expect(cells.some((c) => c[3] === 'Sold NO' && c[5] === '→ YES')).toBe(true);
+      expect(cells.some((c) => c[3] === 'Sold YES' && c[5] === '→ NO')).toBe(true);
+      expect(cells.every((c) => /^(Bought|Sold) (YES|NO)$/.test(c[3] ?? ''))).toBe(true);
+      expect(document.querySelector('.month-trades tbody .month-quiet')).not.toBeNull();
+    });
+
+    it('shows W36’s sale of NO in its drawer and in the notable line', () => {
+      mountAppThree(root());
+      (
+        document.querySelector(
+          '.month-notable .month-wallet[data-wallet="W36"]',
+        ) as HTMLButtonElement
+      ).click();
+      const rows = [...document.querySelectorAll('.evx-dlg tbody tr')].map((r) =>
+        [...r.querySelectorAll('td')].map((c) => c.textContent),
+      );
+      expect(rows.map((c) => [c[3], c[4], c[5]])).toEqual([
+        ['Bought NO', '$18k', '→ NO'],
+        ['Sold NO', '$16k', '→ YES'],
+      ]);
+      expect(
+        [...document.querySelectorAll('.evx-dlg thead th')].map((h) => h.textContent),
+      ).toContain('What was done');
+    });
+
+    it('explains “toward YES” from a ? by the totals, and in the footer', () => {
+      mountAppThree(root());
+      const line = 'Buying YES or selling NO both move money toward YES.';
+      const note = document.getElementById('month-explain') as HTMLElement;
+      expect(note.hidden).toBe(true);
+      expect(text('.foot')).toContain(line);
+      const helps = [...document.querySelectorAll<HTMLButtonElement>('.month-help')];
+      expect(helps).toHaveLength(2);
+      expect(text('.kpis, .kp')).toContain('toward YES');
+      for (const h of helps) {
+        expect(h.getAttribute('aria-controls')).toBe('month-explain');
+        expect(h.getAttribute('aria-expanded')).toBe('false');
+      }
+      (document.querySelector('[data-help="kpi"]') as HTMLButtonElement).click();
+      expect((document.getElementById('month-explain') as HTMLElement).hidden).toBe(false);
+      expect(text('#month-explain')).toBe(line);
+      expect(document.activeElement?.getAttribute('data-help')).toBe('kpi');
+      expect(document.querySelector('.month-help')?.getAttribute('aria-expanded')).toBe('true');
     });
 
     it('says in the footer that no address is stored', () => {
@@ -460,9 +514,7 @@ describe('app-three, the month board', () => {
       board.play();
       expect(board.isPlaying()).toBe(true);
       expect(board.playhead()).toBe(0);
-      expect(text('.month-keeper')).toContain(
-        'The FAA outage: who put money down before the news?',
-      );
+      expect(text('.month-keeper')).toContain('The FAA outage: who moved money before the news?');
       vi.advanceTimersByTime(130 * (SETTLED + 5));
       expect(board.isPlaying()).toBe(false);
       expect(board.playhead()).toBe(SETTLED);

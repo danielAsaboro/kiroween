@@ -88,7 +88,11 @@ export function walletHeader(data: MonthData, wallet: string): string | null {
   const yes = trades.filter((x) => x.side === 'YES').length;
   const no = trades.length - yes;
   const sides =
-    no === 0 ? 'all YES' : yes === 0 ? 'all NO' : `${yes.toString()} YES, ${no.toString()} NO`;
+    no === 0
+      ? 'all toward YES'
+      : yes === 0
+        ? 'all toward NO'
+        : `${yes.toString()} toward YES, ${no.toString()} toward NO`;
   const age =
     first.walletAgeHours < 1 ? 'under an hour' : `${Math.round(first.walletAgeHours).toString()} h`;
   // The bare noun is one of the advice words the board never prints, so a single one is a "fill".
@@ -104,6 +108,43 @@ export interface Notable {
   wallet: string;
   /** The earliest time the line can be shown: when the news it mentions is first seen. Null when there is no such time. */
   at: number | null;
+}
+
+const plural2 = (n: number, one: string): string => `${n.toString()} ${one}${n === 1 ? '' : 's'}`;
+
+/** A span of hours in the words a line uses: "3 h" up to two days, then whole days. */
+function spanWords(hours: number): string {
+  return hours < 48 ? `${Math.round(hours).toString()} h` : plural2(Math.round(hours / 24), 'day');
+}
+
+/** How long after its first activity a wallet was: "6 minutes", "3 h", "4 days". */
+function afterFirst(ageHours: number): string {
+  if (ageHours < 0.05) return 'at its first activity';
+  if (ageHours < 1)
+    return `${plural2(Math.round(ageHours * 60), 'minute')} after its first activity`;
+  return `${spanWords(ageHours)} after its first activity`;
+}
+
+/**
+ * What a fill did, from its own words: "bought $5k of YES", or "sold $16k of NO
+ * it bought 5 days earlier, 6 minutes after its first activity" when the same
+ * wallet's earlier rows on this market hold the purchase of those shares.
+ */
+export function didPhrase(tx: FreshTrade, market: MonthMarket): string {
+  const base = `${tx.action} ${fmtUsd(tx.usd)} of ${tx.shares}`;
+  if (tx.action !== 'sold') return base;
+  const entry = market.freshTrades
+    .filter(
+      (r) =>
+        r.wallet === tx.wallet &&
+        r.action === 'bought' &&
+        r.shares === tx.shares &&
+        ms(r.t) < ms(tx.t),
+    )
+    .sort((p, q) => ms(p.t) - ms(q.t))[0];
+  if (entry === undefined) return base;
+  const gap = spanWords((ms(tx.t) - ms(entry.t)) / 3_600_000);
+  return `${base} it bought ${gap} earlier, ${afterFirst(entry.walletAgeHours)}`;
 }
 
 interface Before {
@@ -139,7 +180,7 @@ export function notable(story: MonthStory, data: MonthData): Notable[] {
     const { tx, market, hours, at } = first;
     out.push({
       kind: 'largest',
-      text: `${hours.toString()} h before ${refOf(market)}, a ${ageAdjective(tx.walletAgeHours)} wallet put ${fmtUsd(tx.usd)} on ${tx.side}.`,
+      text: `${hours.toString()} h before ${refOf(market)}, a ${ageAdjective(tx.walletAgeHours)} wallet ${didPhrase(tx, market)}.`,
       wallet: tx.wallet,
       at,
     });
@@ -154,7 +195,7 @@ export function notable(story: MonthStory, data: MonthData): Notable[] {
         : `${Math.floor(tx.walletAgeHours).toString()} hours old`;
     out.push({
       kind: 'young',
-      text: `A wallet ${age} put ${fmtUsd(tx.usd)} on ${tx.side} ${hours.toString()} h before ${refOf(market)}.`,
+      text: `A wallet ${age} ${didPhrase(tx, market)}${didPhrase(tx, market).includes(' earlier, ') ? ',' : ''} ${hours.toString()} h before ${refOf(market)}.`,
       wallet: tx.wallet,
       at,
     });
@@ -191,8 +232,8 @@ export function notable(story: MonthStory, data: MonthData): Notable[] {
       kind: 'repeat',
       text:
         side === null
-          ? `One new wallet took both sides across ${where}.`
-          : `One new wallet took ${side} on ${where}.`,
+          ? `One new wallet’s fills moved toward both sides across ${where}.`
+          : `One new wallet’s fills moved toward ${side} on ${where}.`,
       wallet,
       at: times.length === 0 ? null : Math.min(...times),
     });

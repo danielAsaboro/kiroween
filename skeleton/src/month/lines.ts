@@ -90,7 +90,7 @@ export function beforeNewsLine(market: MonthMarket, story: MonthStory): string {
     return `This market opened after ${ref}, so it can't show early bets.`;
   }
   if (b === null) return 'There is no before-the-news reading for this market.';
-  const money = `new wallets put ${fmtUsd(b.freshYes72h)} on YES and ${fmtUsd(b.freshNo72h)} on NO`;
+  const money = `new-wallet fills moved ${fmtUsd(b.freshYes72h)} toward YES and ${fmtUsd(b.freshNo72h)} toward NO`;
   const windowHours = 72;
   if (b.marketOpenHoursBefore < windowHours) {
     return `This market opened ${b.marketOpenHoursBefore.toString()} h before ${ref}. In those hours ${money}.`;
@@ -134,11 +134,11 @@ export function marketVerdict(market: MonthMarket, t: number = Infinity): string
   const settled = ` It settled ${market.outcome ?? '—'}.`;
   if (b === null) return `There is no before-the-news reading.${settled}`;
   const lean = leanOf(b);
-  if (lean === 'none') return `No new money before the news.${settled}`;
+  if (lean === 'none') return `No new-wallet fills before the news.${settled}`;
   if (lean === 'split') {
-    return `New money was split (${fmtUsd(b.freshYes72h)} YES, ${fmtUsd(b.freshNo72h)} NO).${settled}`;
+    return `New-wallet fills were split (${fmtUsd(b.freshYes72h)} toward YES, ${fmtUsd(b.freshNo72h)} toward NO).${settled}`;
   }
-  return `New money leaned ${lean}.${settled}`;
+  return `New-wallet fills leaned ${lean}.${settled}`;
 }
 
 /**
@@ -201,12 +201,12 @@ export function storyRecord(story: MonthStory, t: number = Infinity): StoryRecor
     lines.push('No settled market has a lean to score.');
   } else {
     lines.push(
-      `New money leaned the right way on ${k.toString()} of ${plural(n, 'settled market', 'settled markets')} this month.`,
+      `New-wallet fills leaned the right way on ${k.toString()} of ${plural(n, 'settled market', 'settled markets')} this month.`,
     );
   }
   const apart = [
     split > 0 ? `${split.toString()} split` : '',
-    none > 0 ? `${none.toString()} with no new money` : '',
+    none > 0 ? `${none.toString()} with no new-wallet fills` : '',
   ].filter((x) => x !== '');
   if (settledMarkets.length > 0 && apart.length > 0)
     lines.push(`Not counted: ${apart.join(', ')}.`);
@@ -277,9 +277,9 @@ export const withoutNewMoney = (data: MonthData): number =>
 
 /**
  * One line for the top of the board, from every story's record:
- * "This month: new money leaned the right way on 4 of 4 settled markets, all
- * from one story. 1 market moved before the press. 3 markets had no new money
- * before the news."
+ * "This month: new-wallet fills leaned the right way on 4 of 4 settled markets,
+ * all from one story. 1 market moved before the press. 3 markets had no
+ * new-wallet fills before the news."
  */
 export function monthSummary(data: MonthData): string {
   let k = 0;
@@ -295,7 +295,7 @@ export function monthSummary(data: MonthData): string {
   const lean =
     n === 0
       ? 'no settled market has a lean to score yet'
-      : `new money leaned the right way on ${k.toString()} of ${plural(n, 'settled market', 'settled markets')}, ${where}`;
+      : `new-wallet fills leaned the right way on ${k.toString()} of ${plural(n, 'settled market', 'settled markets')}, ${where}`;
   const moved = movedBeforePress(data);
   const empty = withoutNewMoney(data);
   const parts = [
@@ -305,7 +305,7 @@ export function monthSummary(data: MonthData): string {
       : `${plural(moved, 'market', 'markets')} moved before the press.`,
   ];
   if (empty > 0)
-    parts.push(`${plural(empty, 'market', 'markets')} had no new money before the news.`);
+    parts.push(`${plural(empty, 'market', 'markets')} had no new-wallet fills before the news.`);
   return parts.join(' ');
 }
 

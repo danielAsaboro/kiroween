@@ -100,6 +100,10 @@ function injectStyles(root: HTMLElement): void {
   root.ownerDocument.head.appendChild(style);
 }
 
+/** Why the totals say "toward" and not "on". */
+const EXPLAIN = 'Buying YES or selling NO both move money toward YES.';
+const capital = (w: string): string => `${w.charAt(0).toUpperCase()}${w.slice(1)}`;
+
 export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   injectStyles(root);
   while (root.firstChild) root.removeChild(root.firstChild);
@@ -248,6 +252,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       undefined,
       'Wallets are labelled W1, W2…; no address is stored. Times are rounded to the hour and dollars to $10.',
     ),
+    el('span', undefined, EXPLAIN),
     el('span', undefined, 'Signals, not advice'),
   );
 
@@ -352,7 +357,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     svg.setAttribute('role', 'img');
     svg.setAttribute(
       'aria-label',
-      `${story.title}. Hourly price of each market, with new-wallet money on YES above the axis and on NO below. News is marked where it was first seen.`,
+      `${story.title}. Hourly price of each market, with new-wallet fills toward YES above the axis and toward NO below. News is marked where it was first seen.`,
     );
     // Price axis.
     const maxP = Math.max(
@@ -419,7 +424,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       }
       flush();
     });
-    // New-wallet money by hour, all of the story's markets: YES above the axis, NO below.
+    // New-wallet fills by hour, all of the story's markets: toward YES above the axis, toward NO below.
     const byHour = new Map<number, { yes: number; no: number }>();
     for (const m of story.markets) {
       for (const h of m.hourly) {
@@ -461,7 +466,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
           svgEl(
             'title',
             {},
-            `${utc(tm)}: ${fmtUsd(amount)} of new-wallet money on ${side.toUpperCase()}`,
+            `${utc(tm)}: new-wallet fills moved ${fmtUsd(amount)} toward ${side.toUpperCase()}`,
           ),
         );
         svg.appendChild(rect);
@@ -624,6 +629,24 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     return { svg, shown, notes };
   }
 
+  // ── What "toward YES" means ──────────────────────────────────────────────
+  let explainOpen = false;
+  /** A small "?" that shows or hides the one-line explainer. */
+  function helpButton(where: string): HTMLButtonElement {
+    const b = el('button', 'month-help', '?');
+    b.type = 'button';
+    b.dataset['help'] = where;
+    b.setAttribute('aria-label', 'What does “toward YES” mean?');
+    b.setAttribute('aria-expanded', explainOpen ? 'true' : 'false');
+    b.setAttribute('aria-controls', 'month-explain');
+    b.addEventListener('click', () => {
+      explainOpen = !explainOpen;
+      paint();
+      root.querySelector<HTMLElement>(`[data-help="${where}"]`)?.focus();
+    });
+    return b;
+  }
+
   // ── Trades and wallets ───────────────────────────────────────────────────
   /** A wallet label that opens its drawer. */
   function walletButton(wallet: string): HTMLButtonElement {
@@ -683,8 +706,9 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       ['Time', ''],
       ['Wallet', ''],
       ['Wallet age', ''],
-      ['Side', ''],
+      ['What was done', ''],
       ['Dollars', 'r'],
+      ['Toward', ''],
       ['', ''],
     ] as const) {
       const th = el('th', cls === '' ? undefined : cls, label);
@@ -711,7 +735,7 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
           group = g;
           const gr = el('tr', 'month-trade-group');
           const th = el('th', undefined, g);
-          th.colSpan = 6;
+          th.colSpan = 7;
           th.scope = 'colgroup';
           gr.appendChild(th);
           tb.appendChild(gr);
@@ -733,8 +757,9 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         el('td', undefined, utc(ms(x.t))),
         w,
         el('td', undefined, ageLabel(x.walletAgeHours)),
-        el('td', undefined, x.side),
+        el('td', undefined, `${capital(x.action)} ${x.shares}`),
         el('td', 'r', fmtUsd(x.usd)),
+        el('td', 'month-quiet', `→ ${x.side}`),
         mark,
       );
       tb.appendChild(tr);
@@ -785,8 +810,9 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
           ['Time', ''],
           ['Story', ''],
           ['Market', ''],
-          ['Side', ''],
+          ['What was done', ''],
           ['Dollars', 'r'],
+          ['Toward', ''],
           ['Wallet age', ''],
           ['Before the news', ''],
         ] as const) {
@@ -810,8 +836,9 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
                 el('td', undefined, utc(ms(x.t))),
                 el('td', undefined, shortTitle(st.title, false)),
                 el('td', undefined, x.question),
-                el('td', undefined, x.side),
+                el('td', undefined, `${capital(x.action)} ${x.shares}`),
                 el('td', 'r', fmtUsd(x.usd)),
+                el('td', 'month-quiet', `→ ${x.side}`),
                 el('td', undefined, ageLabel(x.walletAgeHours)),
                 el(
                   'td',
@@ -849,6 +876,12 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       return e;
     };
     page.appendChild(say(el('p', 'month-summary'), monthSummary(data)));
+    const explainRow = el('p', 'month-explain-row');
+    const note = say(el('span', 'month-explain'), EXPLAIN);
+    note.id = 'month-explain';
+    note.hidden = !explainOpen;
+    explainRow.append(helpButton('page'), note);
+    page.appendChild(explainRow);
     page.appendChild(say(el('h2', 'month-title'), story.title));
 
     const { svg, shown, notes } = chart(t);
@@ -862,8 +895,8 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       legend.appendChild(item);
     });
     legend.append(
-      say(el('span', 'month-key month-key--yes'), 'New-wallet money on YES (above the axis)'),
-      say(el('span', 'month-key month-key--no'), 'on NO (below)'),
+      say(el('span', 'month-key month-key--yes'), 'New-wallet fills toward YES (above the axis)'),
+      say(el('span', 'month-key month-key--no'), 'toward NO (below)'),
     );
     fig.append(legend, svg);
     page.appendChild(fig);
@@ -1009,15 +1042,16 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         'How many have settled by the time shown.',
       ],
       [
-        'New money before the news',
-        `${fmtUsd(yes)} YES · ${fmtUsd(no)} NO`,
-        'New-wallet money in the 72 hours before the news, across the story’s markets.',
+        'New-wallet fills before the news',
+        `${fmtUsd(yes)} toward YES · ${fmtUsd(no)} toward NO`,
+        'New-wallet fills in the 72 hours before the news, across the story’s markets. Buying YES or selling NO both move money toward YES.',
       ],
     ];
     for (const [label, value, tip] of items) {
       const d = el('div');
       d.title = tip;
       d.append(el('dt', undefined, label), el('dd', undefined, value));
+      if (label.startsWith('New-wallet')) d.appendChild(helpButton('kpi'));
       kpis.appendChild(d);
     }
   }

@@ -60,7 +60,11 @@ export interface HourRow {
 export interface FreshTrade {
   t: string;
   wallet: string;
+  /** The direction of exposure: bought YES or sold NO is YES; bought NO or sold YES is NO. */
   side: 'YES' | 'NO';
+  /** What was done, and to which shares. */
+  action: 'bought' | 'sold';
+  shares: 'YES' | 'NO';
   usd: number;
   walletAgeHours: number;
   /** True when the fill is inside the 72 h before the market's anchor. */

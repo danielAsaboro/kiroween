@@ -88,7 +88,9 @@ export function monthAsserts(data: MonthData, t: number, shown: MonthShown): Mon
     const at = ms(a.at);
     const flagsOk = m.freshTrades.every((x) => {
       const t = ms(x.t);
-      return x.beforeNews === (t >= at - data.rules.windowHours * 3_600_000 && t < at);
+      // The side follows from what was done, and the flag from the time.
+      const sideOk = (x.action === 'bought') === (x.shares === x.side);
+      return sideOk && x.beforeNews === (t >= at - data.rules.windowHours * 3_600_000 && t < at);
     });
     return (
       flagsOk && Math.abs(yes - b.freshYes72h) <= slack && Math.abs(no - b.freshNo72h) <= slack

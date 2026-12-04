@@ -110,7 +110,7 @@ describe('the chart domain', () => {
 describe('monthSummary', () => {
   it('counts k of n, the stories they come from, the markets that moved first and the empty ones', () => {
     expect(monthSummary(data)).toBe(
-      'This month: new money leaned the right way on 4 of 4 settled markets, all from one story. 1 market moved before the press. 3 markets had no new money before the news.',
+      'This month: new-wallet fills leaned the right way on 4 of 4 settled markets, all from one story. 1 market moved before the press. 3 markets had no new-wallet fills before the news.',
     );
   });
   it('recomputes each count from the markets', () => {
@@ -128,7 +128,7 @@ describe('monthSummary', () => {
     const nv = d.stories[0] as MonthStory;
     const m = nv.markets[0] as MonthMarket;
     if (m.beforeNews !== null) {
-      // New money leaned NO, and the market settled YES: a lean the wrong way.
+      // New-wallet fills leaned NO, and the market settled YES: a lean the wrong way.
       m.beforeNews.freshYes72h = 1000;
       m.beforeNews.freshNo72h = 9000;
     }
@@ -172,19 +172,19 @@ describe('beforeNewsLine', () => {
   it('says what new wallets did in the 72 h before the first report, and the price', () => {
     const m = market('nvidias-market-cap');
     expect(beforeNewsLine(m, storyOf(m))).toBe(
-      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 9% to 19%.',
+      'In the 72 h before the first report, new-wallet fills moved $0 toward YES and $0 toward NO. The price went from 9% to 19%.',
     );
   });
   it('measures from the price jump when the market moved first', () => {
     const m = market('next-ceo-of-nvidia');
     expect(beforeNewsLine(m, storyOf(m))).toBe(
-      'In the 72 h before the price jump, new wallets put $25k on YES and $26k on NO. The price went from 10% to 18%.',
+      'In the 72 h before the price jump, new-wallet fills moved $25k toward YES and $26k toward NO. The price went from 10% to 18%.',
     );
   });
   it('says how long a market had been open when it was open for fewer than 72 h', () => {
     const m = market('faa-outage-attributed-to-hack');
     expect(beforeNewsLine(m, storyOf(m))).toBe(
-      'This market opened 21 h before the first report. In those hours new wallets put $0 on YES and $4.3k on NO.',
+      'This market opened 21 h before the first report. In those hours new-wallet fills moved $0 toward YES and $4.3k toward NO.',
     );
   });
   it('says a market opened after the report can’t show early bets', () => {
@@ -217,11 +217,11 @@ describe('beforeNewsLine', () => {
     const rsa = market('will-rsa-2048');
     expect(storyOf(rsa).news[0]?.firstSeen).toBe('2026-11-30T21:30:00+00:00');
     expect(beforeNewsLine(rsa, storyOf(rsa))).toBe(
-      'This market opened 18 h before the first report. In those hours new wallets put $0 on YES and $0 on NO.',
+      'This market opened 18 h before the first report. In those hours new-wallet fills moved $0 toward YES and $0 toward NO.',
     );
     const quantum = market('quantum-breaks-bitcoin');
     expect(beforeNewsLine(quantum, storyOf(quantum))).toBe(
-      'In the 72 h before the first report, new wallets put $0 on YES and $0 on NO. The price went from 2.1% to 2.2%.',
+      'In the 72 h before the first report, new-wallet fills moved $0 toward YES and $0 toward NO. The price went from 2.1% to 2.2%.',
     );
   });
   it('takes its numbers from the market it is given', () => {
@@ -231,7 +231,9 @@ describe('beforeNewsLine', () => {
       m.beforeNews.freshYes72h = 44_100;
       m.beforeNews.freshNo72h = 15_200;
     }
-    expect(beforeNewsLine(m, storyOf(original))).toContain('put $44k on YES and $15k on NO');
+    expect(beforeNewsLine(m, storyOf(original))).toContain(
+      'moved $44k toward YES and $15k toward NO',
+    );
   });
 });
 
@@ -247,12 +249,12 @@ describe('the market moved first', () => {
 });
 
 describe('marketVerdict', () => {
-  it('says how new money leaned and how the market settled', () => {
+  it('says how new-wallet fills leaned and how the market settled', () => {
     expect(marketVerdict(market('faa-outage-attributed-to-hack'))).toBe(
-      'New money leaned NO. It settled NO.',
+      'New-wallet fills leaned NO. It settled NO.',
     );
     expect(marketVerdict(market('next-ceo-of-nvidia'))).toBe(
-      'New money was split ($25k YES, $26k NO). It settled YES.',
+      'New-wallet fills were split ($25k toward YES, $26k toward NO). It settled YES.',
     );
   });
   it('says an open market is still open, and a settled one only after it settles', () => {
@@ -264,7 +266,7 @@ describe('marketVerdict', () => {
   it('says there was no new money', () => {
     const m = structuredClone(market('faa-outage-attributed-to-hack'));
     if (m.beforeNews !== null) m.beforeNews.freshNo72h = 0;
-    expect(marketVerdict(m)).toBe('No new money before the news. It settled NO.');
+    expect(marketVerdict(m)).toBe('No new-wallet fills before the news. It settled NO.');
   });
 });
 
@@ -277,7 +279,7 @@ describe('verdictAt', () => {
     // Settled at 21:20, first seen at 21:30.
     expect(verdictAt(m, nv, settled + 1000)).toBe('It settled YES.');
     expect(verdictAt(m, nv, Infinity)).toBe(
-      'New money was split ($25k YES, $26k NO). It settled YES.',
+      'New-wallet fills were split ($25k toward YES, $26k toward NO). It settled YES.',
     );
   });
 });
@@ -313,7 +315,7 @@ describe('storyRecord', () => {
 
   it('says how many leaned the right way, that they are one test, and that it is too few to grade', () => {
     expect(storyRecord(story('faa')).lines).toEqual([
-      'New money leaned the right way on 4 of 4 settled markets this month.',
+      'New-wallet fills leaned the right way on 4 of 4 settled markets this month.',
       'They share 1 news item, so this is 1 test, not 4.',
       `Too few to grade. A tell needs ${GRADING_FLOOR} settled markets before it gets a weight.`,
     ]);
@@ -377,7 +379,7 @@ describe('monthKeeperLine', () => {
     const newsAt = ms('2026-11-14T20:00:00+00:00');
     expect(monthKeeperLine(faa, newsAt - 1)).not.toContain('first seen');
     expect(monthKeeperLine(faa, newsAt - 1)).toBe(
-      'Nov 13. The FAA outage: who put money down before the news?',
+      'Nov 13. The FAA outage: who moved money before the news?',
     );
     expect(monthKeeperLine(faa, newsAt)).toBe(
       'Nov 14. Nationwide FAA outage; FAA blames an equipment failure: first seen by GDELT.',
@@ -417,7 +419,7 @@ describe('monthAsserts', () => {
       settledShown: data.stories.flatMap((s) =>
         s.markets.filter((m) => m.status === 'settled').map((m) => m.id),
       ),
-      texts: ['New money leaned NO. It settled NO.'],
+      texts: ['New-wallet fills leaned NO. It settled NO.'],
     });
     expect(results.map((r) => r.label)).toEqual([
       'No news before its first-seen time',

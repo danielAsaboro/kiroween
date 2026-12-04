@@ -4,7 +4,7 @@ export const MONTH_CSS = `
   height: 100%; min-height: 560px;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  grid-template-rows: 56px minmax(0, 1fr) 52px 30px;
+  grid-template-rows: 56px minmax(0, 1fr) 52px minmax(30px, auto);
   grid-template-areas: "tick tick" "left main" "left scrub" "foot foot";
 }
 .omens-app--month > .tick { grid-area: tick; }
@@ -91,7 +91,17 @@ export const MONTH_CSS = `
 .month-record-line { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--fg); }
 .month-keeper { margin: 0; }
 
+/* the footer carries the explainers, so it wraps */
+.omens-app--month .foot { white-space: normal; flex-wrap: wrap; gap: 2px 16px; padding: 6px 16px; line-height: 1.4; }
+.omens-app--month .foot .sp { display: none; }
+
 /* the trades behind the totals */
+.month-quiet { color: var(--fg3, var(--fg2)); font-size: 12px; opacity: 0.8; }
+.month-help { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border: 1px solid var(--hair2); border-radius: 50%; font: 600 11px/1 var(--sans); color: var(--fg2); }
+.month-help:hover { color: var(--fg); border-color: var(--pumpkin); }
+.month-help:focus-visible { outline: 2px solid var(--pumpkin); outline-offset: 2px; }
+.month-explain-row { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg2); }
+.month-explain[hidden] { display: none; }
 .month-trades-block { display: grid; gap: 8px; margin-top: 4px; }
 .month-trades-toggle { all: unset; cursor: pointer; justify-self: start; font: 500 13px/20px var(--sans); color: var(--fg2); text-decoration: underline; text-decoration-color: var(--hair2); text-underline-offset: 3px; }
 .month-trades-toggle:hover { color: var(--fg); text-decoration-color: var(--pumpkin); }

@@ -13,13 +13,14 @@ import {
   YOUNG_HOURS,
   ageAdjective,
   ageLabel,
+  didPhrase,
   notable,
   tradesOf,
   walletHeader,
   walletTrades,
   walletsOf,
 } from './trades.js';
-import type { MonthData, MonthMarket, MonthStory } from './types.js';
+import type { FreshTrade, MonthData, MonthMarket, MonthStory } from './types.js';
 
 const text = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/omens/month.json'),
@@ -85,7 +86,7 @@ describe('words for ages and trades', () => {
 describe('walletHeader', () => {
   it('says how many trades, markets and stories, which side, and how old it was at its first fill', () => {
     expect(walletHeader(data, 'W73')).toBe(
-      'W73: 4 trades on 3 markets in 1 story, all NO. First seen 70 h before its first one here.',
+      'W73: 4 trades on 3 markets in 1 story, all toward NO. First seen 70 h before its first one here.',
     );
     const trades = walletTrades(data, 'W73');
     expect(trades).toHaveLength(4);
@@ -101,7 +102,7 @@ describe('walletHeader', () => {
     const d = structuredClone(data);
     const t = d.stories[1]?.markets[0]?.freshTrades.find((x) => x.wallet === 'W73');
     if (t !== undefined) t.side = 'YES';
-    expect(walletHeader(d, 'W73')).toMatch(/1 YES, 3 NO\./);
+    expect(walletHeader(d, 'W73')).toMatch(/1 toward YES, 3 toward NO\./);
     expect(walletHeader(data, 'W9999')).toBeNull();
   });
 });
@@ -112,25 +113,25 @@ describe('notable', () => {
     expect(nv[0]).toMatchObject({
       kind: 'largest',
       wallet: 'W36',
-      text: '3 h before the price jump, a 4-day-old wallet put $16k on YES.',
+      text: '3 h before the price jump, a 4-day-old wallet sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity.',
     });
   });
   it('picks a wallet under 24 h old trading before the news, and not the line above again', () => {
     expect(nv[1]).toMatchObject({
       kind: 'young',
       wallet: 'W41',
-      text: 'A wallet under an hour old put $5k on YES 8 h before the price jump.',
+      text: 'A wallet under an hour old bought $5k of YES 8 h before the price jump.',
     });
   });
   it('says "first report" when GDELT set the anchor, and picks one wallet on 3 or more markets', () => {
     const faa = notable(story('faa'), data);
     expect(faa.map((n) => n.kind)).toEqual(['largest', 'repeat']);
     expect(faa[0]?.text).toMatch(
-      /^\d+ h before the first report, a \d+-(day|hour)-old wallet put \$[\d.]+k? on NO\.$/,
+      /^\d+ h before the first report, a \d+-(day|hour)-old wallet (bought|sold) \$[\d.]+k? of NO\.$/,
     );
     expect(faa[1]).toMatchObject({
       wallet: 'W73',
-      text: 'One new wallet took NO on 3 of the 4 markets.',
+      text: 'One new wallet’s fills moved toward NO on 3 of the 4 markets.',
     });
   });
   it('fires a rule only when the data has it, and gives at most three lines', () => {
@@ -163,8 +164,55 @@ describe('notable', () => {
     const t = faa.markets[0]?.freshTrades.find((x) => x.wallet === 'W73');
     if (t !== undefined) t.side = 'YES';
     expect(notable(faa, d).find((n) => n.kind === 'repeat')?.text).toBe(
-      'One new wallet took both sides across 3 of the 4 markets.',
+      'One new wallet’s fills moved toward both sides across 3 of the 4 markets.',
     );
+  });
+});
+
+describe('what a fill did', () => {
+  it('builds W36’s sale of NO from the wallet’s own rows on that market', () => {
+    const m = market('next-ceo-of-nvidia');
+    const rows = m.freshTrades.filter((x) => x.wallet === 'W36');
+    const sale = rows.find((x) => x.action === 'sold');
+    expect(rows.map((x) => [x.action, x.shares, x.side])).toEqual([
+      ['bought', 'NO', 'NO'],
+      ['sold', 'NO', 'YES'],
+    ]);
+    expect(didPhrase(sale as FreshTrade, m)).toBe(
+      'sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity',
+    );
+    expect(didPhrase(rows[0] as FreshTrade, m)).toBe('bought $18k of NO');
+  });
+  it('says only what was done when there is no earlier purchase of those shares on the market', () => {
+    const m = structuredClone(market('next-ceo-of-nvidia'));
+    m.freshTrades = m.freshTrades.filter((x) => !(x.wallet === 'W36' && x.action === 'bought'));
+    const sale = m.freshTrades.find((x) => x.wallet === 'W36') as FreshTrade;
+    expect(didPhrase(sale, m)).toBe('sold $16k of NO');
+  });
+  it('counts short gaps in hours and a first activity in the same minute as “at”', () => {
+    const m = structuredClone(market('next-ceo-of-nvidia'));
+    const sale = m.freshTrades.find((x) => x.wallet === 'W36' && x.action === 'sold') as FreshTrade;
+    const entry = m.freshTrades.find(
+      (x) => x.wallet === 'W36' && x.action === 'bought',
+    ) as FreshTrade;
+    entry.t = '2026-11-23T08:00:00+00:00';
+    entry.walletAgeHours = 0;
+    expect(didPhrase(sale, m)).toBe('sold $16k of NO it bought 3 h earlier, at its first activity');
+    entry.walletAgeHours = 5;
+    expect(didPhrase(sale, m)).toBe(
+      'sold $16k of NO it bought 3 h earlier, 5 h after its first activity',
+    );
+  });
+  it('keeps side as the direction of exposure for every row, and parse refuses a row that disagrees', () => {
+    for (const x of data.stories.flatMap((s) => s.markets.flatMap((m) => m.freshTrades))) {
+      expect(x.side).toBe((x.action === 'bought') === (x.shares === 'YES') ? 'YES' : 'NO');
+    }
+    const bad = JSON.parse(text) as {
+      stories: Array<{ markets: Array<{ freshTrades: Array<{ side: string }> }> }>;
+    };
+    const first = bad.stories[0]?.markets[0]?.freshTrades[0];
+    if (first !== undefined) first.side = first.side === 'YES' ? 'NO' : 'YES';
+    expect(() => parseMonth(bad)).toThrow(/side disagrees/);
   });
 });
 
@@ -173,7 +221,9 @@ describe('the words the board never uses', () => {
     for (const w of ['insider', 'knew', 'cheat', 'fraud', 'suspicious', 'manipulation']) {
       expect(BANNED.test(`That wallet looked ${w} to me`), w).toBe(true);
     }
-    expect(BANNED.test('One new wallet took NO on 3 of the 4 markets.')).toBe(false);
+    expect(BANNED.test('One new wallet’s fills moved toward NO on 3 of the 4 markets.')).toBe(
+      false,
+    );
   });
   it('the asserts fail on one of them in a page’s text', () => {
     const r = monthAsserts(data, Infinity, {

@@ -78,6 +78,13 @@ function trade(v: unknown, where: string): FreshTrade {
   const r = rec(v, where);
   const side = r['side'];
   if (side !== 'YES' && side !== 'NO') invalid(`${where}.side must be YES or NO`);
+  const action = r['action'];
+  if (action !== 'bought' && action !== 'sold') invalid(`${where}.action must be bought or sold`);
+  const shares = r['shares'];
+  if (shares !== 'YES' && shares !== 'NO') invalid(`${where}.shares must be YES or NO`);
+  // Bought YES or sold NO is YES-side; bought NO or sold YES is NO-side.
+  if ((action === 'bought') !== (shares === side))
+    invalid(`${where}.side disagrees with action and shares`);
   const wallet = str(r['wallet'], `${where}.wallet`);
   if (!WALLET.test(wallet)) invalid(`${where}.wallet must be a label like W1, never an address`);
   if (typeof r['beforeNews'] !== 'boolean') invalid(`${where}.beforeNews must be true or false`);
@@ -85,6 +92,8 @@ function trade(v: unknown, where: string): FreshTrade {
     t: str(r['t'], `${where}.t`),
     wallet,
     side: side as 'YES' | 'NO',
+    action: action as 'bought' | 'sold',
+    shares: shares as 'YES' | 'NO',
     usd: num(r['usd'], `${where}.usd`),
     walletAgeHours: num(r['walletAgeHours'], `${where}.walletAgeHours`),
     beforeNews: r['beforeNews'] as boolean,

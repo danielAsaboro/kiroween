@@ -26,15 +26,15 @@ When a market's `anchor.kind` is `price`, the anchor time is marked on that mark
 
 ## R4 Before the news
 
-`beforeNewsLine(market, story)` is a pure function over `beforeNews`. It says what new wallets put on YES and NO in the 72 h before the first report and how the price moved. A market opened after the report says it can't show early bets. A market open for less than 72 h says how long and gives the dollars for those hours.
+`beforeNewsLine(market, story)` is a pure function over `beforeNews`. It says what new-wallet fills moved toward YES and toward NO in the 72 h before the first report and how the price moved. A market opened after the report says it can't show early bets. A market open for less than 72 h says how long and gives the dollars for those hours.
 
 ## R5 A plain verdict per market
 
-New money leaned YES when YES is at least `LEAN_SHARE` (60 %) of it, NO when NO is, otherwise it was split. With none, the verdict says so. A settled market adds how it settled; an open one says "Still open."
+New-wallet fills leaned YES when YES is at least `LEAN_SHARE` (60 %) of it, NO when NO is, otherwise it was split. With none, the verdict says so. A settled market adds how it settled; an open one says "Still open."
 
 ## R6 The story's record
 
-"New money leaned the right way on k of n settled markets this month", where n counts only markets with a lean and the split and empty ones are counted separately. Markets that share one news item are called one test, not several. Then: too few to grade; a tell needs 30 settled markets before it gets a weight. The state is Collecting. Never Killed.
+"New-wallet fills leaned the right way on k of n settled markets this month", where n counts only markets with a lean and the split and empty ones are counted separately. Markets that share one news item are called one test, not several. Then: too few to grade; a tell needs 30 settled markets before it gets a weight. The state is Collecting. Never Killed.
 
 ## R7 The Keeper
 
@@ -62,3 +62,13 @@ Each market carries `freshTrades[]` in `month.json`: hour-rounded time, a wallet
 - Generated text never uses "insider", "knew", "cheat", "fraud", "suspicious" or "manipulation". The no-advice assert and `story-text.test.ts` block them.
 - The assert "Trades sum to the totals" checks that each market's in-window trades add up to its `beforeNews` dollars within $10 a fill, and that each flag agrees with the time.
 - The footer says: "Wallets are labelled W1, W2…; no address is stored. Times are rounded to the hour and dollars to $10."
+
+## R12 What a fill did
+
+A fill's `side` is the direction of its exposure: buying YES or selling NO is YES-side, buying NO or selling YES is NO-side. Each row also carries `action` (bought or sold) and `shares` (YES or NO), and `parseMonth` rejects a row where the three disagree. Almost half the fills are sales, so the board says what was done and uses "toward" for the totals.
+
+- Rows and the wallet drawer read "Bought YES" or "Sold NO" with the dollars, and the side as a quiet second cue ("→ YES").
+- `notable` lines say what was done: "…a 4-day-old wallet sold $16k of NO it bought 5 days earlier, 6 minutes after its first activity." The tail is added when the same wallet's earlier rows on that market hold the buy of those shares, and is built from those rows.
+- Totals read "new-wallet fills moved $X toward YES and $Y toward NO", and the lean reads "New-wallet fills leaned YES".
+- A "?" by the totals and a footer line say: "Buying YES or selling NO both move money toward YES."
+- The assert "Trades sum to the totals" also checks that each side follows from action and shares.

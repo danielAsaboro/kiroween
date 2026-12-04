@@ -44,7 +44,7 @@ export function monthKeeperLine(story: MonthStory, t: number): string {
   const events: Event[] = [
     {
       at: span.start,
-      line: `${dayLabel(span.start)}. ${shortTitle(story.title)}: who put money down before the news?`,
+      line: `${dayLabel(span.start)}. ${shortTitle(story.title)}: who moved money before the news?`,
     },
   ];
 
