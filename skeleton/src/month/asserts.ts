@@ -2,6 +2,7 @@
  * The month board's asserts: claims the page makes about itself, recomputed from
  * the data and from what the page is actually showing.
  */
+import { baseline, windowProblems } from './baseline.js';
 import { ADVICE } from '../grader/desk.js';
 import { leanOf, ms, recomputeBefore, settledBy, storyRecord } from './lines.js';
 import { BANNED } from './trades.js';
@@ -97,6 +98,13 @@ export function monthAsserts(data: MonthData, t: number, shown: MonthShown): Mon
     );
   });
 
+  // The baseline: every earlier window ends before the before-the-news window starts, and each
+  // one's total is its own 72 hourly rows summed again.
+  const withBaseline = all.filter(({ m }) => baseline(m).windows.length > 0);
+  const baselineOk = withBaseline.every(
+    ({ m }) => windowProblems(m, baseline(m).windows, data.rules.windowHours).length === 0,
+  );
+
   return [
     {
       label: 'No news before its first-seen time',
@@ -121,6 +129,7 @@ export function monthAsserts(data: MonthData, t: number, shown: MonthShown): Mon
     },
     { label: 'Record recomputed from the markets', pass: recordOk, count: recordCount },
     { label: 'Trades sum to the totals', pass: tradesOk, count: withTrades.length },
+    { label: 'Baseline excludes the window', pass: baselineOk, count: withBaseline.length },
     {
       label: 'No trading advice',
       pass: shown.texts.every((x) => !ADVICE.test(x) && !BANNED.test(x)),

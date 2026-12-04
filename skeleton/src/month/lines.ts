@@ -2,6 +2,7 @@
  * The month board in words. Pure functions over month.json: every number comes
  * from the file and every sentence is built from it. Times are milliseconds.
  */
+import { baselineSummary } from './baseline.js';
 import type { BeforeNews, MonthData, MonthMarket, MonthStory, NewsItem } from './types.js';
 
 /** New money leans YES (or NO) when that side is at least this share of it. */
@@ -306,6 +307,8 @@ export function monthSummary(data: MonthData): string {
   ];
   if (empty > 0)
     parts.push(`${plural(empty, 'market', 'markets')} had no new-wallet fills before the news.`);
+  const compared = baselineSummary(data);
+  if (compared !== null) parts.push(compared);
   return parts.join(' ');
 }
 
@@ -322,8 +325,7 @@ export function shortTitle(title: string, first = true): string {
 
 /** A story's name for a table cell, in one style: title-like, with no leading "the". */
 export function storyName(title: string): string {
-  const plain = shortTitle(title, true).replace(/^The /, '');
-  return plain;
+  return shortTitle(title, true).replace(/^The /, '');
 }
 
 /**
@@ -339,7 +341,7 @@ export function fillsLine(market: MonthMarket): string {
 
 /** "This month: Nvidia's CEO, the FAA outage, RSA-2048" for the landing page. */
 export function landingLink(data: MonthData): string {
-  return `This month: ${data.stories.map((s, i) => shortTitle(s.title, i === 0)).join(', ')}`;
+  return `This month: ${data.stories.map((s) => storyName(s.title)).join(', ')}`;
 }
 
 /** The coverage note: "Not covered: CIA, North Korea." and why. */

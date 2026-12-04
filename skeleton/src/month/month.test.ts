@@ -20,7 +20,7 @@ import {
   ms,
   recomputeBefore,
   settledAfterData,
-  shortTitle,
+  storyName,
   storyRecord,
   storySpan,
   verdictAt,
@@ -110,7 +110,7 @@ describe('the chart domain', () => {
 describe('monthSummary', () => {
   it('counts k of n, the stories they come from, the markets that moved first and the empty ones', () => {
     expect(monthSummary(data)).toBe(
-      'This month: new-wallet fills leaned the right way on 4 of 4 settled markets, all from one story. 1 market moved before the press. 3 markets had no new-wallet fills before the news.',
+      'This month: new-wallet fills leaned the right way on 4 of 4 settled markets, all from one story. 1 market moved before the press. 3 markets had no new-wallet fills before the news. 1 market had enough history to compare, and it was ordinary.',
     );
   });
   it('recomputes each count from the markets', () => {
@@ -350,12 +350,12 @@ describe('storyRecord', () => {
 
 describe('names and coverage', () => {
   it('short titles and the landing link come from the story titles', () => {
-    expect(data.stories.map((s, i) => shortTitle(s.title, i === 0))).toEqual([
+    expect(data.stories.map((s) => storyName(s.title))).toEqual([
       "Nvidia's CEO",
-      'the FAA outage',
+      'FAA outage',
       'RSA-2048',
     ]);
-    expect(landingLink(data)).toBe("This month: Nvidia's CEO, the FAA outage, RSA-2048");
+    expect(landingLink(data)).toBe("This month: Nvidia's CEO, FAA outage, RSA-2048");
   });
   it('says what is not covered and why', () => {
     expect(coverageLines(data)).toEqual({
@@ -379,7 +379,7 @@ describe('monthKeeperLine', () => {
     const newsAt = ms('2026-11-14T20:00:00+00:00');
     expect(monthKeeperLine(faa, newsAt - 1)).not.toContain('first seen');
     expect(monthKeeperLine(faa, newsAt - 1)).toBe(
-      'Nov 13. The FAA outage: who moved money before the news?',
+      'Nov 13. FAA outage: who moved money before the news?',
     );
     expect(monthKeeperLine(faa, newsAt)).toBe(
       'Nov 14. Nationwide FAA outage; FAA blames an equipment failure: first seen by GDELT.',
@@ -427,6 +427,7 @@ describe('monthAsserts', () => {
       'Before-the-news money recomputed from hourly rows',
       'Record recomputed from the markets',
       'Trades sum to the totals',
+      'Baseline excludes the window',
       'No trading advice',
     ]);
     expect(results.every((r) => r.pass)).toBe(true);
@@ -447,7 +448,7 @@ describe('monthAsserts', () => {
     });
     expect(r[0]?.pass).toBe(false);
     expect(r[1]?.pass).toBe(false);
-    expect(r[5]?.pass).toBe(false);
+    expect(r[6]?.pass).toBe(false);
   });
   it('fail when the file’s dollars disagree with its hourly rows', () => {
     const bad = structuredClone(data);

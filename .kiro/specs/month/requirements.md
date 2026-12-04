@@ -80,3 +80,18 @@ A fill's `side` is the direction of its exposure: buying YES or selling NO is YE
 - The wallet header reads "W36: 2 fills on 1 market, 1 toward YES and 1 toward NO. Its first Polymarket activity was under an hour before its first fill here." and drops "in n stories" for one story.
 - Story names in the drawer are in one style: no leading "the" (`storyName`).
 - Below 600 px the drawer shows each fill as a short stacked block (what was done, dollars, side, time; the market; wallet age and "Before the news") and does not scroll sideways.
+
+## R14 Was that unusual?
+
+`baselineLine(market)` is pure and sits under the before-the-news line. The earlier windows are every rolling 72-hour window of the market's hourly series that ends at or before the start of the before-the-news window (anchor − 72 h); a row stamped t covers [t, t + 1 h), and a window's total is `freshYes + freshNo` over its 72 rows.
+
+- Fewer than 72 earlier windows: "Too little history before the window to say whether that was unusual."
+- The window and every earlier window are $0: "No new-wallet fills in any of its 193 earlier 72-hour windows either."
+- Otherwise: "That was more than in 82 of its 137 earlier 72-hour windows (median $43k; the busiest, $79k, ended Nov 18)." and a verdict word. A tie is not "more than". The word is "Unusual for this market." when the share below is at least `UNUSUAL_SHARE = 0.95`, else "Ordinary for this market." If the window itself was $0 but an earlier one was not, the line says so and gives no verdict.
+- The month summary gains one clause from these lines: "1 market had enough history to compare, and it was ordinary."
+- The assert "Baseline excludes the window" recomputes every earlier window from the raw rows (72 rows, total re-added) and checks that none overlaps [anchor − 72 h, anchor).
+
+## R15 Phones and names
+
+- Below 600 px the inline fills under a card use the same stacked rows as the wallet drawer: what was done, dollars and side on the first line with the time at the right, then the wallet label (a button), its age, and "Before the news" when it applies. The cells are in reading order in the DOM and the grid places the time.
+- Story names are in one style (`storyName`: "Nvidia's CEO", "FAA outage", "RSA-2048") in the rail, the Keeper line, the drawer and the landing link. The story title at the top of the page stays full.

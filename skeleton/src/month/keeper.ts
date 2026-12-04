@@ -3,7 +3,7 @@
  * from the data only. It never looks past `t`: a news item is spoken of only
  * once it is first seen, an outcome only once the market has settled.
  */
-import { clock, dayLabel, ms, shortTitle, storyRecord, storySpan } from './lines.js';
+import { clock, dayLabel, ms, storyName, storyRecord, storySpan } from './lines.js';
 import type { MonthMarket, MonthStory } from './types.js';
 
 interface Event {
@@ -44,7 +44,7 @@ export function monthKeeperLine(story: MonthStory, t: number): string {
   const events: Event[] = [
     {
       at: span.start,
-      line: `${dayLabel(span.start)}. ${shortTitle(story.title)}: who moved money before the news?`,
+      line: `${dayLabel(span.start)}. ${storyName(story.title)}: who moved money before the news?`,
     },
   ];
 

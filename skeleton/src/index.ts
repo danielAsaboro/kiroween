@@ -62,3 +62,10 @@ export {
 export { monthKeeperLine } from './month/keeper.js';
 export { monthAsserts } from './month/asserts.js';
 export { BANNED, notable, walletHeader } from './month/trades.js';
+export {
+  BASELINE_HOURS,
+  UNUSUAL_SHARE,
+  baseline,
+  baselineLine,
+  baselineSummary,
+} from './month/baseline.js';

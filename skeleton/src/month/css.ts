@@ -95,24 +95,39 @@ export const MONTH_CSS = `
 .omens-app--month .foot { white-space: normal; flex-wrap: wrap; gap: 2px 16px; padding: 6px 16px; line-height: 1.4; }
 .omens-app--month .foot .sp { display: none; }
 
-/* the wallet drawer on a phone: one short block per fill, nothing to scroll sideways */
+/* fills on a phone, in the drawer and under a card: one short block per fill, nothing to scroll sideways.
+   The cells are in reading order (what was done, dollars, side, time, ...); the grid puts the time at the right. */
+.month-trade-table .w-before { font-size: 0; }
+.month-trade-table .w-before::before { content: '●'; font-size: 12.5px; }
 @media (max-width: 600px) {
-  .month-wallet-table, .month-wallet-table tbody { display: block; width: 100%; }
-  .month-wallet-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .month-wallet-table tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); column-gap: 8px; row-gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--hair); }
-  .month-wallet-table td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; text-align: left; }
-  .month-wallet-table .w-did { grid-row: 1; grid-column: 1; font-weight: 600; color: var(--fg); }
-  .month-wallet-table .w-usd { grid-row: 1; grid-column: 2; font-weight: 600; color: var(--fg); }
-  .month-wallet-table .w-toward { grid-row: 1; grid-column: 3; }
-  .month-wallet-table .w-time { grid-row: 1; grid-column: 4; text-align: right; font-size: 12px; color: var(--fg2); }
+  .month-wallet-table, .month-wallet-table tbody, .month-trade-table, .month-trade-table tbody { display: block; width: 100%; }
+  .month-wallet-table thead, .month-trade-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .month-wallet-table thead tr, .month-trade-table thead tr { display: block; width: 1px; height: 1px; padding: 0; border: 0; }
+  .month-wallet-table thead th, .month-trade-table thead th { display: block; position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  .month-wallet-table tr, .month-trade-table tr.month-trade { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); column-gap: 8px; row-gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--hair); }
+  .month-wallet-table td, .month-trade-table td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; text-align: left; background: none; }
+  .month-wallet-table .w-did, .month-trade-table .w-did { grid-row: 1; grid-column: 1; font-weight: 600; color: var(--fg); }
+  .month-wallet-table .w-usd, .month-trade-table .w-usd { grid-row: 1; grid-column: 2; font-weight: 600; color: var(--fg); }
+  .month-wallet-table .w-toward, .month-trade-table .w-toward { grid-row: 1; grid-column: 3; }
+  .month-wallet-table .w-time, .month-trade-table .w-time { grid-row: 1; grid-column: 4; text-align: right; font-size: 12px; color: var(--fg2); }
   .month-wallet-table .w-market { grid-row: 2; grid-column: 1 / -1; font-size: 13px; color: var(--fg2); }
   .month-wallet-table .w-story { display: none; }
-  .month-wallet-table .w-age { grid-row: 3; grid-column: 1 / 4; font-size: 12px; color: var(--fg3, var(--fg2)); }
+  .month-wallet-table .w-age { grid-row: 3; grid-column: 1 / 4; }
+  .month-wallet-table .w-before { grid-row: 3; grid-column: 4; }
+  .month-trade-table .w-wallet { grid-row: 2; grid-column: 1; }
+  .month-trade-table .w-age { grid-row: 2; grid-column: 2 / 4; }
+  .month-trade-table .w-before { grid-row: 2; grid-column: 4; }
+  .month-wallet-table .w-age, .month-trade-table .w-age { font-size: 12px; color: var(--fg3, var(--fg2)); }
   .month-wallet-table .w-age::before { content: 'Wallet age '; }
-  .month-wallet-table .w-before { grid-row: 3; grid-column: 4; text-align: right; font-size: 12px; color: var(--pumpkin); }
-  .month-wallet-table .w-before--no { display: none; }
+  .month-wallet-table .w-before, .month-trade-table .w-before { text-align: right; font-size: 12px; color: var(--pumpkin); }
+  .month-trade-table .w-before::before { content: none; }
+  .month-wallet-table .w-before--no, .month-trade-table .w-before--no { display: none; }
+  .month-trade-table tr.month-trade--before td { background: none; }
+  .month-trade-table tr.month-trade--before { background: color-mix(in srgb, var(--pumpkin) 6%, transparent); }
+  .month-trade-table tr.month-trade-group { display: block; }
+  .month-trade-table tr.month-trade-group th { display: block; }
   .month-wallet-header { overflow-wrap: anywhere; }
-  .evx-dlg--drawer .evx-scroll { overflow-x: hidden; }
+  .evx-dlg--drawer .evx-scroll, .month-trades .evx-scroll { overflow-x: hidden; }
 }
 
 /* the trades behind the totals */

@@ -35,7 +35,7 @@ describe('app-three, the month board', () => {
 
   it('lists the three stories in the rail and the coverage under them', () => {
     mountAppThree(root());
-    expect(all('.tree button .lbl')).toEqual(["Nvidia's CEO", 'the FAA outage', 'RSA-2048']);
+    expect(all('.tree button .lbl')).toEqual(["Nvidia's CEO", 'FAA outage', 'RSA-2048']);
     expect(all('.tree button .g')).toEqual(['1 of 3 settled', '4 of 4 settled', '0 of 2 settled']);
     expect(text('.month-cov-missing')).toBe('Not covered: CIA, North Korea.');
     expect(text('.month-cov-why')).toBe(data.coverage.why);
@@ -271,24 +271,32 @@ describe('app-three, the month board', () => {
       expect(document.activeElement).toBe(open);
       const rows = [...document.querySelectorAll('.month-trades tbody tr.month-trade')];
       expect(rows).toHaveLength(126);
-      const times = rows.map((r) => r.querySelector('td')?.textContent ?? '');
-      expect(times[0]).toMatch(/^Nov 12, 06:00 UTC$/);
+      const times = rows.map((r) => r.querySelector('.w-time')?.textContent ?? '');
+      expect(times[0]).toBe('Nov 12, 06:00 UTC');
       expect(all('.month-trade-group')).toEqual(['Earlier', 'Before the news', 'After']);
       expect(document.querySelectorAll('.month-trade--before')).toHaveLength(15);
-      expect(
-        document
-          .querySelector('.month-trade--before .month-trade-mark')
-          ?.getAttribute('aria-label'),
-      ).toBe('Before the news');
+      expect(document.querySelector('.month-trade--before .month-trade-mark')?.textContent).toBe(
+        'Before the news',
+      );
       const first = rows[0] as HTMLElement;
       expect([...first.querySelectorAll('td')].map((c) => c.textContent)).toEqual([
-        'Nov 12, 06:00 UTC',
-        'W1',
-        '6 hours',
         'Bought YES',
         '$1k',
         '→ YES',
+        'Nov 12, 06:00 UTC',
+        'W1',
+        '6 hours',
         '',
+      ]);
+      // The cells are in the order a screen reader should say them.
+      expect([...first.querySelectorAll('td')].map((c) => c.className.split(' ').pop())).toEqual([
+        'w-did',
+        'w-usd',
+        'w-toward',
+        'w-time',
+        'w-wallet',
+        'w-age',
+        'w-before--no',
       ]);
       open.click();
       expect(document.querySelector('.month-trades tbody')).toBeNull();
@@ -393,10 +401,12 @@ describe('app-three, the month board', () => {
       (document.querySelector('.month-trades-toggle') as HTMLButtonElement).click();
       const rows = [...document.querySelectorAll('.month-trades tbody tr.month-trade')];
       const cells = rows.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent));
+      const did = (c: Array<string | null>): string | null => c[0] ?? null;
+      const toward = (c: Array<string | null>): string | null => c[2] ?? null;
       // A sale of NO shares is a fill toward YES, and says so.
-      expect(cells.some((c) => c[3] === 'Sold NO' && c[5] === '→ YES')).toBe(true);
-      expect(cells.some((c) => c[3] === 'Sold YES' && c[5] === '→ NO')).toBe(true);
-      expect(cells.every((c) => /^(Bought|Sold) (YES|NO)$/.test(c[3] ?? ''))).toBe(true);
+      expect(cells.some((c) => did(c) === 'Sold NO' && toward(c) === '→ YES')).toBe(true);
+      expect(cells.some((c) => did(c) === 'Sold YES' && toward(c) === '→ NO')).toBe(true);
+      expect(cells.every((c) => /^(Bought|Sold) (YES|NO)$/.test(did(c) ?? ''))).toBe(true);
       expect(document.querySelector('.month-trades tbody .month-quiet')).not.toBeNull();
     });
 
@@ -410,7 +420,7 @@ describe('app-three, the month board', () => {
       const rows = [...document.querySelectorAll('.evx-dlg tbody tr')].map((r) =>
         [...r.querySelectorAll('td')].map((c) => c.textContent),
       );
-      expect(rows.map((c) => [c[3], c[4], c[5]])).toEqual([
+      expect(rows.map((c) => [c[0], c[1], c[2]])).toEqual([
         ['Bought NO', '$18k', '→ NO'],
         ['Sold NO', '$16k', '→ YES'],
       ]);
@@ -458,6 +468,17 @@ describe('app-three, the month board', () => {
       expect(rows).toHaveLength(4);
       const first = rows[0] as HTMLElement;
       const cell = (c: string): string => first.querySelector(`.${c}`)?.textContent ?? '';
+      // Reading order: what was done, dollars, side, time, story, market, age, then the news.
+      expect([...first.querySelectorAll('td')].map((c) => c.className.split(' ').pop())).toEqual([
+        'w-did',
+        'w-usd',
+        'w-toward',
+        'w-time',
+        'w-story',
+        'w-market',
+        'w-age',
+        'w-before',
+      ]);
       expect(cell('w-did')).toBe('Bought NO');
       expect(cell('w-usd')).toBe('$2.4k');
       expect(cell('w-toward')).toBe('→ NO');
@@ -470,6 +491,25 @@ describe('app-three, the month board', () => {
         'w-before--no',
       );
       (document.querySelector('.evx-close') as HTMLElement).click();
+    });
+
+    it('puts the baseline under the before-the-news line, once the news is seen', () => {
+      const board = mountAppThree(root());
+      const lines = all('.month-market .month-baseline');
+      expect(lines).toEqual([
+        'That was more than in 82 of its 137 earlier 72-hour windows (median $43k; the busiest, $79k, ended Nov 18). Ordinary for this market.',
+        'No new-wallet fills in any of its 193 earlier 72-hour windows either.',
+      ]);
+      expect(text('.month-summary')).toContain(
+        '1 market had enough history to compare, and it was ordinary.',
+      );
+      board.select('faa');
+      expect(all('.month-market .month-baseline')).toEqual(
+        Array(4).fill('Too little history before the window to say whether that was unusual.'),
+      );
+      board.select('nvidia');
+      board.setPlayhead(0);
+      expect(document.querySelectorAll('.month-baseline')).toHaveLength(0);
     });
 
     it('says in the footer that no address is stored', () => {
@@ -529,12 +569,12 @@ describe('app-three, the month board', () => {
         board.select(id);
         for (const p of [0, 40, 100, 160, SETTLED]) {
           board.setPlayhead(p);
-          expect(document.querySelectorAll('.asserts .al li')).toHaveLength(6);
+          expect(document.querySelectorAll('.asserts .al li')).toHaveLength(7);
           expect(
             document.querySelectorAll('.asserts .al li.bad'),
             `${id} at ${p.toString()}`,
           ).toHaveLength(0);
-          expect(text('.asserts .rd')).toBe('6 / 6');
+          expect(text('.asserts .rd')).toBe('7 / 7');
         }
       }
     });
@@ -547,7 +587,7 @@ describe('app-three, the month board', () => {
       board.play();
       expect(board.isPlaying()).toBe(true);
       expect(board.playhead()).toBe(0);
-      expect(text('.month-keeper')).toContain('The FAA outage: who moved money before the news?');
+      expect(text('.month-keeper')).toContain('FAA outage: who moved money before the news?');
       vi.advanceTimersByTime(130 * (SETTLED + 5));
       expect(board.isPlaying()).toBe(false);
       expect(board.playhead()).toBe(SETTLED);

@@ -13,6 +13,7 @@ import { segmented } from '../ui/seg.js';
 import { MONTH_CSS } from './css.js';
 import { monthAsserts } from './asserts.js';
 import type { MonthShown } from './asserts.js';
+import { baselineLine } from './baseline.js';
 import { openDialog } from './dialog.js';
 import type { MonthDialog } from './dialog.js';
 import { monthKeeperLine } from './keeper.js';
@@ -29,7 +30,6 @@ import {
   settledAfterData,
   settledBy,
   fillsLine,
-  shortTitle,
   storyName,
   storyRecord,
   storySpan,
@@ -171,12 +171,12 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
   const tree = el('nav', 'tree');
   tree.setAttribute('aria-label', 'Stories this month');
   const storyButtons = new Map<string, HTMLButtonElement>();
-  data.stories.forEach((s, i) => {
+  data.stories.forEach((s) => {
     const b = el('button');
     b.type = 'button';
     const settled = s.markets.filter((m) => settledBy(m, Infinity)).length;
     b.append(
-      el('span', 'lbl', shortTitle(s.title, i === 0)),
+      el('span', 'lbl', storyName(s.title)),
       el('span', 'g', `${settled.toString()} of ${s.markets.length.toString()} settled`),
     );
     b.addEventListener('click', () => select(s.id));
@@ -703,12 +703,12 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
     table.appendChild(el('caption', 'evx-sr', `New-wallet fills on ${m.question}, oldest first`));
     const hr = el('tr');
     for (const [label, cls] of [
-      ['Time', ''],
-      ['Wallet', ''],
-      ['Wallet age', ''],
       ['What was done', ''],
       ['Dollars', 'r'],
       ['Toward', ''],
+      ['Time', ''],
+      ['Wallet', ''],
+      ['Wallet age', ''],
       ['', ''],
     ] as const) {
       const th = el('th', cls === '' ? undefined : cls, label);
@@ -745,21 +745,21 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         'tr',
         grouped && x.beforeNews ? 'month-trade month-trade--before' : 'month-trade',
       );
-      const w = el('td');
+      const w = el('td', 'w-wallet');
       w.appendChild(walletButton(x.wallet));
-      const mark = el('td', 'month-trade-mark');
+      const mark = el('td', 'month-trade-mark w-before');
       if (grouped && x.beforeNews) {
-        mark.textContent = '●';
+        mark.textContent = 'Before the news';
         mark.title = 'In the 72 hours before the news';
-        mark.setAttribute('aria-label', 'Before the news');
-      }
+      } else mark.className = 'month-trade-mark w-before w-before--no';
+      // The cells are in the order a screen reader should say them; the grid places the time.
       tr.append(
-        el('td', undefined, utc(ms(x.t))),
+        el('td', 'w-did', `${capital(x.action)} ${x.shares}`),
+        el('td', 'r w-usd', fmtUsd(x.usd)),
+        el('td', 'month-quiet w-toward', `→ ${x.side}`),
+        el('td', 'w-time', utc(ms(x.t))),
         w,
-        el('td', undefined, ageLabel(x.walletAgeHours)),
-        el('td', undefined, `${capital(x.action)} ${x.shares}`),
-        el('td', 'r', fmtUsd(x.usd)),
-        el('td', 'month-quiet', `→ ${x.side}`),
+        el('td', 'w-age', ageLabel(x.walletAgeHours)),
         mark,
       );
       tb.appendChild(tr);
@@ -807,12 +807,12 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
         table.appendChild(el('caption', 'evx-sr', `All fills by wallet ${wallet}, oldest first`));
         const hr = el('tr');
         for (const [label, cls] of [
-          ['Time', ''],
-          ['Story', ''],
-          ['Market', ''],
           ['What was done', ''],
           ['Dollars', 'r'],
           ['Toward', ''],
+          ['Time', ''],
+          ['Story', ''],
+          ['Market', ''],
           ['Wallet age', ''],
           ['Before the news', ''],
         ] as const) {
@@ -833,12 +833,12 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
             (() => {
               const tr = el('tr');
               tr.append(
-                el('td', 'w-time', utc(ms(x.t))),
-                el('td', 'w-story', storyName(st.title)),
-                el('td', 'w-market', x.question),
                 el('td', 'w-did', `${capital(x.action)} ${x.shares}`),
                 el('td', 'r w-usd', fmtUsd(x.usd)),
                 el('td', 'month-quiet w-toward', `→ ${x.side}`),
+                el('td', 'w-time', utc(ms(x.t))),
+                el('td', 'w-story', storyName(st.title)),
+                el('td', 'w-market', x.question),
                 el('td', 'w-age', ageLabel(x.walletAgeHours)),
                 el(
                   'td',
@@ -968,8 +968,11 @@ export function mountMonth(root: HTMLElement, data: MonthData): MonthBoard {
       const meta = `Opened ${dayLabel(ms(m.opened))} · ${bigUsd(m.volumeUsd)} traded · ${fillsLine(m)}`;
       card.append(q, say(el('p', 'month-meta'), meta));
       const seen = seenAt(story, m);
-      if (seen === null || seen <= t)
+      if (seen === null || seen <= t) {
         card.appendChild(say(el('p', 'month-before'), beforeNewsLine(m, story)));
+        const base = baselineLine(m);
+        if (base !== null) card.appendChild(say(el('p', 'month-baseline'), base));
+      }
       const verdict = verdictAt(m, story, t);
       card.appendChild(say(el('p', 'month-verdict'), verdict));
       if (verdict.includes('It settled')) settledShown.push(m.id);
